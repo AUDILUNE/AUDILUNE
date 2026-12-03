@@ -1773,16 +1773,41 @@ static void ui_input(void)
             else
                 transport_req = 1;
             break;
+        case B_SCL: {                                   /* SELECT BUTTON: universal Active/Inactive toggle & execute */
+            track_t *t = TSEL;
+            if (ui.home) {
+                t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
+                ui_say(t->p[P_MUTE] ? "MUTED T" : "UNMUTED T", (char[]){(char)('1' + song.sel), 0});
+                ui.force = 1;
+            } else if (cur_page()->fam == FAM_ARP) {
+                t->p[P_AMODE] = t->p[P_AMODE] ? 0 : 1;
+                ui_message(t->p[P_AMODE] ? "ARP ON" : "ARP OFF");
+                ui.force = 1;
+            } else if (cur_page()->fam == FAM_SEQ) {
+                step_t *st = &t->step[ui.cursor % NSTEP];
+                if (st->time == ST_NOTE && (st->n || st->hit)) {
+                    step_clear(st);
+                } else {
+                    st->time = ST_NOTE;
+                    if (!st->n && !st->hit) {
+                        st->note[0] = last_note ? last_note : 60;
+                        st->n = 1;
+                    }
+                }
+                ui.force = 1;
+            }
+            break;
+        }
         case B_SEQ:
         case B_REC:                                     /* tap: above; held, its layer (ui_layer.c) */
         case B_SAVE:
         case B_FX:                                      /* the layers' buttons: ui_layer.c */
         case B_GLO:
-        case B_SCL:
         case B_EDIT:
         case B_HOME:
             break;
         case B_OCTDN:
+
         case B_OCTUP: {
             uint32_t both = (1u << panel.btn[B_OCTDN]) | (1u << panel.btn[B_OCTUP]);
             if (act_cols() || layer_set_open() || ui.ml.on)   /* action pages: enter / back (below); SET layers: OCT-; */
