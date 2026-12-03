@@ -1,0 +1,43 @@
+name: AUDILUNE Firmware Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout AUDILUNE with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python & font/image dependencies
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install Pillow fonttools
+
+      - name: Install JieLi pi32v2 toolchain
+        run: chmod +x tools/get_toolchain.sh && tools/get_toolchain.sh
+
+      - name: Clone JieLi AC79 SDK
+        run: |
+          git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
+            https://gitee.com ~/fw-AC79_AIoT_SDK
+
+      - name: Build AUDILUNE firmware
+        run: chmod +x build.sh && ./build.sh
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AUDILUNE-v1.0-firmware
+          path: build/*.fwsc
+          if-no-files-found: warn
