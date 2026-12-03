@@ -1839,27 +1839,13 @@ static void ui_input(void)
      * and the page under it (HOME's sound, motion recorded), PRESETS could load a sound. They stay for the next pass */
     kq |= lay;
     if (!lay && (s = panel_enc(EN_PRESET)) != 0)
-        presets_turn(s);
-    if (!lay && (s = panel_enc(EN_ALGO)) != 0)     /* ALGORITHM: the selected track, on every page */
-        track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
-    if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT knob = global tempo; */
-        if (!glo && sel_mode() >= SEL_MODW) {         /* MENU > SELECT MODW / VEL (1.5.6, #84): it plays */
-            sel_play(sel_mode(), s);
-        } else if (!glo && sel_mode() == SEL_PAGE) {   /* MENU > SELECT PAGE (1.5.5, #188): the pages, a detent
-                                                         * each (ui.c page_turn); the tempo is GLO + SELECT, CLOCK's
-                                                         * KNOB 1 and TAP. Not while a layer's button is down or
-                                                         * letting go, LFO is held (MOMENTARY) or steps are held */
-            for (k = (uint32_t)(s > 0 ? s : -s); k && !lay && !kq && !mom_down() && !lock_held(); k--)
-                page_turn(s);
-        } else if (glo || !(ui_prefs & PREF_BPM_LOCK)) {
-            song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_SELECT, s, 200), GP[G_BPM].min, GP[G_BPM].max);
-            ui.bpm_t = 40;                              /* the header's BPM lights up; no message over the header */
-        } else {                                        /* MENU > BPM LOCK ON (#58): only with GLO held (and on HOME >
-                                                         * CLOCK, GLO's F4 TAP); a turn burst says so once */
-            if (!lock_ms || fm1_ms - lock_ms > 1000u)
-                ui_message("BPM LOCKED");
-            lock_ms = fm1_ms | 1u;
-        }
+        preset_step(s);
+    if (!lay && (s = panel_enc(EN_ALGO)) != 0)       /* ALGORITHM: quick-jump sound categories */
+        select_engine(eng_step(TSEL->eng_req, s));
+    if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular scroll TRK 1..5 */
+        int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
+        track_select((uint32_t)next);
+        ui.force = 1;
     }
     for (k = 0; k < 4u && !kq; k++) {
         const page_t *pg = cur_page();
@@ -1873,6 +1859,7 @@ static void ui_input(void)
             lock_turn(k, s, held);
             ui.hot_col = (uint8_t)k;
             ui.hot_t = 40;
+
             continue;
         }
         if (mom_down() && mom_turn(k, s)) {             /* MOMENTARY: LFO held (no automation, no undo) */
