@@ -1875,11 +1875,24 @@ static void ui_input(void)
             ui.hot_t = 40;
         }
         if (ui.home) {
-            int16_t *vp;
-            const param_desc_t *d = home_param(k, &vp);
-            *vp = (int16_t)param_turn(d, *vp, accel(EN_K1 + k, s, d->fmt == F_ENUM ? 0 : d->max - d->min));
-            motion_capture(home_trk(k), (uint32_t)(vp - home_trk(k)->p), *vp);   /* (LEVELS: that track's, as MIXER) */
-            ml_knob(home_trk(k), (uint32_t)(vp - home_trk(k)->p));
+            if (k == 0u) {
+                song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_K1, s, 200), GP[G_BPM].min, GP[G_BPM].max);
+                ui.bpm_t = 40;
+            } else if (k == 1u) {
+                uint32_t lv = (rp_get(RP_LEVEL) + (s > 0 ? 1u : 2u)) % 3u;
+                rp_put(RP_LEVEL, lv);
+                rp_put(RP_CLICK, lv ? 2u : 0u);
+                ui_say("CLICK ", lv == 2u ? "HIGH" : lv == 1u ? "MID" : "OFF");
+            } else if (k == 2u) {
+                track_t *t = TSEL;
+                t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + accel(EN_K3, s, 127), 0, 127);
+            } else {
+                uint32_t tr = song.sel % NTRK;
+                uint32_t p = pat_from[tr] ? pat_from[tr] - 1u : 0u;
+                p = (p + (s > 0 ? 1u : 4u)) % 5u;
+                pat_from[tr] = (uint8_t)(p + 1u);
+                ui.force = 1;
+            }
         } else {
             edit_param(k, s);
         }
@@ -1888,6 +1901,7 @@ static void ui_input(void)
 }
 
 /* ---------------------------------------------------- panel setup --- */
+
 /* 30 s without input: give up and keep the old table (a stuck key cannot hang the boot). A piano key cancels at
  * any time: the keys are not part of what is taught, so one works whatever the buttons' table says */
 #define SETUP_IDLE_MS 30000u
