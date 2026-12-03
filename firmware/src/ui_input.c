@@ -1777,17 +1777,15 @@ static void ui_input(void)
             }
             break;
         }
-        case B_SEQ:
-        case B_REC:                                     /* tap: above; held, its layer (ui_layer.c) */
+        case B_REC:
         case B_SAVE:
-        case B_FX:                                      /* the layers' buttons: ui_layer.c */
-        case B_GLO:
         case B_HOME:
             break;
         case B_OCTDN:
         case B_OCTUP: {
             song.octave += b == B_OCTDN ? (song.octave > -3 ? -1 : 0) : (song.octave < 3 ? 1 : 0);
             ui_say("OCTAVE ", (char[]){song.octave < 0 ? '-' : '+', (char)('0' + (song.octave < 0 ? -song.octave : song.octave)), 0});
+
             ui.force = 1;
             break;
         }
