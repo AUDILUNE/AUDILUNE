@@ -1582,27 +1582,19 @@ static void ui_input(void)
         ui_message("KEPT");
     }
     home = btn_hold(&ui.home_t0, B_HOME, now, 1);
-    rec = btn_hold(&ui.rec_t0, B_REC, now, 0);          /* (a tap; held, the REC layer: ui_layer.c) */
+    rec = btn_hold(&ui.rec_t0, B_REC, now, 0);          /* 1-tap REC arm/disarm */
     save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: UNDO (ui.c undo_swap) */
-    layer_lock_input(pressed);                          /* (#83: a button closes a locked layer) */
-    layer_arm(pressed, now);
-    if (((pressed >> panel.btn[B_REC]) & 1u) && ui.ly == LAYER_REC)
-        ui.rec_t0 |= 2u;                                /* (REC is its layer's button now: its tap is layer_tap's) */
-    layer_oct_open(pressed);                            /* (OCT± with a SET layer's button down: it opens now) */
-    oct = oct_taps(pressed, ui.menu || ui.confirm || act_cols() || name_on() || layer_set_open() || ui.ml.on);
-    oct = layer_oct(pressed, oct);                      /* (a SET layer's OCT-: put back) */
-    layer_masks();                                      /* seq.c: keys pressed with a layer's button are its own */
-    lay = layer_held();
-    glo = lay && ui.ly == LAYER_GLO;                    /* GLO held: SELECT is the tempo, BPM LOCK or not (#58) */
-    if (!layer_allowed()) {
-        perf_kill = 1;                                  /* (effects off until their keys are let go) */
-        perf_latched = 0;                               /* (FX LATCH: the latched ones and the macros off) */
-        perf_k[0] = perf_k[1] = perf_k[2] = perf_k[3] = 0;
-    }
-    else if (!kb_layer)
-        perf_kill = 0;
+    ui.ly = LAYER_NONE;
+    ui.layer = LAYER_NONE;
+    ui.lock = LAYER_NONE;
+    kb_layer = 0;
+    oct = oct_taps(pressed, ui.menu || ui.confirm || act_cols() || name_on() || ui.ml.on);
+    lay = 0;
+    glo = 0;
+    perf_kill = 0;
     {   /* a key pressed with the button: a combo (its edge, or the ISR already took it); then not the grid's or a step's */
         static uint32_t kb_seen;
+
         lkeys = kb_layer & ~kb_seen;
         combo = lay && (notes || lkeys);
         kb_seen = kb_layer;
