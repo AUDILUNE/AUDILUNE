@@ -29,8 +29,9 @@ jobs:
 
       - name: Clone JieLi AC79 SDK
         run: |
-          git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
-            https://gitee.com ~/fw-AC79_AIoT_SDK
+          git clone --depth 1 \
+            https://github.com ~/fw-AC79_AIoT_SDK
+
 
       - name: Build AUDILUNE firmware
         run: chmod +x build.sh && ./build.sh
