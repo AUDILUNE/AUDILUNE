@@ -598,28 +598,14 @@ static int rec_tap(void)                                /* 1: the arming changed
         ui_message("STOP TO RECORD");
         return 0;
     }
-    if (!ui.home && cur_page()->graph == GR_SONG && !(song.rec & bit)) {
-        ui_message("[SEQ] TO RECORD");
-        return 0;
-    }
     f = motion_guard();
     step_record_mask &= (uint8_t)~bit;
     song.rec ^= bit;
     TSEL->rh_n = TSEL->rskip_n = 0;
     ui.entry_open = 0;
     motion_unguard(f);
-    ui.force = 1;                                     /* also refresh the status on MENU / ABOUT */
-    if ((song.rec & bit) && !song.playing && !seq_counting() && roll_on()) {
-        ui_message(ui_prefs2 & (PREF_CHORD_ADD >> 16) ? "KEYS ADD TO STEP" : "KEYS WRITE STEPS");   /* step recording:
-                                                         * stopped, at the cursor (CHORD ENTRY ADD: adding) */
-        return 1;
-    }
-    if ((song.rec & bit) && !song.playing && !seq_counting())
-        transport_req = 1;
-    if ((song.rec & bit) && grid_on())
-        ui_message("LANE KEYS RECORD");               /* (the white keys stay the steps) */
-    else if ((song.rec & bit) && !ui.home && cur_page()->graph == GR_ROLL)
-        ui_message("KEYS RECORD LIVE");               /* (seq_entry pauses while armed and playing) */
+    ui.force = 1;
+    ui_say(song.rec & bit ? "REC ARMED T" : "REC OFF T", (char[]){(char)('1' + song.sel), 0});
     return 1;
 }
 
@@ -633,6 +619,7 @@ static int live_rec_sel(void)
  * of transport. Changing mode with held input notes would split their recording. */
 static void step_rec_toggle(void)
 {
+
     uint32_t bit = 1u << song.sel, f;
     track_t *t = TSEL;
     if (!roll_on()) { ui_message("OPEN SEQ STEP"); return; }
