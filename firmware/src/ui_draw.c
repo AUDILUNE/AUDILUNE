@@ -1673,6 +1673,74 @@ static void ui_draw_page(uint32_t counting)
         ui.force = 0;
         return;
     }
+    if (ui.home) {
+        const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu, teal = 0x073Au;
+        char hdr[16];
+        uint32_t i;
+        if (ui.force)
+            lcd_fill(0, 0, 240, 240, bg);
+        cv_begin(240, 24, bg);
+        fmt_int(hdr, song.g[G_BPM]);
+        cv_text(6, 4, &AF_M, hdr, white);
+        if (song.rec)
+            cv_text(52, 6, &AF_S, "REC", T_REC);
+        cv_text_in(0, 4, 240, &AF_M, "TRACKS", teal, bg);
+        hdr[0] = 'P'; hdr[1] = 'A'; hdr[2] = 'T'; hdr[3] = ' ';
+        hdr[4] = (char)('A' + ((pat_from[song.sel % NTRK] ? pat_from[song.sel % NTRK] - 1u : 0u) % 5u));
+        hdr[5] = 0;
+        cv_text_r(234, 4, &AF_M, hdr, white, bg);
+        cv_rect(0, 23, 240, 1, teal);
+        cv_blit(0, 0);
+        for (i = 0; i < NTRK; i++) {
+            const track_t *t = &trk[i];
+            int sel = (i == (song.sel % NTRK));
+            int muted = t->p[P_MUTE] != 0;
+            uint16_t fg = muted ? dim : white;
+            uint32_t ry = 27u + i * 42u;
+            char trk_lbl[8], snd_lbl[16], vol_lbl[8];
+            cv_begin(232, 39, bg);
+            if (sel) {
+                cv_rect(0, 0, 232, 1, teal);
+                cv_rect(0, 38, 232, 1, teal);
+                cv_rect(0, 0, 1, 39, teal);
+                cv_rect(231, 0, 1, 39, teal);
+            }
+            trk_lbl[0] = 'T'; trk_lbl[1] = 'R'; trk_lbl[2] = 'K'; trk_lbl[3] = ' ';
+            trk_lbl[4] = (char)('1' + i); trk_lbl[5] = 0;
+            cv_text(6, 5, &AF_M, trk_lbl, sel ? teal : fg);
+            sound_name(t, snd_lbl);
+            if (!snd_lbl[0])
+                str_cpy(snd_lbl, "---", sizeof snd_lbl);
+            cv_text_fit(62, 5, &AF_M, snd_lbl, fg, bg, 114);
+            if (muted) {
+                cv_text_r(226, 7, &AF_S, "MUTE", dim, bg);
+            } else {
+                fmt_int(vol_lbl, (int32_t)trk_level(i));
+                cv_text_r(226, 7, &AF_S, vol_lbl, sel ? teal : dim, bg);
+            }
+            cv_rect(6, 27, 220, 4, 0x18E3u);
+            {
+                uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+                uint32_t pos = song.playing ? ((t->seq_idx % len) + 1u) * 220u / len : 0u;
+                if (pos)
+                    cv_rect(6, 27, (int32_t)pos, 4, muted ? dim : teal);
+            }
+            cv_blit(4, ry);
+        }
+        if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
+            str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
+            ui.msg2[0] = 0;
+            ui.msg_t = 60;
+        }
+        if (ui.bpm_t)
+            ui.bpm_t--;
+        if (ui.hot_t)
+            ui.hot_t--;
+        if (ui.help_t)
+            ui.help_t--;
+        ui.force = 0;
+        return;
+    }
     if (!ui.home && !page_visible(ui.page)) {          /* an OP page of a track that is not DIGITAL (without
                                                          * FELUCCA_FM4: any track): EDIT 1 */
         ui.page = (uint8_t)page_first(FAM_EDIT);
