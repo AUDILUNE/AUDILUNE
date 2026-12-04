@@ -219,25 +219,37 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     }
 }
 
-/* MODAL partials by STRC: 34 harmonic, 70 1 : 2.83 : 5.48 : 8.90 (a free bar, a chime: 1 : 2.76 : 5.40 : 8.93),
- * 98 1 : 3.57 : 7.65, 116 1 : 4.0 : 9.0 (a tuned bar: 1 : 4 : 10) */
+/* AUDILUNE Physical, Bowed Drones & NZ / Nocturnal Birds & Nature Presets */
 static const preset_t PHYS_PRESETS[] = {
     /* name, {MODEL, STRC, BRIT, DAMP, POS, ACC, BOW, EXC}, {A D S R}, fenv, mono */
     {"BELL TREE", {PM_MODAL, 70, 100, 106, 12, 100, 0, 6}, {0, 100, 127, 96}, 0, 0, FX(0, 20, 30, 60), PAT(7)},
     {"MARIMBA", {PM_MODAL, 116, 38, 40, 24, 90, 0, 30}, {0, 90, 127, 52}, 0, 0, FX(0, 0, 15, 30), PAT(6)},
     {"PLUCK", {PM_STRING, 56, 72, 84, 40, 96, 0, 0}, {0, 100, 127, 58}, 0, 0, FX(0, 10, 30, 30), PAT(3)},
-    {"BOWED METAL", {PM_MODAL, 98, 70, 112, 10, 80, 90, 0}, {60, 90, 127, 90}, 0, 0, FX(0, 40, 20, 70), PAT(5)},
+    {"BOWED MTL", {PM_MODAL, 98, 74, 114, 10, 86, 96, 0}, {60, 90, 127, 92}, 0, 0, FX(0, 40, 25, 75), PAT(5)},
+    {"GLASS BOWL", {PM_MODAL, 34, 82, 118, 8, 88, 104, 0}, {70, 95, 127, 100}, 0, 0, FX(0, 35, 30, 85), PAT(5)},
+    {"CELLO BOW", {PM_STRING, 44, 62, 104, 28, 92, 110, 0}, {50, 85, 127, 84}, 0, 1, FX(0, 25, 20, 65), PAT(5)},
     {"KALIMBA", {PM_MODAL, 34, 16, 56, 100, 90, 0, 48}, {0, 100, 127, 60}, 0, 0, FX(0, 10, 20, 40), PAT(7)},
-    /* MEMB: {MODEL, HARM, BRIT, DAMP, POS, ACC, BEND, EXC} */
     {"HAND DRUM", {PM_MEMB, 112, 76, 56, 44, 100, 14, 24}, {0, 100, 127, 64}, 0, 0, FX(0, 0, 10, 30), PAT(6)},
     {"TOMS", {PM_MEMB, 0, 52, 40, 30, 100, 40, 30}, {0, 100, 127, 70}, 0, 0, FX(0, 0, 0, 40), PAT(2)},
-    /* SYMP: {MODEL, CHRD, BRIT, DAMP, SYMP, ACC, BUZZ, EXC} */
     {"DRONE STRING", {PM_SYMP, 127, 80, 88, 64, 100, 92, 0}, {0, 100, 127, 90}, 0, 0, FX(0, 10, 20, 50), PAT(3)},
     {"HARP", {PM_SYMP, 8, 62, 74, 60, 90, 0, 0}, {0, 100, 127, 80}, 0, 0, FX(0, 20, 20, 60), PAT(3)},
+    /* NZ & Nocturnal Birds / Nature */
+    {"MOREPORK", {PM_MODAL, 34, 46, 72, 14, 96, 28, 12}, {18, 64, 90, 66}, -18, 1, FX(0, 30, 25, 80), PAT(7)},
+    {"TUI SONG", {PM_MODAL, 68, 108, 64, 18, 104, 16, 22}, {4, 48, 80, 54}, 28, 1, FX(0, 20, 20, 72), PAT(7)},
+    {"BELLBIRD", {PM_MODAL, 34, 94, 88, 10, 100, 0, 8}, {2, 76, 105, 74}, 14, 0, FX(0, 25, 25, 78), PAT(7)},
+    {"BARN OWL", {PM_MODAL, 84, 114, 68, 22, 106, 84, 34}, {12, 58, 96, 62}, 22, 1, FX(10, 35, 30, 82), PAT(5)},
+    {"HORNED OWL", {PM_MODAL, 34, 32, 78, 8, 94, 36, 10}, {24, 70, 95, 72}, -12, 1, FX(0, 40, 20, 84), PAT(5)},
+    {"NIGHT RAVEN", {PM_MEMB, 86, 84, 52, 64, 108, 48, 42}, {8, 52, 85, 56}, -16, 1, FX(14, 25, 15, 76), PAT(6)},
+    {"WOLF HOWL", {PM_MODAL, 34, 56, 112, 12, 92, 116, 0}, {68, 96, 124, 94}, 24, 1, FX(0, 45, 35, 92), PAT(5)},
+    {"CICADAS", {PM_MODAL, 108, 122, 46, 48, 104, 124, 52}, {36, 80, 120, 74}, 0, 0, FX(0, 50, 25, 70), PAT(5)},
+    {"NIGHT CRICKET", {PM_MODAL, 72, 116, 36, 32, 102, 40, 36}, {2, 34, 60, 42}, 8, 0, FX(0, 30, 20, 68), PAT(7)},
+    {"WHALE SONG", {PM_MODAL, 34, 36, 122, 6, 90, 120, 0}, {84, 110, 127, 108}, 32, 1, FX(0, 60, 45, 100), PAT(5)},
+    {"HEARTBEAT", {PM_MEMB, 118, 24, 48, 8, 114, 0, 18}, {2, 44, 40, 46}, -24, 1, FX(0, 0, 0, 30), PAT(8)},
 };
 
 static const engine_t ENG_PHYS = {
     .name = "PHYS",
+
     .page_title = {"BODY", "EXCT"},
     .edit = {
         {"MODEL", F_ENUM, 0, PM_COUNT - 1, 0, N_PHYS_MODEL, 0},
