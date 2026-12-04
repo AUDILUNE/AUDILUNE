@@ -308,20 +308,36 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     }
 }
 
-/* the GM drum map, the first C (key 7) is the kick (C2, 36) */
+/* 16 white keys left-to-right + 11 black keys aux percussion */
 static int32_t drum_keys(const track_t *t, uint32_t k)
 {
+    static const uint8_t W_MAP[16] = {36, 35, 43, 47, 50, 38, 40, 42, 46, 49, 51, 37, 39, 56, 70, 54};
+    static const uint8_t B_MAP[11] = {44, 58, 60, 61, 63, 64, 67, 68, 73, 78, 81};
+    static const uint8_t K_BLK[12] = {0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0};
+    uint32_t j, w = 0, b = 0;
     (void)t;
-    return clamp(29 + 12 * song.octave + (int32_t)k, 0, 127);
+    if (k >= 27u)
+        return 36;
+    for (j = 0; j < k; j++) {
+        uint32_t pc = (53u + j) % 12u;
+        if (K_BLK[pc]) b++;
+        else w++;
+    }
+    return K_BLK[(53u + k) % 12u] ? B_MAP[b % 11u] : W_MAP[w % 16u];
 }
 
-/* {KIT, TUNE, TONE, DECY, SNAP, ACC, KICK, DRV}; every kit suggests the BEAT pattern (GM notes) */
+/* {KIT, TUNE, TONE, DECY, SNAP, ACC, KICK, DRV}; 10 AUDILUNE Drum Kits */
 static const preset_t DRUM_PRESETS[] = {
-    {"DRUM KIT", DRUM_KIT_E, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},   /* (core.h: SAMPLE PERC's too) */
-    /* 1.5.6 (Discussion #216): the new kits, appended */
-    {"DEEP KIT", {DK_DEEP, 64, 64, 64, 64, 100, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 28), PAT(12)},
-    {"TIGHT KIT", {DK_TIGHT, 64, 64, 56, 64, 100, 0, 16}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 8), PAT(12)},
-    {"PERC KIT", {DK_PERC, 64, 64, 64, 64, 100, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 24), PAT(12)},
+    {"808 CLASSIC", {DK_80, 62, 68, 76, 68, 106, 1, 18}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
+    {"909 HOUSE", {DK_10, 64, 72, 64, 74, 108, 0, 24}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
+    {"ACOUSTIC", {DK_STD, 64, 66, 66, 64, 100, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 22), PAT(12)},
+    {"LINN 80S", {DK_77, 62, 70, 50, 76, 106, 0, 28}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
+    {"CR-78 VINTAGE", {DK_55, 66, 58, 56, 58, 96, 1, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
+    {"GRIME DNB", {DK_TIGHT, 70, 78, 48, 86, 114, 0, 46}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},
+    {"INDUSTRIAL", {DK_10, 54, 82, 58, 88, 116, 0, 64}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 24), PAT(12)},
+    {"LO-FI DUST", {DK_66, 58, 42, 60, 54, 102, 1, 36}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
+    {"IDM GLITCH", {DK_PERC, 76, 84, 34, 90, 110, 0, 42}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
+    {"AMBIENT PERC", {DK_DEEP, 60, 54, 80, 52, 94, 1, 8}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 32), PAT(12)},
 };
 
 static const engine_t ENG_DRUM = {
@@ -348,3 +364,4 @@ static const engine_t ENG_DRUM = {
     .keys = drum_keys,
     .mem = sizeof(drum_lane_t) * DV_NLANE,
 };
+
