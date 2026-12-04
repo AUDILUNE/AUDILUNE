@@ -878,6 +878,76 @@ static const uint16_t ENG_VCOST[NENGINES] = {163, FELUCCA_FM4 ? 181 : 0, 162, 67
 
 /* one synth part into the dry mix and the sends of sm (mx[0]; mx[1] on the second core); a part with no voice sounding costs
  * the LFO tick and a cleared buffer only (after the DIST tail has run out) */
+#define AL_FX_LEN 256u
+typedef struct {
+    int16_t buf[AL_FX_LEN];
+    uint32_t wp, ph, gph, stut, cnt;
+    int32_t lp, hold, grav;
+} al_fx_t;
+static al_fx_t al_fx[NTRK] __attribute__((section(".pool")));
+
+static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, uint32_t n)
+{
+    uint32_t tr = (uint32_t)(t - trk) % NTRK, mask = song.fx_on[tr], i;
+    al_fx_t *s = &al_fx[tr];
+    const uint8_t *v = song.fx_val[tr], *vr = song.fx_var[tr];
+    t->p[P_REV]  = (int16_t)((mask & (1u << 0)) ? v[0] : 0);
+    t->p[P_DLY]  = (int16_t)((mask & (1u << 1)) ? v[1] : 0);
+    t->p[P_CHOR] = (int16_t)((mask & (1u << 2)) ? v[2] : 0);
+    t->p[P_DIST] = (int16_t)((mask & (1u << 5)) ? v[5] : 0);
+    if (!(mask & 0x7FD8u))
+        return;
+    for (i = 0; i < n; i++) {
+        int32_t x = b[i], y = x, env = x < 0 ? -x : x;
+        s->buf[s->wp & (AL_FX_LEN - 1u)] = (int16_t)clamp(x >> 2, -32767, 32767);
+        if (mask & (1u << 6)) { /* PUNCH */
+            int32_t pk = env > 8192 ? 8192 : env;
+            y += (((y > 0 ? pk : -pk) * (int32_t)v[6]) >> 8);
+        }
+        if (mask & ((1u << 3) | (1u << 4) | (1u << 10))) { /* FLANGER / PHASER / TAPE */
+            uint32_t rate = (mask & (1u << 10)) ? (vr[10] == 2u ? 95000u : 28000u) : 42000u;
+            int32_t dep = (mask & (1u << 10)) ? (int32_t)v[10] : (int32_t)(v[3] > v[4] ? v[3] : v[4]);
+            uint32_t d = 12u + (uint32_t)(((osc_sine(s->ph) + 32768) * dep) >> 11);
+            int32_t tap = (int32_t)s->buf[(s->wp - d) & (AL_FX_LEN - 1u)] << 2;
+            s->ph += rate;
+            if (mask & (1u << 10)) { s->lp += (tap - s->lp) >> 2; y = pf_mix(y, softclip(s->lp), v[10] * 258); }
+            else y = pf_mix(y, (y + tap) >> 1, dep * 258);
+        }
+        if (mask & ((1u << 7) | (1u << 8) | (1u << 9) | (1u << 12))) { /* PITCH / SHIMMER / GRANULAR / STRETCH */
+            int32_t st = (mask & (1u << 7)) ? ((int32_t)v[7] * 24 / 127 - 12) : (mask & (1u << 8)) ? 12 : -5;
+            uint32_t inc = (uint32_t)(256 + st * 14);
+            uint32_t d = (s->gph >> 8) & (AL_FX_LEN - 1u);
+            int32_t g = (int32_t)s->buf[(s->wp - d) & (AL_FX_LEN - 1u)] << 2;
+            int32_t amt = (mask & (1u << 7)) ? 127 : (mask & (1u << 8)) ? v[8] : (mask & (1u << 9)) ? v[9] : v[12];
+            s->gph += inc;
+            y = pf_mix(y, (mask & (1u << 8)) ? y + (g >> 1) : g, amt * 258);
+        }
+        if (mask & (1u << 14)) { /* GRAVITY */
+            int32_t pull = (int32_t)v[14] + 16;
+            if (env > 600) s->grav = clamp(s->grav + (pull >> 2), 0, 240 << 8);
+            else if (s->grav > 0) s->grav -= 64;
+            uint32_t gd = (uint32_t)(s->grav >> 8) & (AL_FX_LEN - 1u);
+            uint32_t idx = vr[14] == 3u ? (s->wp + gd) : (s->wp - gd);
+            int32_t gy = (int32_t)s->buf[idx & (AL_FX_LEN - 1u)] << 2;
+            s->lp += (gy - s->lp) >> 2;
+            y = pf_mix(y, vr[14] == 2u ? softclip(s->lp * 2) : s->lp, v[14] * 258);
+        }
+        if (mask & (1u << 11)) { /* STUTTER */
+            uint32_t per = vr[11] == 0u ? 11025u : vr[11] == 2u ? 2756u : 5512u;
+            if (++s->stut >= per) s->stut = 0;
+            if (s->stut > (per >> 1) && v[11] > 20) y = (int32_t)s->buf[(s->wp - (per >> 1)) & (AL_FX_LEN - 1u)] << 2;
+        }
+        if (mask & (1u << 13)) { /* BITCRUSH */
+            uint32_t dec = 1u + ((uint32_t)v[13] >> 3), sh = 1u + ((uint32_t)v[13] >> 4);
+            if (!s->cnt) { s->hold = (y >> sh) << sh; s->cnt = dec; }
+            s->cnt--;
+            y = s->hold;
+        }
+        s->wp++;
+        b[i] = y;
+    }
+}
+
 static void mix_part(track_t *t, uint32_t n SM_DECL)
 {
     int32_t *b = SM(b);
@@ -894,9 +964,8 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
 #else
     if (track_render(t, b, n))
 #endif
-        t->tail = t->p[P_ITYPE] ? 64 : 16;              /* blocks of DIST / INSERT state to run out after the last
-                                                         * voice (the INSERT's: 46 ms, a flanger's feedback) */
-    else if ((!t->tail || !(t->p[P_DIST] | t->p[P_ITYPE]) || !--t->tail) && !slicer_busy(t)) {
+        t->tail = (t->p[P_ITYPE] || song.fx_on[(uint32_t)(t - trk) % NTRK]) ? 64 : 16;
+    else if ((!t->tail || !(t->p[P_DIST] | t->p[P_ITYPE] | (int16_t)(song.fx_on[(uint32_t)(t - trk) % NTRK] != 0u)) || !--t->tail) && !slicer_busy(t)) {
         slicer_track(t, 0, n);                          /* (the SLICER's step clock runs on) */
         if (t->ins_run && !t->p[P_ITYPE])
             ins_rest(t);                                /* TYPE OFF while silent: no fade-out left for the next note */
@@ -904,6 +973,7 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
             mod_end(t);
         return;
     }
+    audilune_track_fx(t, b, n);
     if (T_SPREAD(t))
         mix_spread(t, b, n SM_ARG(sm));
     else {
@@ -938,6 +1008,7 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
         t->peak = pk;
     }
     if (pf.thr)
+
         perf_throw(t, b, SM(d), SM(v), n);              /* perform.c: REV / ECHO THROW (1.5.1), the sends towards full */
     if (MOD(t).on)
         mod_end(t);                                     /* the stored values back */
