@@ -1820,6 +1820,69 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     }
 }
 
+static void audilune_draw_5row(uint16_t acc)
+{
+    const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
+    uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, i;
+    const char *title = fam == FAM_HOME ? "TRACKS" : fam == FAM_SEQ ? "SEQ" : fam == FAM_ARP ? "ARP" :
+                        fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
+                        fam == FAM_EDIT ? (song.page_scope ? "STEP EDIT" : "TRACK EDIT") :
+                        fam == FAM_SAVE ? "SAVE" : "GLOBAL";
+    uint32_t total = fam == FAM_FX ? 19u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
+                     fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : fam == FAM_GLO ? 6u : 5u;
+    uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? (song.sel % 5u) : (song.row_cur % total);
+    uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? 0u : (song.row_top % total);
+    if (ui.force) lcd_fill(0, 0, 240, 240, bg);
+    audilune_header(title, acc);
+    for (i = 0; i < 5u; i++) {
+        uint32_t idx = (top + i) % total, ry = 27u + i * 42u;
+        int sel = (idx == cur), on = 1;
+        char lbl[16], sub[12], val[12];
+        lbl[0] = sub[0] = val[0] = 0;
+        cv_begin(232, 39, bg);
+        if (i < total && sel) audilune_row_frame(acc);
+        if (i >= total) { cv_blit(4, ry); continue; }
+        if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
+            const track_t *t = &trk[idx];
+            int muted = t->p[P_MUTE] != 0;
+            uint16_t fg = muted ? dim : white;
+            lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
+            cv_text(6, 5, &AF_M, lbl, sel ? acc : fg);
+            if (fam == FAM_HOME) {
+                sound_name(t, sub);
+                cv_text_fit(62, 5, &AF_M, sub[0] ? sub : "---", fg, bg, 114);
+                if (muted) cv_text_r(226, 7, &AF_S, "MUTE", dim, bg);
+                else { fmt_int(val, (int32_t)trk_level(idx)); cv_text_r(226, 7, &AF_S, val, sel ? acc : dim, bg); }
+            } else if (fam == FAM_SEQ) {
+                uint32_t s, base = (ui.cursor / 16u) * 16u;
+                for (s = 0; s < 16u; s++) {
+                    const step_t *st = &seq_steps(t)[base + s];
+                    int32_t sx = 62 + (int32_t)s * 10;
+                    uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
+                    cv_rect(sx, 7, 8, 12, sc);
+                }
+            } else {
+                str_cpy(sub, N_AMODE[t->p[P_AMODE] % 15], 12);
+                cv_text(62, 5, &AF_M, sub, t->p[P_AMODE] ? fg : dim);
+                cv_text_r(226, 7, &AF_S, t->p[P_AMODE] ? "ON" : "OFF", t->p[P_AMODE] ? acc : dim, bg);
+            }
+            cv_rect(6, 27, 220, 4, 0x18E3u);
+            {
+                uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+                uint32_t pos = song.playing ? ((t->seq_idx % len) + 1u) * 220u / len : 0u;
+                if (pos) cv_rect(6, 27, (int32_t)pos, 4, muted ? dim : acc);
+            }
+        } else {
+            if (fam == FAM_FX || fam == FAM_ENV || fam == FAM_LFO) audilune_fx_env_lfo_row(fam, idx, lbl, sub, val, &on);
+            else audilune_edit_save_glo_row(fam, idx, lbl, sub, val, &on);
+            cv_text(8, 11, &AF_M, lbl, sel ? acc : on ? white : dim);
+            if (sub[0]) cv_text(112, 13, &AF_S, sub, on ? white : dim);
+            cv_text_r(224, 11, &AF_M, val, on ? (sel ? acc : white) : dim, bg);
+        }
+        cv_blit(4, ry);
+    }
+}
+
 static void ui_draw_page(uint32_t counting);
 
 static void ui_draw(void)
