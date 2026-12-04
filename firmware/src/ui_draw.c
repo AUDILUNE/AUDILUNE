@@ -1653,11 +1653,69 @@ static void audilune_row_frame(uint16_t acc)
     cv_rect(231, 0, 1, 39, acc);
 }
 
+static void audilune_draw_vis(uint16_t acc)
+{
+    static const char *const VNAMES[4] = {"WAVEFORM SCOPE", "PHASE LISSAJOUS", "SPECTRUM ANALYZER", "HARMONIC RINGS"};
+    const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
+    uint32_t w = scope_w, i, mode = song.vis_mode & 3u;
+    int32_t peak = 1500;
+    for (i = 0; i < 240u; i++) {
+        int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
+        if (s > peak) peak = s;
+        else if (-s > peak) peak = -s;
+    }
+    audilune_header("VISUALIZER", acc);
+    cv_begin(240, 216, bg);
+    if (mode == 0u) {
+        int32_t py = 96;
+        cv_rect(10, 96, 220, 1, 0x18E3u);
+        for (i = 0; i < 220u; i++) {
+            int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
+            int32_t y = 96 - s * 74 / peak;
+            if (i) cv_line_t(10 + (int32_t)i - 1, py, 10 + (int32_t)i, y, acc, 2);
+            py = y;
+        }
+    } else if (mode == 1u) {
+        cv_rect(120, 16, 1, 160, 0x18E3u);
+        cv_rect(40, 96, 160, 1, 0x18E3u);
+        for (i = 0; i < 180u; i++) {
+            int32_t sx = scope_buf[(w + i) & (SCOPE_N - 1u)];
+            int32_t sy = scope_buf[(w + i + 16u) & (SCOPE_N - 1u)];
+            int32_t px = clamp(120 + sx * 74 / peak, 12, 228);
+            int32_t py = clamp(96 - sy * 74 / peak, 12, 180);
+            cv_rect(px, py, 2, 2, (i & 1u) ? acc : white);
+        }
+    } else if (mode == 2u) {
+        for (i = 0; i < 16u; i++) {
+            int32_t s0 = scope_buf[(w + i * 14u) & (SCOPE_N - 1u)];
+            int32_t s1 = scope_buf[(w + i * 14u + 7u) & (SCOPE_N - 1u)];
+            int32_t d = s0 - s1;
+            int32_t h = clamp((d < 0 ? -d : d) * 140 / peak, 4, 144);
+            cv_rect(12 + (int32_t)i * 14, 168 - h, 10, h, (i & 3u) == 0u ? white : acc);
+        }
+    } else {
+        int32_t r0 = 16 + (peak * 36 / 32768), k;
+        for (k = 0; k < 4; k++) {
+            int32_t r = r0 + k * 16 + (TSEL->p[P_E4] >> 4);
+            int32_t a;
+            for (a = 0; a < 64; a++) {
+                uint32_t ph = (uint32_t)a << 26;
+                int32_t px = 120 + (osc_sine(ph) * r >> 15);
+                int32_t py = 96 + (osc_sine(ph + 0x40000000u) * r >> 15);
+                cv_rect(px, py, 2, 2, (k & 1) ? white : acc);
+            }
+        }
+    }
+    cv_text_in(0, 192, 240, &AF_S, VNAMES[mode], dim, bg);
+    cv_blit(0, 24);
+}
+
 static void ui_draw_page(uint32_t counting);
 static void ui_draw(void)
 {
     static uint8_t counting;
     style_apply();
+
     ui.frame++;
 
     if (counting != (uint8_t)seq_counting()) {          /* a count-in began or ended: the page drawn again after it */
