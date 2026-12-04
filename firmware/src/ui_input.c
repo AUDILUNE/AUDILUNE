@@ -2005,39 +2005,22 @@ static void ui_input(void)
 
             continue;
         }
-        if (mom_down() && mom_turn(k, s)) {             /* MOMENTARY: LFO held (no automation, no undo) */
-            ui.hot_col = (uint8_t)k;
-            ui.hot_t = 40;
-            continue;
-        }
-        if (ui.home || pg->scope == SC_STEP || pg->scope == SC_TRK || page_desc(pg, k, &hv) ||
-            ((pg->graph == GR_USER || pg->graph == GR_MOD || pg->graph == GR_PATS) && k == 0u)
-            || pg->graph == GR_SONG || (pg->graph == GR_SLICES && k < 2u) || fop_page(pg->graph)) {   /* (not an empty
-                                                                                                          * column) */
-            ui.hot_col = (uint8_t)k;
-            ui.hot_t = 40;
-        }
-        if (ui.home) {
-            if (k == 0u) {
-                song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_K1, s, 200), GP[G_BPM].min, GP[G_BPM].max);
-                ui.bpm_t = 40;
-            } else if (k == 1u) {
-                uint32_t lv = (rp_get(RP_LEVEL) + (s > 0 ? 1u : 2u)) % 3u;
-                rp_put(RP_LEVEL, lv);
-                rp_put(RP_CLICK, lv ? 2u : 0u);
-                ui_say("CLICK ", lv == 2u ? "HIGH" : lv == 1u ? "MID" : "OFF");
-            } else if (k == 2u) {
-                track_t *t = TSEL;
-                t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + accel(EN_K3, s, 127), 0, 127);
-            } else {
-                uint32_t tr = song.sel % NTRK;
-                uint32_t p = pat_from[tr] ? pat_from[tr] - 1u : 0u;
-                p = (p + (s > 0 ? 1u : 4u)) % 5u;
-                pat_from[tr] = (uint8_t)(p + 1u);
-                ui.force = 1;
-            }
+        ui.hot_col = (uint8_t)k;
+        ui.hot_t = 40;
+        if (k == 0u) {
+            song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_K1, s, 200), GP[G_BPM].min, GP[G_BPM].max);
+            ui.bpm_t = 40;
+            ui.force = 1;
+        } else if (k == 1u) {
+            uint32_t lv = (rp_get(RP_LEVEL) + (s > 0 ? 1u : 2u)) % 3u;
+            rp_put(RP_LEVEL, lv);
+            rp_put(RP_CLICK, lv ? 2u : 0u);
+            ui_say("CLICK ", lv == 2u ? "HIGH" : lv == 1u ? "MID" : "OFF");
+            ui.force = 1;
+        } else if (k == 2u) {
+            audilune_knob3_turn(s);
         } else {
-            edit_param(k, s);
+            audilune_knob4_turn(s);
         }
     }
     ui_notices();
