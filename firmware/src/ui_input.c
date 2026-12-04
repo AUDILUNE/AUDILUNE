@@ -1760,19 +1760,18 @@ static void ui_input(void)
             ui.hot_t = 40;
         }
     song.grid = (uint8_t)keys_mode();                 /* (the menu, a dialog: the keys play again; NAME: silent) */
-    if (home == BT_TAP && ui.menu) {                    /* HOME (pressed, or held) closes the menu, from ABOUT too; */
-        menu_close();                                   /* the release of the hold that opened it is no tap */
-        home = BT_NONE;                                 /* (menu_close went HOME already) */
-    } else if (home == BT_HOLD) {                       /* HOME held: open the menu, or leave it */
+    if (home == BT_HOLD) {
+        song.vis_active ^= 1u;
+        ui.confirm = 0;
+        name_close();
+        ui.force = 1;
+    } else if (home == BT_TAP) {
+        song.vis_active = 0;
         if (ui.menu) {
             menu_close();
-        } else {
-            ui.menu = 1;                                /* (at the tab and row it was left at) */
-            ui.confirm = 0;                             /* (a clear dialog is cancelled, NAME too) */
-            name_close();
-            ui.force = 1;
-            song.seq_mode = 0;
+            home = BT_NONE;
         }
+
     }
     if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {   /* REC pressed in another layer (REC alone: */
         if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))  /* its layer's tap); nothing in the menu, a dialog or NAME; */
