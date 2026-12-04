@@ -27,7 +27,7 @@ jobs:
       - name: Install JieLi pi32v2 toolchain
         run: chmod +x tools/get_toolchain.sh && tools/get_toolchain.sh
 
-       - name: Clone JieLi AC79 SDK
+      - name: Clone JieLi AC79 SDK
         run: |
           git clone --depth 1 https://github.com/jeffreywugz/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK
 
@@ -42,3 +42,4 @@ jobs:
             build/*.fwsc
             build/felucca.bin
           if-no-files-found: warn
+
