@@ -24,6 +24,48 @@ static volatile uint32_t audio_halves, audio_max_us;
 static volatile uint32_t t5_nested_ticks;              /* TIMER4 ticks TIMER5 spent nested in this ISR (main.c) */
 static uint32_t audio_cpu_rem;                         /* keep the fractional IIR step: no low-load bias */
 
+#define TRK_RAM_N 65536u
+static int16_t trk_ram_pcm[NTRK][TRK_RAM_N] __attribute__((section(".pool")));
+static uint32_t trk_ram_len[NTRK];
+static uint32_t trk_ram_pos[NTRK];
+static int32_t line_lc_l, line_lc_r;
+
+static void trk_ram_block(int32_t *out, uint32_t n)
+{
+    uint32_t tr, i;
+    if (!song.playing) {
+        for (tr = 0; tr < NTRK; tr++)
+            trk_ram_pos[tr] = 0;
+        return;
+    }
+    for (tr = 0; tr < NTRK; tr++) {
+        uint32_t len = trk_ram_len[tr], pos = trk_ram_pos[tr];
+        int arm = ((song.rec >> tr) & 1u) != 0u;
+        int play = len > 0u && !trk[tr].p[P_MUTE];
+        int32_t g = clamp(trk[tr].p[P_LEVEL], 0, 127) * 258;
+        if (!arm && !play)
+            continue;
+        for (i = 0; i < n; i++) {
+            int32_t in_m = (out[2u * i] + out[2u * i + 1u]) >> 1;
+            if (play && pos < len) {
+                uint32_t idx = song.trk_rev[tr] ? (len - 1u - pos) : pos;
+                int32_t s = ((int32_t)trk_ram_pcm[tr][idx] * g) >> 15;
+                out[2u * i] += s;
+                out[2u * i + 1u] += s;
+            }
+            if (arm && pos < TRK_RAM_N) {
+                int32_t prev = pos < len ? (int32_t)trk_ram_pcm[tr][pos] : 0;
+                trk_ram_pcm[tr][pos] = (int16_t)soft_knee(prev + in_m, 24000);
+                if (pos + 1u > len)
+                    len = pos + 1u;
+            }
+            pos = (pos + 1u) & (TRK_RAM_N - 1u);
+        }
+        trk_ram_len[tr] = len;
+        trk_ram_pos[tr] = pos;
+    }
+}
+
 #if FELUCCA_UAC
 /* bsp/chip/usb.c uac_tap takes the samples as the I2S does (24-bit); here they are still Q15: up for it and back
  * (exact), only while a computer records (out of line: the audio ISR's own loops stay as they were) */
@@ -42,8 +84,9 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
 {
     uint32_t i;
     mix_block(out, n);
+    trk_ram_block(out, n);
 #if FELUCCA_UAC
-    if (uac.feed)                                       /* the USB audio input: the same master output */
+    if (uac.feed && song.usb_mode != 2u)                /* USB Audio-Out active unless MIDI Only */
         uac_tap_q15(out, n);
 #endif
     if (fx_usb_fixed)                                   /* USB LEVEL FIXED: USB took the full level, the DAC */
@@ -53,9 +96,17 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
             scope_buf[scope_w++ & (SCOPE_N - 1u)] = (int16_t)out[2u * i];
     click_render(out, n);                               /* the metronome (click.c): the DAC only, not USB */
     for (i = 0; i < n; i++) {
-        out[2u * i] *= 1 << OUT_SHIFT;
-        out[2u * i + 1u] *= 1 << OUT_SHIFT;
+        int32_t l = out[2u * i], r = out[2u * i + 1u];
+        if (song.audio_out == 2u) {                     /* Line + Low-Cut (~45 Hz high-pass) */
+            line_lc_l += (l - line_lc_l) >> 7;
+            line_lc_r += (r - line_lc_r) >> 7;
+            l -= line_lc_l;
+            r -= line_lc_r;
+        }
+        out[2u * i] = l * (1 << OUT_SHIFT);
+        out[2u * i + 1u] = r * (1 << OUT_SHIFT);
     }
+
 }
 
 /* Overload: two halves in a row above 85 % (the render plus TIMER5 nested in it), fade one voice over the
