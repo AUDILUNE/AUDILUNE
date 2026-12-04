@@ -1612,12 +1612,54 @@ static void style_apply(void)
     }
 }
 
+static uint16_t audilune_accent(void)
+{
+    static const uint16_t PAL[8] = {
+        0x073Au, /* 0: TEAL #00E5D4 */
+        0xFC60u, /* 1: ORANGE #FF8C00 */
+        0xB0E7u, /* 2: BURGY #B01C3B */
+        0x9A7Bu, /* 3: PURPLE #9D4EDD */
+        0xF9F3u, /* 4: PINK #FF3E9A */
+        0x2BDFu, /* 5: BLUE #2979FF */
+        0x072Eu, /* 6: MINT #00E676 */
+        0x9CF3u  /* 7: GREY #9E9E9E */
+    };
+    return PAL[song.theme & 7u];
+}
+
+static void audilune_header(const char *title, uint16_t acc)
+{
+    const uint16_t bg = 0x0000u, white = 0xFFFFu;
+    char hdr[16];
+    cv_begin(240, 24, bg);
+    fmt_int(hdr, song.g[G_BPM]);
+    cv_text(6, 4, &AF_M, hdr, white);
+    if (song.rec)
+        cv_text(52, 6, &AF_S, "REC", T_REC);
+    cv_text_in(0, 4, 240, &AF_M, title, acc, bg);
+    hdr[0] = 'P'; hdr[1] = 'A'; hdr[2] = 'T'; hdr[3] = ' ';
+    hdr[4] = (char)('A' + (song.pat_slot % 5u));
+    hdr[5] = 0;
+    cv_text_r(234, 4, &AF_M, hdr, white, bg);
+    cv_rect(0, 23, 240, 1, acc);
+    cv_blit(0, 0);
+}
+
+static void audilune_row_frame(uint16_t acc)
+{
+    cv_rect(0, 0, 232, 1, acc);
+    cv_rect(0, 38, 232, 1, acc);
+    cv_rect(0, 0, 1, 39, acc);
+    cv_rect(231, 0, 1, 39, acc);
+}
+
 static void ui_draw_page(uint32_t counting);
 static void ui_draw(void)
 {
     static uint8_t counting;
     style_apply();
     ui.frame++;
+
     if (counting != (uint8_t)seq_counting()) {          /* a count-in began or ended: the page drawn again after it */
         counting = (uint8_t)seq_counting();
         ui.force = 1;
