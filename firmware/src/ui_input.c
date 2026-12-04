@@ -1869,8 +1869,11 @@ static void ui_input(void)
     }
     if (lytap)                                          /* a layer's button acts on release (held: the layer; SEQ's */
         layer_tap(lytap);                               /* on every page since 1.2, its tap the SEQ pages) */
-    if (home == BT_TAP)                                 /* HOME acts on release: a hold opens the menu */
-        home_tap();
+    if (home == BT_TAP) {                               /* HOME acts on release: 1-tap returns to HOME */
+        song.vis_active = 0;
+        song.page_scope = 0;
+        go_home();
+    }
     cursor_fix();                                       /* LEN may have changed (knob, editor, load) */
     for (id = 0; id < 14u; id++) {
         if (!((pressed >> id) & 1u))
@@ -1887,31 +1890,9 @@ static void ui_input(void)
             else
                 transport_req = 1;
             break;
-        case B_SCL: {                                   /* SELECT BUTTON: universal Active/Inactive toggle & execute */
-            track_t *t = TSEL;
-            if (ui.home) {
-                t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
-                ui_say(t->p[P_MUTE] ? "MUTED T" : "UNMUTED T", (char[]){(char)('1' + song.sel), 0});
-                ui.force = 1;
-            } else if (cur_page()->fam == FAM_ARP) {
-                t->p[P_AMODE] = t->p[P_AMODE] ? 0 : 1;
-                ui_message(t->p[P_AMODE] ? "ARP ON" : "ARP OFF");
-                ui.force = 1;
-            } else if (cur_page()->fam == FAM_SEQ) {
-                step_t *st = &t->step[ui.cursor % NSTEP];
-                if (st->time == ST_NOTE && (st->n || st->hit)) {
-                    step_clear(st);
-                } else {
-                    st->time = ST_NOTE;
-                    if (!st->n && !st->hit) {
-                        st->note[0] = last_note ? last_note : 60;
-                        st->n = 1;
-                    }
-                }
-                ui.force = 1;
-            }
+        case B_SCL:                                     /* SELECT BUTTON: universal Active/Inactive toggle & execute */
+            audilune_select_exec();
             break;
-        }
         case B_REC:
         case B_SAVE:
         case B_HOME:
@@ -1923,6 +1904,7 @@ static void ui_input(void)
 
             ui.force = 1;
             break;
+
         }
         default:                                        /* page buttons (FX ENV LFO EDIT SEQ ARP GLO): 1-tap open */
             ui.pg_down |= (uint16_t)(1u << id);
