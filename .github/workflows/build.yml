@@ -27,11 +27,9 @@ jobs:
       - name: Install JieLi pi32v2 toolchain
         run: chmod +x tools/get_toolchain.sh && tools/get_toolchain.sh
 
-      - name: Clone JieLi AC79 SDK
+       - name: Clone JieLi AC79 SDK
         run: |
           git clone --depth 1 https://github.com/jeffreywugz/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK
-
-
 
       - name: Build AUDILUNE firmware
         run: chmod +x build.sh && ./build.sh
@@ -40,5 +38,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AUDILUNE-v1.0-firmware
-          path: build/*.fwsc
+          path: |
+            build/*.fwsc
+            build/felucca.bin
           if-no-files-found: warn
