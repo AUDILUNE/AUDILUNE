@@ -1715,9 +1715,9 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     static const char *const FX_N[19] = {
         "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
         "PITCH", "SHIMMER", "GRANULAR", "TAPE", "STUTTER", "STRETCH", "BITCRUSH",
-        "USER FX 01", "USER FX 02", "USER FX 03", "USER FX 04", "USER FX 05"
+        "GRAVITY", "USER FX 01", "USER FX 02", "USER FX 03", "USER FX 04"
     };
-    static const char *const FX_V[14][5] = {
+    static const char *const FX_V[15][5] = {
         {"ROOM", "HALL", "PLATE", "SPACE", "CATHEDRAL"},
         {"MONO", "STEREO", "PINGPONG", "TAPE", "SLAP"},
         {"CLASSIC", "ENSEMBLE", "WIDE", "WARM", "DRIFT"},
@@ -1731,7 +1731,8 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         {"WARM", "WOW", "FLUTTER", "VHS", "WORN"},
         {"1/8", "1/16", "1/32", "TRIPLET", "RAMP"},
         {"HALF", "QUARTER", "SMEAR", "DRIFT", "SLOW"},
-        {"12-BIT", "8-BIT", "4-BIT", "SMPL RATE", "LO-FI"}
+        {"12-BIT", "8-BIT", "4-BIT", "SMPL RATE", "LO-FI"},
+        {"PULL DOWN", "ORBIT", "BLACK HOLE", "ANTI-GRAV", "SINGULARITY"}
     };
     static const char *const ENV_N[6] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE", "FILTER ENV", "PITCH ENV"};
     static const char *const LFO_N[8] = {"RATE", "SHAPE", "TARGET", "DEPTH", "GATE", "FADE IN", "TRIGGER", "SYNC"};
@@ -1742,10 +1743,11 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         uint32_t r = idx % 19u, v = song.fx_var[tr][r] % 5u;
         int32_t amt = song.fx_val[tr][r];
         str_cpy(lbl, FX_N[r], 16);
-        str_cpy(sub, r < 14u ? FX_V[r][v] : ".ALFX", 12);
+        str_cpy(sub, r < 15u ? FX_V[r][v] : ".ALFX", 12);
         *on = (int)((song.fx_on[tr] >> r) & 1u);
         if (r == 7u) {
             int32_t st = (amt * 24 / 127) - 12;
+
             fmt_int(val, st);
             str_cpy(val + str_len(val), " st", 4);
         } else {
