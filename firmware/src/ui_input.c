@@ -1914,8 +1914,25 @@ static void ui_input(void)
     b = ui.pg_down & ~fm1_in.buttons;
     ui.pg_down &= (uint16_t)~b;
     for (id = 0; b; id++, b >>= 1)
-        if (b & 1u)
-            page_tap(panel_btn_of(id));
+        if (b & 1u) {
+            uint32_t pb = panel_btn_of(id);
+            uint32_t prev_fam = cur_fam();
+            song.vis_active = 0;
+            if (pb == B_EDIT)
+                song.page_scope = (uint8_t)(prev_fam == FAM_SEQ ? 1u : 0u);
+            song.row_cur = 0;
+            song.row_top = 0;
+            open_family(pb == B_ENV ? FAM_ENV : pb == B_LFO ? FAM_LFO : pb == B_FX ? FAM_FX :
+                        pb == B_EDIT ? FAM_EDIT : pb == B_SEQ ? FAM_SEQ : pb == B_ARP ? FAM_ARP :
+                        pb == B_GLO ? FAM_GLO : FAM_HOME);
+            ui.force = 1;
+        }
+    if (save == BT_TAP) {
+        song.vis_active = 0;
+        song.row_cur = 0;
+        song.row_top = 0;
+        ui.force = 1;
+    }
 
     if (act_cols() && (oct & 2u)) {                     /* action pages: OCT+ does the picked action, */
         act_do();
@@ -1955,9 +1972,21 @@ static void ui_input(void)
         preset_step(s);
     if (!lay && (s = panel_enc(EN_ALGO)) != 0)       /* ALGORITHM: quick-jump sound categories */
         select_engine(eng_step(TSEL->eng_req, s));
-    if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular scroll TRK 1..5 */
-        int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
-        track_select((uint32_t)next);
+    if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
+        uint32_t fam = cur_fam();
+        if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
+            int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
+            track_select((uint32_t)next);
+        } else {
+            uint32_t tot = audilune_page_total(fam);
+            uint32_t next = (song.row_cur + (s > 0 ? 1u : tot - 1u)) % tot;
+            song.row_cur = (uint8_t)next;
+            if (tot > 5u) {
+                uint32_t off = (next + tot - song.row_top) % tot;
+                if (off >= 5u)
+                    song.row_top = (uint8_t)((s > 0 ? next + tot - 4u : next) % tot);
+            }
+        }
         ui.force = 1;
     }
     for (k = 0; k < 4u && !kq; k++) {
@@ -1970,6 +1999,7 @@ static void ui_input(void)
             ui.pg_down &= (uint16_t)~(1u << panel.btn[B_LFO]);
         if ((held = lock_held()) != 0u) {               /* a step held on STEP: KNOB k locks (parameter locks) */
             lock_turn(k, s, held);
+
             ui.hot_col = (uint8_t)k;
             ui.hot_t = 40;
 
