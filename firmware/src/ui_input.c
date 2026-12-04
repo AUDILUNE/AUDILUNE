@@ -1620,6 +1620,50 @@ static void audilune_knob3_turn(int32_t s)
     ui.force = 1;
 }
 
+static void audilune_knob4_turn(int32_t s)
+{
+    int32_t dir = s > 0 ? 1 : -1;
+    uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
+    track_t *t = &trk[tr];
+    uint32_t r = song.row_cur % audilune_page_total(fam);
+    if (song.vis_active) {
+        song.vis_mode = (uint8_t)((song.vis_mode + (dir > 0 ? 1u : 3u)) % 4u);
+    } else if (fam == FAM_HOME) {
+        song.pat_slot = (uint8_t)((song.pat_slot + (dir > 0 ? 1u : 4u)) % 5u);
+    } else if (fam == FAM_SEQ) {
+        uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+        ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : len - 1u)) % len);
+    } else if (fam == FAM_ARP) {
+        t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (dir > 0 ? 1 : 14)) % 15);
+    } else if (fam == FAM_FX) {
+        song.fx_var[tr][r] = (uint8_t)((song.fx_var[tr][r] + (dir > 0 ? 1u : 4u)) % 5u);
+    } else if (fam == FAM_LFO) {
+        if (r == 1u) t->p[P_LWAVE] = (int16_t)((t->p[P_LWAVE] + (dir > 0 ? 1 : 4)) % 5);
+        else if (r == 6u) t->p[P_LTRIG] ^= 1;
+        else if (r == 7u) t->p[P_LSYNC] = (int16_t)((t->p[P_LSYNC] + (dir > 0 ? 1 : 10)) % 11);
+    } else if (fam == FAM_EDIT) {
+        step_t *st = &t->step[ui.cursor % NSTEP];
+        if (r == 2u) song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + (dir > 0 ? 1u : 2u)) % 3u);
+        else if (r == 5u) t->p[P_ROOT] = (int16_t)((t->p[P_ROOT] + (dir > 0 ? 1 : 11)) % 12);
+        else if (r == 6u) t->p[P_SCALE] = (int16_t)((t->p[P_SCALE] + (dir > 0 ? 1 : 21)) % 22);
+        else if (r == 8u) t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (dir > 0 ? 1 : 9)) % 10);
+        else if (r == 9u) t->p[P_QUANT] = (int16_t)((t->p[P_QUANT] + (dir > 0 ? 1 : 4)) % 5);
+        else if (r == 11u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
+        else if (r == 13u) step_set_chance(st, (uint32_t)clamp((int32_t)step_chance(st) + dir * 10, 0, 100));
+        else if (r == 14u) step_set_ratchet(st, (uint32_t)clamp((int32_t)step_ratchet(st) + dir, 1, 4));
+    } else if (fam == FAM_SAVE) {
+        if (r == 0u) song.save_type = (uint8_t)((song.save_type + (dir > 0 ? 1u : 2u)) % 3u);
+        else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + (dir > 0 ? 1u : 4u)) % 5u);
+    } else if (fam == FAM_GLO) {
+        if (r == 0u) song.load_type = (uint8_t)((song.load_type + (dir > 0 ? 1u : 2u)) % 3u);
+        else if (r == 1u) song.theme = (uint8_t)((song.theme + (dir > 0 ? 1u : 7u)) % 8u);
+        else if (r == 3u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + (dir > 0 ? 1 : 2)) % 3);
+        else if (r == 4u) song.usb_mode = (uint8_t)((song.usb_mode + (dir > 0 ? 1u : 2u)) % 3u);
+        else if (r == 5u) song.audio_out = (uint8_t)((song.audio_out + (dir > 0 ? 1u : 2u)) % 3u);
+    }
+    ui.force = 1;
+}
+
 static void ui_input(void)
 {
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
@@ -1633,6 +1677,8 @@ static void ui_input(void)
     fm6_poll();                                         /* FM6: PTCH turned -> its patch */
 #if !FELUCCA_FM4
     for (k = 0; k < NTRK; k++)                          /* a DIGITAL sound any other way (the paths convert it */
+        if (trk[k].eng_req == ENGI_DIGITAL)             /* already): FM6 (fm4_convert.c) */
+
         if (trk[k].eng_req == ENGI_DIGITAL)             /* already): FM6 (fm4_convert.c) */
 
             fm4_track(&trk[k]);
