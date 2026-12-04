@@ -14,10 +14,13 @@
 #define KT_DBASE 185u            /* the driven reading with no pill resistance: the diode and the 595 */
 #define KT_SETTLE 250u           /* ms */
 #define KT_DEAD 164              /* 0.04 of an octave (Q12) */
+#define KT_HOLD_DELAY 160u       /* progressive hold aftertouch onset (>160ms) */
 static int32_t kt_base[KT_ROWKEYS];   /* the key's rest (the driven reading - KT_DBASE, Q16) */
 static int32_t kt_s[KT_ROWKEYS];      /* the pressure, smoothed (Q15) */
 static uint32_t kt_t0[KT_ROWKEYS], kt_ms;
 static uint8_t kt_down[KT_ROWKEYS];
+static uint32_t kt_hold_t0[27];
+static uint8_t kt_hold_dn[27];
 
 /* log2(x) in Q12, x > 0: the exponent, and log2(1 + f) ~ f + 0.343 f (1 - f) (within 0.006 of an octave) */
 static int32_t kt_lg12(uint32_t x)
@@ -53,20 +56,38 @@ static void kt_set(int on)
     }
 }
 
-/* the main loop, every pass: the readings on or off, and every 5 ms the pressures */
+/* the main loop, every pass: the readings on or off, and every 5 ms the pressures + >160ms hold aftertouch */
 static void kt_poll(uint32_t now)
 {
-    uint32_t k, want = trk[song.sel].p[P_ATSNS] > 0, ch = 0;
+    uint32_t k, want = trk[song.sel].p[P_ATSNS] > 0 || trk[song.sel].p[P_ATDST] > 0, ch = 0;
     for (k = 0; k < KT_ROWKEYS && !want; k++)
         want = kt_p[k] != 0;
     kt_set((int)want);
     if (!kt_on || now - kt_ms < 5u)
         return;
     kt_ms = now;
+    for (k = 0; k < 27u; k++) {
+        uint32_t t = kb_trk[k] % NTRK;
+        int32_t active = trk[t].p[P_ATSNS] > 0 || trk[t].p[P_ATDST] > 0;
+        if (((fm1_in.notes >> k) & 1u) && kb_chn[k] && active) {
+            if (!kt_hold_dn[k]) {
+                kt_hold_dn[k] = 1;
+                kt_hold_t0[k] = now;
+            }
+            if (k >= KT_ROWKEYS) {
+                uint32_t dt = now - kt_hold_t0[k];
+                uint8_t hp = dt > KT_HOLD_DELAY ? (uint8_t)clamp((int32_t)((dt - KT_HOLD_DELAY) * 127u / 640u), 0, 127) : 0u;
+                if (hp > trk[t].at)
+                    trk[t].at = hp;
+            }
+        } else {
+            kt_hold_dn[k] = 0;
+        }
+    }
     for (k = 0; k < KT_ROWKEYS; k++) {
         uint32_t t = kb_trk[k] % NTRK, d;
-        int32_t s = trk[t].p[P_ATSNS], d16, lean, x, p;
-        if (!((fm1_in.notes >> k) & 1u) || !kt_dn[k] || !kb_chn[k] || !s) {
+        int32_t s = trk[t].p[P_ATSNS] > 0 ? trk[t].p[P_ATSNS] : (trk[t].p[P_ATDST] > 0 ? 5 : 0), d16, lean, x, p;
+        if (!((fm1_in.notes >> k) & 1u) || !kb_chn[k] || !s) {
             if (!((fm1_in.notes >> k) & 1u))
                 kt_dn[k] = 0;
             kt_down[k] = 0;
@@ -89,9 +110,15 @@ static void kt_poll(uint32_t now)
         else
             kt_base[k] += (d16 - kt_base[k]) >> (now - kt_t0[k] < KT_SETTLE ? 2 : 10);
         lean = kt_lg12((uint32_t)kt_base[k]) - kt_lg12((uint32_t)d16);
-        x = clamp((lean - KT_DEAD) * 32768 / kt_span(s), 0, 32767);
+        x = kt_dn[k] ? clamp((lean - KT_DEAD) * 32768 / kt_span(s), 0, 32767) : 0;
+        if (kt_hold_dn[k] && now - kt_hold_t0[k] > KT_HOLD_DELAY) {
+            int32_t hx = clamp((int32_t)((now - kt_hold_t0[k] - KT_HOLD_DELAY) * 32768u / 640u), 0, 32767);
+            if (hx > x)
+                x = hx;
+        }
         kt_s[k] += ((x - kt_s[k]) * 11) >> 6;
         p = (kt_s[k] * 127 + 16384) >> 15;
+
         if (p != kt_p[k]) {
             kt_p[k] = (uint8_t)p;
             ch = 1;
