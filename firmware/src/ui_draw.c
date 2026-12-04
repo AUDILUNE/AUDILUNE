@@ -1947,6 +1947,21 @@ static void ui_draw_page(uint32_t counting)
         ui.force = 0;
         return;
     }
+    if (!ui.uboot) {
+        uint16_t acc = audilune_accent();
+        if (song.vis_active) audilune_draw_vis(acc);
+        else audilune_draw_5row(acc);
+        if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
+            str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
+            ui.msg2[0] = 0;
+            ui.msg_t = 60;
+        }
+        if (ui.bpm_t) ui.bpm_t--;
+        if (ui.hot_t) ui.hot_t--;
+        if (ui.help_t) ui.help_t--;
+        ui.force = 0;
+        return;
+    }
     if (ui.home) {
         const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu, teal = 0x073Au;
         char hdr[16];
@@ -1983,6 +1998,7 @@ static void ui_draw_page(uint32_t counting)
             trk_lbl[4] = (char)('1' + i); trk_lbl[5] = 0;
             cv_text(6, 5, &AF_M, trk_lbl, sel ? teal : fg);
             sound_name(t, snd_lbl);
+
             if (!snd_lbl[0])
                 str_cpy(snd_lbl, "---", sizeof snd_lbl);
             cv_text_fit(62, 5, &AF_M, snd_lbl, fg, bg, 114);
