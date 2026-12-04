@@ -1769,7 +1769,59 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     }
 }
 
+static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
+{
+    static const char *const EDIT_N[15] = {
+        "CLEAR", "UNDO", "PLAY MODE", "TRIM/LOOP", "REVERSE",
+        "KEY", "SCALE", "LENGTH", "TIME DIV", "QUANTIZE",
+        "TRANSPOSE", "NUDGE", "GATE", "PROB", "RATCHET"
+    };
+    static const char *const PMODES[3] = {"ONE-SHOT", "CHOP", "CHROMATIC"};
+    static const char *const TYPES[3] = {"TRACK", "PATTERN", "SONG"};
+    static const char *const GLO_N[6] = {"LOAD", "THEME", "BRIGHT", "SYNC CLK", "USB MODE", "AUDIO OUT"};
+    static const char *const THEMES[8] = {"TEAL", "ORANGE", "BURGY", "PURPLE", "PINK", "BLUE", "MINT", "GREY"};
+    static const char *const USBS[3] = {"AUDIO+MIDI", "WEB SYNC", "MIDI ONLY"};
+    static const char *const AOUTS[3] = {"SPEAKER", "PHONES", "LINE+LC"};
+    uint32_t tr = song.sel % NTRK;
+    const track_t *t = &trk[tr];
+    sub[0] = 0; *on = 1;
+    if (fam == FAM_EDIT) {
+        uint32_t r = idx % 15u;
+        str_cpy(lbl, EDIT_N[r], 16);
+        if (r == 0u) str_cpy(val, song.page_scope ? "STEP" : "TRACK", 12);
+        else if (r == 1u) str_cpy(val, "EXEC", 12);
+        else if (r == 2u) str_cpy(val, PMODES[song.trk_pmode[tr] % 3u], 12);
+        else if (r == 3u) { fmt_int(val, song.trk_trim[tr] ? song.trk_trim[tr] : 100); str_cpy(val + str_len(val), "%", 2); }
+        else if (r == 4u) str_cpy(val, song.trk_rev[tr] ? "REV" : "FWD", 12);
+        else if (r == 5u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
+        else if (r == 6u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
+        else if (r == 7u) fmt_int(val, t->p[P_SLEN]);
+        else if (r == 8u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
+        else if (r == 9u) str_cpy(val, N_QUANT[t->p[P_QUANT] % 5], 12);
+        else if (r == 10u) fmt_int(val, t->p[P_TRANS]);
+        else if (r == 11u) fmt_int(val, step_nudge(&t->step[ui.cursor % NSTEP]));
+        else if (r == 12u) fmt_int(val, t->p[P_SGATE]);
+        else if (r == 13u) fmt_int(val, (int32_t)step_chance(&t->step[ui.cursor % NSTEP]));
+        else { val[0] = 'x'; val[1] = (char)('0' + step_ratchet(&t->step[ui.cursor % NSTEP])); val[2] = 0; }
+    } else if (fam == FAM_SAVE) {
+        uint32_t r = idx % 3u;
+        if (r == 0u) { str_cpy(lbl, "TYPE", 16); str_cpy(val, TYPES[song.save_type % 3u], 12); }
+        else if (r == 1u) { str_cpy(lbl, "SLOT", 16); val[0] = '0'; val[1] = (char)('1' + (song.save_slot % 5u)); val[2] = 0; }
+        else { str_cpy(lbl, "WRITE FLASH", 16); str_cpy(val, "SAVE", 12); }
+    } else {
+        uint32_t r = idx % 6u;
+        str_cpy(lbl, GLO_N[r], 16);
+        if (r == 0u) { str_cpy(sub, TYPES[song.load_type % 3u], 12); val[0] = '0'; val[1] = (char)('1' + (song.load_slot % 5u)); val[2] = 0; }
+        else if (r == 1u) str_cpy(val, THEMES[song.theme & 7u], 12);
+        else if (r == 2u) { fmt_int(val, song.bright ? song.bright : 100); str_cpy(val + str_len(val), "%", 2); }
+        else if (r == 3u) str_cpy(val, N_CLOCK[song.g[G_CLOCK] % 3], 12);
+        else if (r == 4u) str_cpy(val, USBS[song.usb_mode % 3u], 12);
+        else str_cpy(val, AOUTS[song.audio_out % 3u], 12);
+    }
+}
+
 static void ui_draw_page(uint32_t counting);
+
 static void ui_draw(void)
 {
     static uint8_t counting;
