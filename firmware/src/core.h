@@ -357,7 +357,28 @@ typedef struct {
                                   * zeroed default, is T1..T4 on channels 1..4), MCH_OMNI (any channel no track has), MCH_OFF
                                   * (none); mch_get / mch_set. The project's, in FUN10's spare bytes (project.c PROJ_MIDI_OFF);
                                   * MENU > MIDI > T1..T4 CHANNEL */
+    /* AUDILUNE v1.0 unified page, theme, visualizer & per-track FX/ENV/LFO/audio-mode state */
+    uint8_t pat_slot;            /* 0..4: PAT A..E */
+    uint8_t theme;               /* 0..7: TEAL, ORANGE, BURGY, PURPLE, PINK, BLUE, MINT, GREY */
+    uint8_t bright;              /* 10..100% display brightness (0 at boot -> 100%) */
+    uint8_t usb_mode;            /* 0: Audio+MIDI, 1: Web App Sync, 2: MIDI Only */
+    uint8_t audio_out;           /* 0: Speaker, 1: Headphones, 2: Line + Low-Cut */
+    uint8_t vis_active;          /* 1: Studio Visualizer open (Hold HOME) */
+    uint8_t vis_mode;            /* 0..3: Scope, Lissajous, Spectrum, Harmonic Rings */
+    uint8_t page_scope;          /* 0: Whole-Track (entered from HOME), 1: Per-Step (entered from SEQ) */
+    uint8_t row_cur, row_top;    /* 5-row page list cursor & top scroll index */
+    uint8_t save_type, save_slot;/* SAVE page: type (TRACK/PATTERN/SONG), slot (0..4) */
+    uint8_t load_type, load_slot;/* GLOBAL -> LOAD: type (TRACK/PATTERN/SONG), slot (0..4) */
+    uint32_t fx_on[NTRK];        /* bitmask of active FX rows 0..18 (14 FX + 5 USER FX .alfx) */
+    uint8_t fx_var[NTRK][19];    /* inline KNOB 4 variant 0..4 per FX row */
+    uint8_t fx_val[NTRK][19];    /* stored intensity 0..127 per FX row */
+    uint8_t env_on[NTRK];        /* bitmask of active ENV rows 0..5 */
+    uint8_t lfo_on[NTRK];        /* bitmask of active LFO rows 0..7 */
+    uint8_t trk_pmode[NTRK];     /* 0: ONE-SHOT, 1: CHOP, 2: CHROMATIC */
+    uint8_t trk_rev[NTRK];       /* 0: FWD, 1: REVERSE */
+    uint8_t trk_trim[NTRK];      /* 0..100% trim/loop window */
 } song_t;
+
 #define ROUTE_SEL 1
 #define ROUTE_TRACK 5                /* G_ROUTE: TRACK, each track on its own channel (song.mch) */
 #define MCH_OMNI 16u
