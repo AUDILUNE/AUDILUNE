@@ -194,7 +194,7 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
         a = (int32_t)(((int64_t)r4.a * a + (int64_t)r4.b * y7 + (int64_t)r4.c * y8 + (1 << 29)) >> 30);
         y8 = y7;
         y7 = clamp(a, -(1 << 28), 1 << 28);             /* int32 state stays far from overflow */
-        s = soft_knee(clamp((int32_t)(((int64_t)y7 * og + (int64_t)(y7 - y8) * ogk) >> 21), -200000, 200000), 24000);
+        s = soft_knee(clamp((int32_t)(((int64_t)y7 * og + (int64_t)(y7 - y8) * ogk) >> 20), -200000, 200000), 24000);
         ph += inc;
         out[i] += voice_amp(s, m, i) << 1;
     }
@@ -203,6 +203,7 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     v->ph[2] = (uint32_t)y8;
     FORMANT_NZ(t) = nst;
     v->s[0] = y1;
+
     v->s[1] = y2;
     v->s[2] = y3;
     v->s[3] = y4;
