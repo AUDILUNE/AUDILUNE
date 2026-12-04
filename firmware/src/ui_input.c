@@ -1532,6 +1532,53 @@ static void ui_notices(void)
     }
 }
 
+static uint32_t audilune_page_total(uint32_t fam)
+{
+    return fam == FAM_FX ? 19u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
+           fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : fam == FAM_GLO ? 6u : 5u;
+}
+
+static void audilune_select_exec(void)
+{
+    uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
+    track_t *t = &trk[tr];
+    uint32_t r = song.row_cur % audilune_page_total(fam);
+    if (fam == FAM_HOME) {
+        t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
+        ui_say(t->p[P_MUTE] ? "MUTED T" : "UNMUTED T", (char[]){(char)('1' + tr), 0});
+    } else if (fam == FAM_SEQ) {
+        step_t *st = &t->step[ui.cursor % NSTEP];
+        if (st->time == ST_NOTE && (st->n || st->hit)) step_clear(st);
+        else { st->time = ST_NOTE; if (!st->n && !st->hit) { st->note[0] = last_note ? last_note : 60; st->n = 1; } }
+    } else if (fam == FAM_ARP) {
+        t->p[P_AMODE] = t->p[P_AMODE] ? 0 : 1;
+        ui_message(t->p[P_AMODE] ? "ARP ON" : "ARP OFF");
+    } else if (fam == FAM_FX) {
+        song.fx_on[tr] ^= (1u << r);
+    } else if (fam == FAM_ENV) {
+        song.env_on[tr] ^= (uint8_t)(1u << r);
+    } else if (fam == FAM_LFO) {
+        song.lfo_on[tr] ^= (uint8_t)(1u << r);
+    } else if (fam == FAM_EDIT) {
+        if (r == 0u) {
+            if (song.page_scope) { step_clear(&t->step[ui.cursor % NSTEP]); ui_message("STEP CLEARED"); }
+            else { track_defaults_steps(t); ui_message("TRACK CLEARED"); }
+        } else if (r == 1u) { undo_swap(); }
+        else if (r == 2u) { song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 3u); }
+        else if (r == 4u) { song.trk_rev[tr] ^= 1u; }
+    } else if (fam == FAM_SAVE) {
+        project_save(song.save_slot % 4u);
+        ui_message("SAVED TO FLASH");
+    } else if (fam == FAM_GLO) {
+        if (r == 0u) { project_load(song.load_slot % 4u); ui_message("LOADED"); }
+        else if (r == 1u) { song.theme = 0; ui_message("THEME: TEAL"); }
+        else if (r == 3u) { song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3); }
+        else if (r == 4u) { song.usb_mode = (uint8_t)((song.usb_mode + 1u) % 3u); }
+        else if (r == 5u) { song.audio_out = (uint8_t)((song.audio_out + 1u) % 3u); }
+    }
+    ui.force = 1;
+}
+
 static void ui_input(void)
 {
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
@@ -1548,6 +1595,7 @@ static void ui_input(void)
         if (trk[k].eng_req == ENGI_DIGITAL)             /* already): FM6 (fm4_convert.c) */
             fm4_track(&trk[k]);
 #endif
+
     perf_latch_on = fx_latch & 1u;                      /* (MENU > FX LATCH; a settings load sets it too) */
     fx_map_sync();                                      /* (the FX layer's key map: ui_layer.c, a settings load too) */
     fx_usb_fixed = (ui_prefs & PREF_USB_FIXED) != 0u;   /* (MENU > USB LEVEL: fx.c, audio.c) */
