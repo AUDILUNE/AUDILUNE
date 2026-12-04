@@ -1579,6 +1579,47 @@ static void audilune_select_exec(void)
     ui.force = 1;
 }
 
+static void audilune_knob3_turn(int32_t s)
+{
+    uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
+    track_t *t = &trk[tr];
+    uint32_t r = song.row_cur % audilune_page_total(fam);
+    int32_t d = accel(EN_K3, s, 127);
+    if (fam == FAM_HOME) {
+        t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + d, 0, 127);
+    } else if (fam == FAM_SEQ) {
+        step_t *st = &t->step[ui.cursor % NSTEP];
+        st->vel = (uint8_t)clamp((int32_t)(st->vel ? st->vel : 96) + d, 1, 127);
+    } else if (fam == FAM_ARP) {
+        t->p[P_AGATE] = (int16_t)clamp(t->p[P_AGATE] + d, 1, 127);
+    } else if (fam == FAM_FX) {
+        song.fx_val[tr][r] = (uint8_t)clamp((int32_t)song.fx_val[tr][r] + d, 0, 127);
+        if (r == 0u) t->p[P_REV] = song.fx_val[tr][r];
+        else if (r == 1u) t->p[P_DLY] = song.fx_val[tr][r];
+        else if (r == 2u) t->p[P_CHOR] = song.fx_val[tr][r];
+        else if (r == 5u) t->p[P_DIST] = song.fx_val[tr][r];
+    } else if (fam == FAM_ENV) {
+        static const uint8_t EP[6] = {P_ATK, P_DEC, P_SUS, P_REL, P_ED_FLT, P_ED_PIT};
+        int32_t mn = r >= 4u ? -64 : 0, mx = r >= 4u ? 63 : 127;
+        t->p[EP[r]] = (int16_t)clamp(t->p[EP[r]] + d, mn, mx);
+    } else if (fam == FAM_LFO) {
+        uint32_t pid = r == 0u ? P_LRATE : r == 3u ? P_LD_FLT : r == 5u ? P_LFADE : P_LPHASE;
+        int32_t mn = r == 3u ? -64 : 0, mx = r == 3u ? 63 : 127;
+        t->p[pid] = (int16_t)clamp(t->p[pid] + d, mn, mx);
+    } else if (fam == FAM_EDIT) {
+        if (r == 3u) song.trk_trim[tr] = (uint8_t)clamp((int32_t)(song.trk_trim[tr] ? song.trk_trim[tr] : 100) + s * 5, 5, 100);
+        else if (r == 5u) t->p[P_ROOT] = (int16_t)((t->p[P_ROOT] + (s > 0 ? 1 : 11)) % 12);
+        else if (r == 6u) t->p[P_SCALE] = (int16_t)((t->p[P_SCALE] + (s > 0 ? 1 : 21)) % 22);
+        else if (r == 7u) t->p[P_SLEN] = (int16_t)clamp(t->p[P_SLEN] + s, 1, NSTEP);
+        else if (r == 10u) t->p[P_TRANS] = (int16_t)clamp(t->p[P_TRANS] + s, -24, 24);
+        else if (r == 12u) t->p[P_SGATE] = (int16_t)clamp(t->p[P_SGATE] + d, 1, 127);
+    } else if (fam == FAM_GLO) {
+        if (r == 1u) song.theme = (uint8_t)((song.theme + (s > 0 ? 1u : 7u)) % 8u);
+        else if (r == 2u) song.bright = (uint8_t)clamp((int32_t)(song.bright ? song.bright : 100) + s * 10, 10, 100);
+    }
+    ui.force = 1;
+}
+
 static void ui_input(void)
 {
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
@@ -1593,6 +1634,7 @@ static void ui_input(void)
 #if !FELUCCA_FM4
     for (k = 0; k < NTRK; k++)                          /* a DIGITAL sound any other way (the paths convert it */
         if (trk[k].eng_req == ENGI_DIGITAL)             /* already): FM6 (fm4_convert.c) */
+
             fm4_track(&trk[k]);
 #endif
 
