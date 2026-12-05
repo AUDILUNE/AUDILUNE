@@ -17,4 +17,6 @@ PY="${PYTHON:-python3}"
 if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then
     docker info >/dev/null 2>&1 || { echo "build.sh: Docker is not running"; exit 1; }
 fi
+mkdir -p build/gen
+"$PY" -c 'from PIL import Image; im=Image.open("assets/0b29d160-524f-11f1-84b2-d30dcaff1e96.jpg").convert("RGB").resize((156,156),Image.LANCZOS); px=[((r>>3)<<11)|((g>>2)<<5)|(b>>3) for r,g,b in im.getdata()]; open("build/gen/splash_logo.h","w").write("#define SPLASH_W 156u\n#define SPLASH_H 156u\nstatic const uint16_t SPLASH_IMG[24336]={" + ",".join(f"0x{x:04x}u" for x in px) + "};\n")'
 exec "$PY" tools/build.py "$@"
