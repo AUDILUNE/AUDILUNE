@@ -1944,6 +1944,29 @@ static void ui_input(void)
     } else if (ui.ml.on && oct) {                          /* MIDI LEARN: OCT- clears the picked CC, OCT+ done */
         ml_oct(oct);
     }
+    {   /* Hold FX button (>450 ms) on FX page resets the currently selected effect to 0 */
+        static uint32_t fx_hold_t0;
+        uint32_t fx_id = panel.btn[B_FX];
+        if (((fm1_in.buttons >> fx_id) & 1u) && cur_fam() == FAM_FX && !ui.menu && !ui.confirm && !name_on()) {
+            if (!fx_hold_t0)
+                fx_hold_t0 = (now | 1u) & ~2u;
+            else if (!(fx_hold_t0 & 2u) && now - (fx_hold_t0 & ~3u) > 450u * 1000u * FM1_TICKS_PER_US) {
+                uint32_t tr = song.sel % NTRK, r = song.row_cur % 19u;
+                fx_hold_t0 |= 2u;
+                ui.pg_down &= (uint16_t)~(1u << fx_id);
+                song.fx_val[tr][r] = (r == 7u) ? 64u : 0u;
+                song.fx_on[tr] &= ~(1u << r);
+                if (r == 0u) trk[tr].p[P_REV] = 0;
+                else if (r == 1u) trk[tr].p[P_DLY] = 0;
+                else if (r == 2u) trk[tr].p[P_CHOR] = 0;
+                else if (r == 5u) trk[tr].p[P_DIST] = 0;
+                ui_message("FX RESET");
+                ui.force = 1;
+            }
+        } else {
+            fx_hold_t0 = 0;
+        }
+    }
     song.grid = (uint8_t)keys_mode();                 /* (seq.c: the keys are the grid's) */
 #if FELUCCA_SLICE
     if (notes && slice_page_on())                       /* SLICES: a key picks the slice it plays */
@@ -1970,8 +1993,16 @@ static void ui_input(void)
     kq |= lay;
     if (!lay && (s = panel_enc(EN_PRESET)) != 0)
         preset_step(s);
-    if (!lay && (s = panel_enc(EN_ALGO)) != 0)       /* ALGORITHM: quick-jump sound categories */
-        select_engine(eng_step(TSEL->eng_req, s));
+    if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 8-category conventional quick-jump */
+        static const char *const CAT_N[8] = {"DRUMS", "BASS", "MELODIC", "CHORDS", "VOCAL", "TEXTURES", "DRONES", "USER"};
+        static const uint8_t CAT_ENG[8] = {ENGI_DRUM, ENGI_ANALOG, ENGI_FM6, ENGI_TRIO, ENGI_FORMANT, ENGI_NOISE, ENGI_PHYS, ENGI_FM6};
+        static uint8_t cat_idx[NTRK];
+        uint32_t tr = song.sel % NTRK;
+        cat_idx[tr] = (uint8_t)((cat_idx[tr] + (s > 0 ? 1u : 7u)) % 8u);
+        select_engine(CAT_ENG[cat_idx[tr]]);
+        ui_say("CAT: ", CAT_N[cat_idx[tr]]);
+        ui.force = 1;
+    }
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
         uint32_t fam = cur_fam();
         if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
@@ -1983,6 +2014,7 @@ static void ui_input(void)
             song.row_cur = (uint8_t)next;
             if (tot > 5u) {
                 uint32_t off = (next + tot - song.row_top) % tot;
+
                 if (off >= 5u)
                     song.row_top = (uint8_t)((s > 0 ? next + tot - 4u : next) % tot);
             }
