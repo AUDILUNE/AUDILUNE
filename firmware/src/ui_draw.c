@@ -1598,7 +1598,7 @@ static void style_apply(void)
 static uint16_t audilune_accent(void)
 {
     static const uint16_t PAL[8] = {
-        0x073Au, /* 0: TEAL #00E5D4 */
+        0x075Bu, /* 0: TEAL #00EAD8 (avoids 0x073A stock T_THEME mask collision) */
         0xFC60u, /* 1: ORANGE #FF8C00 */
         0xB0E7u, /* 2: BURGY #B01C3B */
         0x9A7Bu, /* 3: PURPLE #9D4EDD */
@@ -1606,6 +1606,7 @@ static uint16_t audilune_accent(void)
         0x2BDFu, /* 5: BLUE #2979FF */
         0x072Eu, /* 6: MINT #00E676 */
         0x9CF3u  /* 7: GREY #9E9E9E */
+
     };
     return PAL[song.theme & 7u];
 }
