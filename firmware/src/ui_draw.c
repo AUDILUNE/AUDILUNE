@@ -1358,11 +1358,15 @@ static void draw_columns(void)
 static void draw_splash(void)
 {
     const uint16_t bg = 0x0000u, teal = 0x073Au, white = 0xFFFFu;
-    uint32_t y;
+    uint32_t x, y;
     lcd_fill(0, 0, 240, 240, bg);
     for (y = 0; y < SPLASH_H; y++) {
         cv_begin(SPLASH_W, 1, bg);
-        memcpy(cv_buf, &SPLASH_IMG[y * SPLASH_W], SPLASH_W * sizeof(uint16_t));
+        for (x = 0; x < SPLASH_W; x++) {
+            uint16_t px = SPLASH_IMG[y * SPLASH_W + x];
+            if (px != bg)
+                cv_rect((int32_t)x, 0, 1, 1, px);
+        }
         cv_blit((240u - SPLASH_W) / 2u, 6u + y);
     }
     draw_text_box(0, 168, 240, &AF_L, "AUDILUNE", white, 1);
@@ -1373,6 +1377,7 @@ static void draw_splash(void)
 /* UPDATE MODE countdown (main.c: OCT- + OCT+ held): over everything, the menu and the dialogs too */
 
 static void draw_uboot(void)
+
 {
     static uint8_t shown;
     char d[4] = {(char)('0' + ui.uboot % 10u), 0, 0, 0};
