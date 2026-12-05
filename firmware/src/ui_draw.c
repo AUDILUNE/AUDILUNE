@@ -1352,48 +1352,26 @@ static void draw_columns(void)
     }
 }
 
-
-/* AUDILUNE v1.0 power-on splash: pure #000000 canvas, crescent moon + concentric turquoise ripples shifted upward,
- * with AUDILUNE and v1.0 centred cleanly underneath (zero external bitmap RAM overhead). */
+/* AUDILUNE v1.0 power-on splash: renders the actual RGB565 asset from assets/0b29d160-524f-11f1-84b2-d30dcaff1e96.jpg
+ * in the top three-quarters of the #000000 canvas, with bold block AUDILUNE + v1.0 centred underneath. */
+#include "splash_logo.h"
 static void draw_splash(void)
 {
     const uint16_t bg = 0x0000u, teal = 0x073Au, white = 0xFFFFu;
-    const int32_t cx = 120, cy = 84, r_out = 58;
-    const int32_t mx = 136, my = 84, r_cut = 46;
-    const int32_t rx = 126, ry = 84;
-    int32_t x, y;
+    uint32_t y;
     lcd_fill(0, 0, 240, 240, bg);
-    for (y = cy - r_out; y <= cy + r_out; y++) {
-        for (x = cx - r_out; x <= cx + r_out; x++) {
-            int32_t dx = x - cx, dy = y - cy;
-            int32_t d2 = dx * dx + dy * dy;
-            int32_t mdx = x - mx, mdy = y - my;
-            int32_t md2 = mdx * mdx + mdy * mdy;
-            uint16_t col = bg;
-            if (d2 <= r_out * r_out) {
-                if (md2 >= r_cut * r_cut) {
-                    int32_t edge_out = r_out * r_out - d2;
-                    int32_t edge_in = md2 - r_cut * r_cut;
-                    col = (edge_out < 340 || edge_in < 280) ? teal : white;
-                } else {
-                    int32_t rdx = x - rx, rdy = y - ry;
-                    int32_t rd2 = rdx * rdx + rdy * rdy;
-                    if ((rd2 >= 121 && rd2 <= 225) || (rd2 >= 441 && rd2 <= 625) ||
-                        (rd2 >= 961 && rd2 <= 1225 && rdx <= 26) || (rd2 >= 1681 && rd2 <= 2025 && rdx <= 22))
-                        col = teal;
-                }
-            }
-            if (col != bg)
-                lcd_fill((uint32_t)x, (uint32_t)y, 1, 1, col);
-        }
+    for (y = 0; y < SPLASH_H; y++) {
+        cv_begin(SPLASH_W, 1, bg);
+        memcpy(cv_buf, &SPLASH_IMG[y * SPLASH_W], SPLASH_W * sizeof(uint16_t));
+        cv_blit((240u - SPLASH_W) / 2u, 6u + y);
     }
-    draw_text_box(0, 158, 240, &AF_M, "AUDILUNE", white, 1);
-    draw_text_box(0, 184, 240, &AF_M, "v1.0", teal, 1);
+    draw_text_box(0, 168, 240, &AF_L, "AUDILUNE", white, 1);
+    draw_text_box(0, 204, 240, &AF_M, "v1.0", teal, 1);
     lcd_sync();
-
 }
 
 /* UPDATE MODE countdown (main.c: OCT- + OCT+ held): over everything, the menu and the dialogs too */
+
 static void draw_uboot(void)
 {
     static uint8_t shown;
