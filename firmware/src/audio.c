@@ -32,38 +32,14 @@ static int32_t line_lc_l, line_lc_r;
 
 static void trk_ram_block(int32_t *out, uint32_t n)
 {
-    uint32_t tr, i;
-
-    if (!song.playing) {
-        for (tr = 0; tr < NTRK; tr++)
-            trk_ram_pos[tr] = 0;
-        return;
-    }
+    uint32_t tr;
+    (void)out;
+    (void)n;
     for (tr = 0; tr < NTRK; tr++) {
-        uint32_t len = trk_ram_len[tr], pos = trk_ram_pos[tr];
-        int arm = ((song.rec >> tr) & 1u) != 0u;
-        int play = len > 0u && !trk[tr].p[P_MUTE];
-        int32_t g = clamp(trk[tr].p[P_LEVEL], 0, 127) * 258;
-        if (!arm && !play)
-            continue;
-        for (i = 0; i < n; i++) {
-            int32_t in_m = (out[2u * i] + out[2u * i + 1u]) >> 1;
-            if (play && pos < len) {
-                uint32_t idx = song.trk_rev[tr] ? (len - 1u - pos) : pos;
-                int32_t s = ((int32_t)trk_ram_pcm[tr][idx] * g) >> 15;
-                out[2u * i] += s;
-                out[2u * i + 1u] += s;
-            }
-            if (arm && pos < TRK_RAM_N) {
-                int32_t prev = pos < len ? (int32_t)trk_ram_pcm[tr][pos] : 0;
-                trk_ram_pcm[tr][pos] = (int16_t)soft_knee(prev + in_m, 24000);
-                if (pos + 1u > len)
-                    len = pos + 1u;
-            }
-            pos = (pos + 1u) & (TRK_RAM_N - 1u);
-        }
-        trk_ram_len[tr] = len;
-        trk_ram_pos[tr] = pos;
+        trk_ram_len[tr] = 0;
+        trk_ram_pos[tr] = 0;
+    }
+
     }
 }
 
