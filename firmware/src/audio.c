@@ -39,12 +39,11 @@ static void trk_ram_block(int32_t *out, uint32_t n)
         trk_ram_len[tr] = 0;
         trk_ram_pos[tr] = 0;
     }
-
-    }
 }
 
 #if FELUCCA_UAC
 /* bsp/chip/usb.c uac_tap takes the samples as the I2S does (24-bit); here they are still Q15: up for it and back
+
  * (exact), only while a computer records (out of line: the audio ISR's own loops stay as they were) */
 static __attribute__((noinline)) void uac_tap_q15(int32_t *out, uint32_t n)
 {
