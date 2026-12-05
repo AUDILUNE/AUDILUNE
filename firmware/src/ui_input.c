@@ -1995,11 +1995,17 @@ static void ui_input(void)
         preset_step(s);
     if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 8-category conventional quick-jump */
         static const char *const CAT_N[8] = {"DRUMS", "BASS", "MELODIC", "CHORDS", "VOCAL", "TEXTURES", "DRONES", "USER"};
-        static const uint8_t CAT_ENG[8] = {ENGI_DRUM, ENGI_ANALOG, ENGI_FM6, ENGI_TRIO, ENGI_FORMANT, ENGI_NOISE, ENGI_PHYS, ENGI_FM6};
+        static const char *const CAT_E[8] = {"DRUM", "SUB", "FM6", "CHORD", "FORMANT", "NOISE", "PHYS", "FM6"};
         static uint8_t cat_idx[NTRK];
-        uint32_t tr = song.sel % NTRK;
+        uint32_t tr = song.sel % NTRK, ei, target = TSEL->eng_req;
         cat_idx[tr] = (uint8_t)((cat_idx[tr] + (s > 0 ? 1u : 7u)) % 8u);
-        select_engine(CAT_ENG[cat_idx[tr]]);
+        for (ei = 0; ei < NENGINES; ei++) {
+            if (str_eq(ENGINES[ei]->name, CAT_E[cat_idx[tr]])) {
+                target = ei;
+                break;
+            }
+        }
+        select_engine(target);
         ui_say("CAT: ", CAT_N[cat_idx[tr]]);
         ui.force = 1;
     }
@@ -2008,6 +2014,7 @@ static void ui_input(void)
         if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
             int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
             track_select((uint32_t)next);
+
         } else {
             uint32_t tot = audilune_page_total(fam);
             uint32_t next = (song.row_cur + (s > 0 ? 1u : tot - 1u)) % tot;
