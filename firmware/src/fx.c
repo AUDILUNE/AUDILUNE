@@ -988,8 +988,11 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
     if (!T_SPREAD(t)) {                                /* (the mix's values read after the calls: none is held over
                                                          * them, no spill in the loop: the ISR's cost as before 1.5) */
         int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127], pan = t->p[P_PAN];
-        int32_t gl = 4096 - (pan > 0 ? pan * 64 : 0), gr = 4096 + (pan < 0 ? pan * 64 : 0);
         int32_t c = t->p[P_CHOR] * 258, d = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak;
+        int32_t max_s = (c > d ? c : d) > r ? (c > d ? c : d) : r;
+        int32_t dry_q12 = 4096 - ((max_s * 3) >> 5);
+        int32_t gl = ((4096 - (pan > 0 ? pan * 64 : 0)) * dry_q12) >> 12;
+        int32_t gr = ((4096 + (pan < 0 ? pan * 64 : 0)) * dry_q12) >> 12;
         int32_t xmax = c > d ? c : d;
         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
         for (i = 0; i < n; i++) {
