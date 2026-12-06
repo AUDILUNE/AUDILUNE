@@ -336,13 +336,14 @@ static void cv_rrect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint
 }
 
 /* ------------------------------------------------- 4-bit alpha blit --- */
-/* coverage curves: a little heavier for light ink on dark, lighter for dark ink on light */
-static const uint8_t CURVE_DARK[16] = {0, 24, 43, 62, 80, 97, 114, 130, 147, 163, 178, 194, 210, 225, 240, 255};
+/* coverage curves: bold high-legibility weight on dark #000000 canvas */
+static const uint8_t CURVE_DARK[16] = {0, 64, 110, 148, 178, 200, 218, 232, 242, 248, 252, 255, 255, 255, 255, 255};
 static const uint8_t CURVE_LIGHT[16] = {0, 12, 27, 42, 58, 75, 91, 109, 126, 144, 162, 180, 199, 217, 236, 255};
 #define NRAMP 6u
 static struct {
     uint16_t fg[NRAMP], bg[NRAMP], v[NRAMP][16];   /* v: byte-swapped panel values */
     uint32_t gen;
+
     uint8_t next, n;
 } rc;
 
