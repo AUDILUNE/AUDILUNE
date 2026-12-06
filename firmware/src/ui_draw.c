@@ -1599,7 +1599,7 @@ static void style_apply(void)
 static uint16_t audilune_accent(void)
 {
     static const uint16_t PAL[8] = {
-        0x075Bu, /* 0: TEAL #00EAD8 (avoids 0x073A stock T_THEME mask collision) */
+        0x1F9Cu, /* 0: TEAL #18F2E4 (non-zero RGB channels prevent LCD mask blanking) */
         0xFC60u, /* 1: ORANGE #FF8C00 */
         0xB0E7u, /* 2: BURGY #B01C3B */
         0x9A7Bu, /* 3: PURPLE #9D4EDD */
@@ -1616,6 +1616,7 @@ static void audilune_header(const char *title, uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu;
     char hdr[16];
+
     cv_begin(240, 24, bg);
     fmt_int(hdr, song.g[G_BPM]);
     cv_text(6, 4, &AF_M, hdr, white);
