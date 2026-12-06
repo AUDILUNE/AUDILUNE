@@ -1617,6 +1617,7 @@ static void audilune_header(const char *title, uint16_t acc)
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
     char hdr[16];
     int32_t bx;
+    (void)title;
 
     cv_begin(240, 24, bg);
     fmt_int(hdr, song.g[G_BPM]);
@@ -1624,7 +1625,9 @@ static void audilune_header(const char *title, uint16_t acc)
     cv_text(bx + 3, 6, &AF_S, "BPM", dim);
     if (song.rec)
         cv_text(68, 6, &AF_S, "REC", T_REC);
-    cv_text_in(0, 4, 240, &AF_M, title, acc, bg);
+    str_cpy(hdr, "SONG 01", sizeof hdr);
+    hdr[6] = (char)('1' + (song.load_slot % 5u));
+    cv_text_in(0, 4, 240, &AF_M, hdr, acc, bg);
     hdr[0] = 'P'; hdr[1] = 'A'; hdr[2] = 'T'; hdr[3] = ' ';
     hdr[4] = (char)('A' + (song.pat_slot % 5u));
     hdr[5] = 0;
