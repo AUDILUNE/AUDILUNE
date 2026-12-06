@@ -1837,12 +1837,19 @@ static void audilune_draw_5row(uint16_t acc)
             cv_text(6, 5, &AF_M, lbl, sel ? acc : fg);
             if (fam == FAM_HOME) {
                 sound_name(t, sub);
-                cv_text_fit(62, 5, &AF_M, sub[0] ? sub : "---", fg, bg, 114);
+                cv_text_fit(62, 5, &AF_M, sub[0] ? sub : "---", fg, bg, 94);
                 if (muted) cv_text_r(226, 7, &AF_S, "MUTE", dim, bg);
-                else { fmt_int(val, (int32_t)trk_level(idx)); cv_text_r(226, 7, &AF_S, val, sel ? acc : dim, bg); }
+                else {
+                    int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
+                    str_cpy(val, "VOL ", sizeof val);
+                    fmt_int(val + 4, pct);
+                    str_cpy(val + str_len(val), "%", 2);
+                    cv_text_r(226, 7, &AF_S, val, sel ? acc : dim, bg);
+                }
             } else if (fam == FAM_SEQ) {
                 uint32_t s, base = (ui.cursor / 16u) * 16u;
                 for (s = 0; s < 16u; s++) {
+
                     const step_t *st = &seq_steps(t)[base + s];
                     int32_t sx = 62 + (int32_t)s * 10;
                     uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
