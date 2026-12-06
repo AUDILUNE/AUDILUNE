@@ -1863,8 +1863,16 @@ static void audilune_draw_5row(uint16_t acc)
                     cv_rect(sx, 7, 8, 12, sc);
                 }
             } else {
-                str_cpy(sub, N_AMODE[t->p[P_AMODE] % 15], 12);
-                cv_text(62, 5, &AF_M, sub, t->p[P_AMODE] ? fg : dim);
+                int32_t wx;
+                uint32_t am = (uint32_t)t->p[P_AMODE] % 15u;
+                uint16_t wc = am ? (sel ? acc : white) : dim;
+                str_cpy(sub, N_AMODE[am], 12);
+                cv_text_fit(62, 5, &AF_M, sub, t->p[P_AMODE] ? fg : dim, bg, 72);
+                for (wx = 0; wx < 28; wx++) {
+                    int32_t ph = ((wx + (int32_t)(ui.frame >> 1)) * (int32_t)(am + 1u)) & 15;
+                    int32_t wy = am == 0u ? 14 : 20 - ((am & 1u ? (15 - ph) : ph) * 12 / 15);
+                    cv_rect(138 + wx, wy, 2, 2, wc);
+                }
                 cv_text_r(226, 7, &AF_S, t->p[P_AMODE] ? "ON" : "OFF", t->p[P_AMODE] ? acc : dim, bg);
             }
             cv_rect(6, 27, 220, 4, 0x18E3u);
@@ -1877,7 +1885,38 @@ static void audilune_draw_5row(uint16_t acc)
             if (fam == FAM_FX || fam == FAM_ENV || fam == FAM_LFO) audilune_fx_env_lfo_row(fam, idx, lbl, sub, val, &on);
             else audilune_edit_save_glo_row(fam, idx, lbl, sub, val, &on);
             cv_text(8, 11, &AF_M, lbl, sel ? acc : on ? white : dim);
-            if (sub[0]) cv_text(112, 13, &AF_S, sub, on ? white : dim);
+            if (sub[0]) cv_text(fam == FAM_FX ? 92 : 112, 13, &AF_S, sub, on ? white : dim);
+            if (fam == FAM_FX || fam == FAM_ENV || fam == FAM_LFO) {
+                uint32_t tr = song.sel % NTRK;
+                const track_t *tt = &trk[tr];
+                uint16_t wc = on ? (sel ? acc : white) : dim;
+                int32_t x0 = fam == FAM_FX ? 148 : 118, ww = fam == FAM_FX ? 26 : 52, wx;
+                for (wx = 0; wx < ww; wx++) {
+                    int32_t wy = 19;
+                    if (fam == FAM_ENV) {
+                        int32_t a = 2 + (tt->p[P_ATK] * 12 / 127), d = a + 2 + (tt->p[P_DEC] * 14 / 127);
+                        int32_t sus = 26 - (tt->p[P_SUS] * 14 / 127), rel = ww - 2 - (tt->p[P_REL] * 14 / 127);
+                        if (wx < a) wy = 26 - (wx * 14 / a);
+                        else if (wx < d) wy = 12 + ((wx - a) * (sus - 12) / (d - a));
+                        else if (wx < rel) wy = sus;
+                        else wy = sus + ((wx - rel) * (26 - sus) / (ww - rel + 1));
+                    } else if (fam == FAM_LFO) {
+                        uint32_t lw = (uint32_t)tt->p[P_LWAVE] % 5u;
+                        uint32_t ph = ((uint32_t)wx * 48u + ui.frame * 4u) & 255u;
+                        int32_t v = lw == 0u ? (osc_sine(ph << 24) >> 12) :
+                                    lw == 1u ? (ph < 128u ? (int32_t)ph / 8 - 8 : 24 - (int32_t)ph / 8) :
+                                    lw == 2u ? ((int32_t)ph / 16 - 8) :
+                                    lw == 3u ? (ph < 128u ? -7 : 7) : (((ph * 73u) & 15u) - 8);
+                        wy = clamp(19 - v, 11, 27);
+                    } else {
+                        int32_t amt = song.fx_val[tr][idx % 19u];
+                        uint32_t ph = ((uint32_t)wx * 64u + (idx + 1u) * 37u + ui.frame * 3u) & 255u;
+                        int32_t v = (osc_sine(ph << 24) >> 12) * (16 + amt) / 143;
+                        wy = clamp(19 - v, 11, 27);
+                    }
+                    cv_rect(x0 + wx, wy, 2, 2, wc);
+                }
+            }
             cv_text_r(224, 11, &AF_M, val, on ? (sel ? acc : white) : dim, bg);
         }
         cv_blit(4, ry);
@@ -1892,6 +1931,7 @@ static void ui_draw(void)
     style_apply();
 
     ui.frame++;
+
 
     if (counting != (uint8_t)seq_counting()) {          /* a count-in began or ended: the page drawn again after it */
         counting = (uint8_t)seq_counting();
