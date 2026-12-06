@@ -1843,8 +1843,15 @@ static void audilune_draw_5row(uint16_t acc)
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
             cv_text(6, 5, &AF_M, lbl, sel ? acc : fg);
             if (fam == FAM_HOME) {
+                int32_t wx, amp = muted ? 0 : clamp(t->peak >> 9, 0, 7);
+                uint16_t wc = muted ? dim : (sel ? acc : white);
                 sound_name(t, sub);
-                cv_text_fit(62, 5, &AF_M, sub[0] ? sub : "---", fg, bg, 94);
+                cv_text_fit(62, 5, &AF_M, sub[0] ? sub : "---", fg, bg, 70);
+                for (wx = 0; wx < 26; wx++) {
+                    uint32_t ph = ((uint32_t)wx * 72u + (idx + 1u) * 53u + ui.frame * 5u) & 255u;
+                    int32_t wy = amp ? clamp(14 - ((osc_sine(ph << 24) >> 12) * amp / 8), 7, 21) : 14;
+                    cv_rect(136 + wx, wy, 2, 2, wc);
+                }
                 if (muted) cv_text_r(226, 7, &AF_S, "MUTE", dim, bg);
                 else {
                     int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
@@ -1858,6 +1865,7 @@ static void audilune_draw_5row(uint16_t acc)
                 for (s = 0; s < 16u; s++) {
 
                     const step_t *st = &seq_steps(t)[base + s];
+
                     int32_t sx = 62 + (int32_t)s * 10;
                     uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
                     cv_rect(sx, 7, 8, 12, sc);
