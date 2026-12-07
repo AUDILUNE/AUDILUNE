@@ -1357,7 +1357,7 @@ static void draw_columns(void)
 #include "splash_logo.h"
 static void draw_splash(void)
 {
-    const uint16_t bg = 0x0000u, teal = 0x075Bu, white = 0xFFFFu;
+    const uint16_t bg = 0x0000u, white = 0xFFFFu;
     uint32_t x, y;
     lcd_fill(0, 0, 240, 240, bg);
     for (y = 0; y < SPLASH_H; y++) {
@@ -1369,8 +1369,8 @@ static void draw_splash(void)
         }
         cv_blit((240u - SPLASH_W) / 2u, 2u + y);
     }
-    draw_text_box(0, 162, 240, &AF_L, "AUDILUNE", white, 1);
-    draw_text_box(0, 198, 240, &AF_M, "v1.0", teal, 1);
+    draw_text_line(0, 158, 240, &AF_L, "AUDILUNE", white, bg, 1);
+    draw_text_line(0, 192, 240, &AF_M, "v1.0", white, bg, 1);
     lcd_sync();
 }
 
@@ -1380,6 +1380,7 @@ static void draw_uboot(void)
 
 
 {
+
     static uint8_t shown;
     char d[4] = {(char)('0' + ui.uboot % 10u), 0, 0, 0};
     if (!ui.force && shown == ui.uboot)
