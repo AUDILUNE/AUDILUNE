@@ -304,7 +304,7 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         int32_t s = y[i];
         if (g)
             s = (softclip((s * g) >> 12) * mk) >> 15;
-        out[i] += voice_amp(soft_knee(s + (s >> 2), 24000), m, i) << 1;
+        out[i] += voice_amp(soft_knee(s << 1, 29000), m, i) << 2;
     }
 }
 
@@ -328,16 +328,16 @@ static int32_t drum_keys(const track_t *t, uint32_t k)
 
 /* {KIT, TUNE, TONE, DECY, SNAP, ACC, KICK, DRV}; 10 AUDILUNE Drum Kits */
 static const preset_t DRUM_PRESETS[] = {
-    {"808 CLASSIC", {DK_80, 62, 68, 76, 68, 106, 1, 18}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
-    {"909 HOUSE", {DK_10, 64, 72, 64, 74, 108, 0, 24}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
-    {"ACOUSTIC", {DK_STD, 64, 66, 66, 64, 100, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 22), PAT(12)},
-    {"LINN 80S", {DK_77, 62, 70, 50, 76, 106, 0, 28}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
-    {"CR-78 VINTAGE", {DK_55, 66, 58, 56, 58, 96, 1, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
-    {"GRIME DNB", {DK_TIGHT, 70, 78, 48, 86, 114, 0, 46}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},
-    {"INDUSTRIAL", {DK_10, 54, 82, 58, 88, 116, 0, 64}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 24), PAT(12)},
-    {"LO-FI DUST", {DK_66, 58, 42, 60, 54, 102, 1, 36}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
-    {"IDM GLITCH", {DK_PERC, 76, 84, 34, 90, 110, 0, 42}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
-    {"AMBIENT PERC", {DK_DEEP, 60, 54, 80, 52, 94, 1, 8}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 32), PAT(12)},
+    {"808 CLASSIC", {DK_80, 56, 66, 94, 68, 118, 1, 22}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
+    {"909 HOUSE", {DK_10, 65, 78, 62, 82, 116, 0, 28}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
+    {"ACOUSTIC", {DK_STD, 64, 68, 64, 66, 110, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 22), PAT(12)},
+    {"LINN 80S", {DK_77, 61, 74, 44, 84, 114, 0, 32}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
+    {"CR-78 VINTAGE", {DK_55, 68, 52, 50, 56, 106, 1, 12}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
+    {"GRIME DNB", {DK_TIGHT, 74, 82, 38, 96, 120, 0, 54}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},
+    {"INDUSTRIAL", {DK_DEEP, 46, 90, 66, 94, 124, 0, 96}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 24), PAT(12)},
+    {"LO-FI DUST", {DK_66, 54, 34, 58, 52, 110, 1, 48}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
+    {"IDM GLITCH", {DK_PERC, 82, 88, 26, 102, 116, 0, 44}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
+    {"AMBIENT PERC", {DK_DEEP, 62, 58, 98, 50, 104, 1, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 32), PAT(12)},
 };
 
 static const engine_t ENG_DRUM = {
@@ -353,6 +353,7 @@ static const engine_t ENG_DRUM = {
         {"KICK", F_ENUM, 0, 1, 0, N_DRUM_KICK, 0},
         {"DRV", F_PCT, 0, 127, 0, 0, 0},
     },
+
     .presets = DRUM_PRESETS,
     .npresets = NELEM(DRUM_PRESETS),
     .note_on = drum_note_on,
