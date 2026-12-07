@@ -118,23 +118,23 @@ static const char *snd_missing(const track_t *t, uint32_t *code)
     return smp_set_missing(si) ? SMP_ALL_NAMES[si] : 0;
 }
 
-/* the order the engines are shown in (PRESETS browsing and its ENG knob, the EDIT layer's keys, the editor's list):
- * engine indices, never DIGITAL's reserved 1 (with FELUCCA_FM4 it follows FM6). The indices stay as they are (the
- * stores and the protocol hold them); only this table orders them */
+/* 1-for-1 7-Category PRESETS order: DRUMS -> BASS -> MELODY -> HARMONY -> TEXTURES -> DRONES -> USER */
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
-    0,                           /* ANALOG */
-    12,                          /* FM6 */
+    10,                          /* 1. DRUMS: DRUM */
+    0,                           /* 2. BASS: ANALOG */
+    12,                          /* 3. MELODY: FM6 */
 #if FELUCCA_FM4
     1,                           /* DIGITAL */
 #endif
-    2, 3, 4, 5, 6, 7, 8, 9,      /* PHASE LOFI SAMPLE VOICE TRIO WHEEL GRAIN PHYS */
-    11,                          /* NOISE */
+    2, 6, 7,                     /* PHASE TRIO WHEEL */
+    3, 4, 5,                     /* 4. HARMONY: LOFI SAMPLE VOICE */
+    8, 11,                       /* 5. TEXTURES: GRAIN NOISE */
+    9,                           /* 6. DRONES: PHYS */
 #if FELUCCA_SLICE
     13,                          /* SLICE */
 #endif
-    10,                          /* DRUM */
 #if FELUCCA_ADPCM
-    14,                          /* ADPCM (1.8): last, so the EDIT layer's white keys keep the 13 above (ui_layer.c LY_ENG_KEYS) */
+    14,                          /* ADPCM (7. USER presets follow automatically in preset_step) */
 #endif
 };
 
@@ -143,6 +143,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
 static int eng_ok(uint32_t e) { return e < NENGINES && (FELUCCA_FM4 || e != ENGI_DIGITAL); }
 static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
 static uint32_t eng_rank(uint32_t e)
+
 {
     uint32_t n;
     if (!eng_ok(e))
