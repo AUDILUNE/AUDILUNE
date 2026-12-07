@@ -308,36 +308,34 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     }
 }
 
-/* 16 white keys left-to-right + 11 black keys aux percussion */
+/* 16 white keys left-to-right + 11 black keys muted */
 static int32_t drum_keys(const track_t *t, uint32_t k)
 {
     static const uint8_t W_MAP[16] = {36, 35, 43, 47, 50, 38, 40, 42, 46, 49, 51, 37, 39, 56, 70, 54};
-    static const uint8_t B_MAP[11] = {44, 58, 60, 61, 63, 64, 67, 68, 73, 78, 81};
     static const uint8_t K_BLK[12] = {0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0};
-    uint32_t j, w = 0, b = 0;
+    uint32_t j, w = 0;
     (void)t;
     if (k >= 27u)
-        return 36;
+        return -1;
     for (j = 0; j < k; j++) {
         uint32_t pc = (53u + j) % 12u;
-        if (K_BLK[pc]) b++;
-        else w++;
+        if (!K_BLK[pc]) w++;
     }
-    return K_BLK[(53u + k) % 12u] ? B_MAP[b % 11u] : W_MAP[w % 16u];
+    return K_BLK[(53u + k) % 12u] ? -1 : W_MAP[w % 16u];
 }
 
-/* {KIT, TUNE, TONE, DECY, SNAP, ACC, KICK, DRV}; 10 AUDILUNE Drum Kits */
+/* {KIT, TUNE, TONE, DECY, SNAP, ACC, KICK, DRV}; 10 AUDILUNE Hardware Drum Kits */
 static const preset_t DRUM_PRESETS[] = {
-    {"808 CLASSIC", {DK_80, 56, 66, 94, 68, 118, 1, 22}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
-    {"909 HOUSE", {DK_10, 65, 78, 62, 82, 116, 0, 28}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
+    {"808", {DK_80, 56, 66, 94, 68, 118, 1, 18}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
+    {"909", {DK_10, 65, 78, 62, 82, 116, 0, 26}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
+    {"CR78", {DK_55, 68, 52, 50, 56, 106, 1, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
+    {"MINIPOPS", {DK_55, 74, 60, 42, 72, 108, 1, 16}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 22), PAT(12)},
+    {"LINN", {DK_77, 61, 74, 46, 84, 114, 0, 34}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
+    {"DMX", {DK_TIGHT, 58, 70, 52, 88, 118, 0, 42}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 22), PAT(12)},
+    {"1200", {DK_66, 52, 36, 56, 58, 116, 1, 56}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
+    {"SIMMONS", {DK_PERC, 72, 86, 68, 96, 120, 0, 38}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 26), PAT(12)},
     {"ACOUSTIC", {DK_STD, 64, 68, 64, 66, 110, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 22), PAT(12)},
-    {"LINN 80S", {DK_77, 61, 74, 44, 84, 114, 0, 32}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
-    {"CR-78 VINTAGE", {DK_55, 68, 52, 50, 56, 106, 1, 12}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},
-    {"GRIME DNB", {DK_TIGHT, 74, 82, 38, 96, 120, 0, 54}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},
-    {"INDUSTRIAL", {DK_DEEP, 46, 90, 66, 94, 124, 0, 96}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 24), PAT(12)},
-    {"LO-FI DUST", {DK_66, 54, 34, 58, 52, 110, 1, 48}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
-    {"IDM GLITCH", {DK_PERC, 82, 88, 26, 102, 116, 0, 44}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
-    {"AMBIENT PERC", {DK_DEEP, 62, 58, 98, 50, 104, 1, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 32), PAT(12)},
+    {"HANG", {DK_DEEP, 62, 58, 98, 50, 104, 1, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 32), PAT(12)},
 };
 
 static const engine_t ENG_DRUM = {
@@ -365,4 +363,3 @@ static const engine_t ENG_DRUM = {
     .keys = drum_keys,
     .mem = sizeof(drum_lane_t) * DV_NLANE,
 };
-
