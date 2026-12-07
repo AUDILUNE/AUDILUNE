@@ -1615,7 +1615,7 @@ static uint16_t audilune_accent(void)
 
 static void audilune_header(const char *title, uint16_t acc)
 {
-    const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
+    const uint16_t bg = 0x0000u, white = 0xFFFFu;
     char hdr[16];
     int32_t bx;
     (void)title;
@@ -1623,12 +1623,12 @@ static void audilune_header(const char *title, uint16_t acc)
     cv_begin(240, 24, bg);
     fmt_int(hdr, song.g[G_BPM]);
     bx = cv_text(6, 4, &AF_M, hdr, white);
-    cv_text(bx + 3, 6, &AF_S, "BPM", dim);
+    cv_text(bx + 3, 6, &AF_S, "BPM", white);
     if (song.rec)
         cv_text(68, 6, &AF_S, "REC", T_REC);
     str_cpy(hdr, "SONG 01", sizeof hdr);
     hdr[6] = (char)('1' + (song.load_slot % 5u));
-    cv_text_in(0, 4, 240, &AF_M, hdr, acc, bg);
+    cv_text_in(0, 4, 240, &AF_M, hdr, white, bg);
     hdr[0] = 'P'; hdr[1] = 'A'; hdr[2] = 'T'; hdr[3] = ' ';
     hdr[4] = (char)('A' + (song.pat_slot % 5u));
     hdr[5] = 0;
@@ -1638,6 +1638,7 @@ static void audilune_header(const char *title, uint16_t acc)
 }
 
 static void audilune_row_frame(uint16_t acc)
+
 {
 
     cv_rect(0, 0, 232, 1, acc);
