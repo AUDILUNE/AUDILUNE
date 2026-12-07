@@ -1893,40 +1893,46 @@ static void audilune_draw_5row(uint16_t acc)
         } else {
             if (fam == FAM_FX || fam == FAM_ENV || fam == FAM_LFO) audilune_fx_env_lfo_row(fam, idx, lbl, sub, val, &on);
             else audilune_edit_save_glo_row(fam, idx, lbl, sub, val, &on);
-            cv_text(8, 11, &AF_M, lbl, sel ? acc : on ? white : dim);
-            if (sub[0]) cv_text(fam == FAM_FX ? 92 : 112, 13, &AF_S, sub, on ? white : dim);
-            if (fam == FAM_FX || fam == FAM_ENV || fam == FAM_LFO) {
+            cv_text(8, 11, &AF_M, lbl, on ? white : dim);
+            if (fam == FAM_FX && sub[0]) {
+                cv_text_in(84, 13, 84, &AF_S, sub, on ? white : dim, bg);
+            } else if (fam == FAM_ENV || fam == FAM_LFO) {
                 uint32_t tr = song.sel % NTRK;
                 const track_t *tt = &trk[tr];
                 uint16_t wc = on ? (sel ? acc : white) : dim;
-                int32_t x0 = fam == FAM_FX ? 148 : 118, ww = fam == FAM_FX ? 26 : 52, wx;
-                for (wx = 0; wx < ww; wx++) {
-                    int32_t wy = 19;
-                    if (fam == FAM_ENV) {
-                        int32_t a = 2 + (tt->p[P_ATK] * 12 / 127), d = a + 2 + (tt->p[P_DEC] * 14 / 127);
-                        int32_t sus = 26 - (tt->p[P_SUS] * 14 / 127), rel = ww - 2 - (tt->p[P_REL] * 14 / 127);
-                        if (wx < a) wy = 26 - (wx * 14 / a);
-                        else if (wx < d) wy = 12 + ((wx - a) * (sus - 12) / (d - a));
-                        else if (wx < rel) wy = sus;
-                        else wy = sus + ((wx - rel) * (26 - sus) / (ww - rel + 1));
-                    } else if (fam == FAM_LFO) {
-                        uint32_t lw = (uint32_t)tt->p[P_LWAVE] % 5u;
+                int32_t x0 = 96, ww = 60, wx, py = 19;
+                if (fam == FAM_ENV) {
+                    int32_t a = 3 + (tt->p[P_ATK] * 14 / 127), d = a + 3 + (tt->p[P_DEC] * 16 / 127);
+                    int32_t sus = 27 - (tt->p[P_SUS] * 16 / 127), rel = ww - 3 - (tt->p[P_REL] * 16 / 127);
+                    cv_line_t(x0, 27, x0 + a, 11, (idx % 6u == 0u && sel) ? acc : wc, 2);
+                    cv_line_t(x0 + a, 11, x0 + d, sus, (idx % 6u == 1u && sel) ? acc : wc, 2);
+                    cv_line_t(x0 + d, sus, x0 + rel, sus, (idx % 6u == 2u && sel) ? acc : wc, 2);
+                    cv_line_t(x0 + rel, sus, x0 + ww, 27, (idx % 6u == 3u && sel) ? acc : wc, 2);
+                } else {
+                    uint32_t lw = (uint32_t)tt->p[P_LWAVE] % 5u;
+                    for (wx = 0; wx < ww; wx++) {
                         uint32_t ph = ((uint32_t)wx * 48u + ui.frame * 4u) & 255u;
                         int32_t v = lw == 0u ? (osc_sine(ph << 24) >> 12) :
                                     lw == 1u ? (ph < 128u ? (int32_t)ph / 8 - 8 : 24 - (int32_t)ph / 8) :
                                     lw == 2u ? ((int32_t)ph / 16 - 8) :
                                     lw == 3u ? (ph < 128u ? -7 : 7) : (((ph * 73u) & 15u) - 8);
-                        wy = clamp(19 - v, 11, 27);
-                    } else {
-                        int32_t amt = song.fx_val[tr][idx % 19u];
-                        uint32_t ph = ((uint32_t)wx * 64u + (idx + 1u) * 37u + ui.frame * 3u) & 255u;
-                        int32_t v = (osc_sine(ph << 24) >> 12) * (16 + amt) / 143;
-                        wy = clamp(19 - v, 11, 27);
+                        int32_t wy = clamp(19 - v, 11, 27);
+                        if (wx) cv_line_t(x0 + wx - 1, py, x0 + wx, wy, wc, 2);
+                        py = wy;
                     }
-                    cv_rect(x0 + wx, wy, 2, 2, wc);
+                }
+            } else if (fam == FAM_GLO && (idx % 6u) == 0u) {
+                if (song.load_type == 0u) {
+                    char tv[12];
+                    tv[0] = 'T'; tv[1] = 'R'; tv[2] = 'K'; tv[3] = ' ';
+                    tv[4] = (char)('1' + (song.sel % NTRK)); tv[5] = ' ';
+                    tv[6] = '0'; tv[7] = (char)('1' + (song.load_slot % 5u)); tv[8] = 0;
+                    str_cpy(val, tv, sizeof val);
+                } else {
+                    cv_text_in(92, 13, 68, &AF_S, sub, white, bg);
                 }
             }
-            cv_text_r(224, 11, &AF_M, val, on ? (sel ? acc : white) : dim, bg);
+            cv_text_r(224, 11, &AF_M, val, on ? white : dim, bg);
         }
         cv_blit(4, ry);
     }
@@ -1938,6 +1944,7 @@ static void ui_draw(void)
 {
     static uint8_t counting;
     style_apply();
+
 
     ui.frame++;
 
