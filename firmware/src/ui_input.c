@@ -1585,11 +1585,8 @@ static void audilune_knob3_turn(int32_t s)
     track_t *t = &trk[tr];
     uint32_t r = song.row_cur % audilune_page_total(fam);
     int32_t d = accel(EN_K3, s, 127);
-    if (fam == FAM_HOME) {
+    if (fam == FAM_HOME || fam == FAM_SEQ) {
         t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + d, 0, 127);
-    } else if (fam == FAM_SEQ) {
-        step_t *st = &t->step[ui.cursor % NSTEP];
-        st->vel = (uint8_t)clamp((int32_t)(st->vel ? st->vel : 96) + d, 1, 127);
     } else if (fam == FAM_ARP) {
         t->p[P_AGATE] = (int16_t)clamp(t->p[P_AGATE] + d, 1, 127);
     } else if (fam == FAM_FX) {
@@ -1613,6 +1610,7 @@ static void audilune_knob3_turn(int32_t s)
         else if (r == 7u) t->p[P_SLEN] = (int16_t)clamp(t->p[P_SLEN] + s, 1, NSTEP);
         else if (r == 10u) t->p[P_TRANS] = (int16_t)clamp(t->p[P_TRANS] + s, -24, 24);
         else if (r == 12u) t->p[P_SGATE] = (int16_t)clamp(t->p[P_SGATE] + d, 1, 127);
+
     } else if (fam == FAM_GLO) {
         if (r == 1u) song.theme = (uint8_t)((song.theme + (s > 0 ? 1u : 7u)) % 8u);
         else if (r == 2u) song.bright = (uint8_t)clamp((int32_t)(song.bright ? song.bright : 100) + s * 10, 10, 100);
