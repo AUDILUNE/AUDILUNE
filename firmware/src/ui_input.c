@@ -1993,12 +1993,12 @@ static void ui_input(void)
     kq |= lay;
     if (!lay && (s = panel_enc(EN_PRESET)) != 0)
         preset_step(s);
-    if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 8-category conventional quick-jump */
-        static const char *const CAT_N[8] = {"DRUMS", "BASS", "MELODIC", "CHORDS", "VOCAL", "TEXTURES", "DRONES", "USER"};
-        static const char *const CAT_E[8] = {"DRUM", "SUB", "FM6", "CHORD", "FORMANT", "NOISE", "PHYS", "FM6"};
+    if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 7-category quick-jump */
+        static const char *const CAT_N[7] = {"DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES", "DRONES", "USER"};
+        static const char *const CAT_E[7] = {"DRUM", "SUB", "FM6", "CHORD", "NOISE", "PHYS", "FM6"};
         static uint8_t cat_idx[NTRK];
         uint32_t tr = song.sel % NTRK, ei, target = TSEL->eng_req;
-        cat_idx[tr] = (uint8_t)((cat_idx[tr] + (s > 0 ? 1u : 7u)) % 8u);
+        cat_idx[tr] = (uint8_t)((cat_idx[tr] + (s > 0 ? 1u : 6u)) % 7u);
         for (ei = 0; ei < NENGINES; ei++) {
             if (str_eq(ENGINES[ei]->name, CAT_E[cat_idx[tr]])) {
                 target = ei;
@@ -2048,6 +2048,7 @@ static void ui_input(void)
         ui.hot_t = 40;
         if (k == 0u) {
             song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_K1, s, 200), GP[G_BPM].min, GP[G_BPM].max);
+
             ui.bpm_t = 40;
             ui.force = 1;
         } else if (k == 1u) {
