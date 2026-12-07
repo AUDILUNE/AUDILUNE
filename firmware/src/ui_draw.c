@@ -1843,16 +1843,25 @@ static void audilune_draw_5row(uint16_t acc)
             int muted = t->p[P_MUTE] != 0;
             uint16_t fg = muted ? dim : white;
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
-            cv_text(6, 5, &AF_M, lbl, sel ? acc : fg);
+            cv_text(6, 5, &AF_M, lbl, fg);
             if (fam == FAM_HOME) {
-                int32_t wx, amp = muted ? 0 : clamp(t->peak >> 9, 0, 7);
-                uint16_t wc = muted ? dim : (sel ? acc : white);
                 sound_name(t, sub);
-                cv_text_fit(62, 5, &AF_M, sub[0] ? sub : "---", fg, bg, 70);
-                for (wx = 0; wx < 26; wx++) {
-                    uint32_t ph = ((uint32_t)wx * 72u + (idx + 1u) * 53u + ui.frame * 5u) & 255u;
-                    int32_t wy = amp ? clamp(14 - ((osc_sine(ph << 24) >> 12) * amp / 8), 7, 21) : 14;
-                    cv_rect(136 + wx, wy, 2, 2, wc);
+                cv_text_fit(62, 5, &AF_M, sub[0] ? sub : "---", fg, bg, 102);
+                if (muted) cv_text_r(226, 7, &AF_S, "MUTE", dim, bg);
+                else {
+                    int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
+                    str_cpy(val, "VOL ", sizeof val);
+                    fmt_int(val + 4, pct);
+                    str_cpy(val + str_len(val), "%", 2);
+                    cv_text_r(226, 7, &AF_S, val, white, bg);
+                }
+            } else if (fam == FAM_SEQ) {
+                uint32_t s, base = (ui.cursor / 16u) * 16u;
+                for (s = 0; s < 16u; s++) {
+                    const step_t *st = &seq_steps(t)[base + s];
+                    int32_t sx = 58 + (int32_t)s * 7;
+                    uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
+                    cv_rect(sx, 7, 5, 12, sc);
                 }
                 if (muted) cv_text_r(226, 7, &AF_S, "MUTE", dim, bg);
                 else {
@@ -1860,34 +1869,24 @@ static void audilune_draw_5row(uint16_t acc)
                     str_cpy(val, "VOL ", sizeof val);
                     fmt_int(val + 4, pct);
                     str_cpy(val + str_len(val), "%", 2);
-                    cv_text_r(226, 7, &AF_S, val, sel ? acc : dim, bg);
-                }
-            } else if (fam == FAM_SEQ) {
-                uint32_t s, base = (ui.cursor / 16u) * 16u;
-                for (s = 0; s < 16u; s++) {
-
-                    const step_t *st = &seq_steps(t)[base + s];
-
-                    int32_t sx = 62 + (int32_t)s * 10;
-                    uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
-                    cv_rect(sx, 7, 8, 12, sc);
+                    cv_text_r(226, 7, &AF_S, val, white, bg);
                 }
             } else {
-                int32_t wx;
+                uint32_t s, base = (ui.cursor / 16u) * 16u;
                 uint32_t am = (uint32_t)t->p[P_AMODE] % 15u;
-                uint16_t wc = am ? (sel ? acc : white) : dim;
-                str_cpy(sub, N_AMODE[am], 12);
-                cv_text_fit(62, 5, &AF_M, sub, t->p[P_AMODE] ? fg : dim, bg, 72);
-                for (wx = 0; wx < 28; wx++) {
-                    int32_t ph = ((wx + (int32_t)(ui.frame >> 1)) * (int32_t)(am + 1u)) & 15;
-                    int32_t wy = am == 0u ? 14 : 20 - ((am & 1u ? (15 - ph) : ph) * 12 / 15);
-                    cv_rect(138 + wx, wy, 2, 2, wc);
+                for (s = 0; s < 16u; s++) {
+                    const step_t *st = &seq_steps(t)[base + s];
+                    int32_t sx = 58 + (int32_t)s * 7;
+                    uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
+                    cv_rect(sx, 7, 5, 12, sc);
                 }
-                cv_text_r(226, 7, &AF_S, t->p[P_AMODE] ? "ON" : "OFF", t->p[P_AMODE] ? acc : dim, bg);
+                str_cpy(sub, am ? N_AMODE[am] : "OFF", 12);
+                cv_text_r(226, 7, &AF_S, sub, am ? white : dim, bg);
             }
             cv_rect(6, 27, 220, 4, 0x18E3u);
             {
                 uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+
                 uint32_t pos = song.playing ? ((t->seq_idx % len) + 1u) * 220u / len : 0u;
                 if (pos) cv_rect(6, 27, (int32_t)pos, 4, muted ? dim : acc);
             }
