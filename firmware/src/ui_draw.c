@@ -1626,8 +1626,8 @@ static void audilune_header(const char *title, uint16_t acc)
     cv_text(bx + 3, 6, &AF_S, "BPM", white);
     if (song.rec)
         cv_text(68, 6, &AF_S, "REC", T_REC);
-    str_cpy(hdr, "SONG 01", sizeof hdr);
-    hdr[6] = (char)('1' + (song.load_slot % 5u));
+    str_cpy(hdr, "PROJECT 01", sizeof hdr);
+    hdr[9] = (char)('1' + (song.load_slot % 5u));
     cv_text_in(0, 4, 240, &AF_M, hdr, white, bg);
     hdr[0] = 'P'; hdr[1] = 'A'; hdr[2] = 'T'; hdr[3] = ' ';
     hdr[4] = (char)('A' + (song.pat_slot % 5u));
@@ -1637,10 +1637,15 @@ static void audilune_header(const char *title, uint16_t acc)
     cv_blit(0, 0);
 }
 
-static void audilune_row_frame(uint16_t acc)
-
+static void audilune_caps(char *s)
 {
+    for (; *s; s++)
+        if (*s >= 'a' && *s <= 'z')
+            *s = (char)(*s - 32);
+}
 
+static void audilune_row_frame(uint16_t acc)
+{
     cv_rect(0, 0, 232, 1, acc);
     cv_rect(0, 38, 232, 1, acc);
     cv_rect(0, 0, 1, 39, acc);
@@ -1654,6 +1659,7 @@ static void audilune_draw_vis(uint16_t acc)
     uint32_t w = scope_w, i, mode = song.vis_mode & 3u;
     int32_t peak = 1500;
     for (i = 0; i < 240u; i++) {
+
         int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
         if (s > peak) peak = s;
         else if (-s > peak) peak = -s;
