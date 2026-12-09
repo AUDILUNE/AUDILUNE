@@ -1822,7 +1822,6 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         else str_cpy(val, AOUTS[song.audio_out % 3u], 12);
     }
 }
-
 static void audilune_draw_5row(uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
@@ -1838,51 +1837,59 @@ static void audilune_draw_5row(uint16_t acc)
     if (ui.force) lcd_fill(0, 0, 240, 240, bg);
     audilune_header(title, acc);
     for (i = 0; i < 5u; i++) {
-        uint32_t idx = (top + i) % total, ry = 27u + i * 42u;
-        int sel = (idx == cur), on = 1;
+        uint32_t idx = (top + i) % total, ry = 26u + i * 39u;
+        int sel = (idx == cur) && (i < total), on = 1;
+        uint16_t rbg = sel ? white : bg;
         char lbl[16], sub[12], val[12];
         lbl[0] = sub[0] = val[0] = 0;
-        cv_begin(232, 39, bg);
-        if (i < total && sel) audilune_row_frame(acc);
+        cv_begin(232, 37, rbg);
+        if (sel) {
+            cv_rect(0, 0, 232, 1, acc);
+            cv_rect(0, 36, 232, 1, acc);
+            cv_rect(0, 0, 1, 37, acc);
+            cv_rect(231, 0, 1, 37, acc);
+        }
         if (i >= total) { cv_blit(4, ry); continue; }
         if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
             const track_t *t = &trk[idx];
             int muted = t->p[P_MUTE] != 0;
-            uint16_t fg = muted ? dim : white;
+            uint16_t fg = muted ? dim : (sel ? bg : white);
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
-            cv_text(6, 5, &AF_M, lbl, fg);
+            cv_text(6, 4, &AF_M, lbl, fg);
             if (fam == FAM_HOME) {
                 sound_name(t, sub);
-                cv_text_fit(62, 5, &AF_M, sub[0] ? sub : "---", fg, bg, 102);
-                if (muted) cv_text_r(226, 7, &AF_S, "MUTE", dim, bg);
+                audilune_caps(sub);
+                cv_text_fit(58, 4, &AF_M, sub[0] ? sub : "---", fg, rbg, 102);
+                if (muted) cv_text_r(226, 4, &AF_M, "MUTE", dim, rbg);
                 else {
                     int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
                     str_cpy(val, "VOL ", sizeof val);
                     fmt_int(val + 4, pct);
                     str_cpy(val + str_len(val), "%", 2);
-                    cv_text_r(226, 7, &AF_S, val, white, bg);
+                    cv_text_r(226, 4, &AF_M, val, sel ? bg : white, rbg);
                 }
             } else if (fam == FAM_SEQ) {
                 uint32_t s, base = (ui.cursor / 16u) * 16u;
                 for (s = 0; s < 16u; s++) {
                     const step_t *st = &seq_steps(t)[base + s];
-                    int32_t sx = 58 + (int32_t)s * 7;
-                    uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
-                    cv_rect(sx, 7, 5, 12, sc);
+                    int32_t sx = 56 + (int32_t)s * 6;
+                    uint16_t sc = (base + s == ui.cursor && sel) ? acc : step_on(st) ? (sel ? bg : acc) : (sel ? 0xCE59u : 0x2104u);
+                    cv_rect(sx, 6, 4, 12, sc);
                 }
-                if (muted) cv_text_r(226, 7, &AF_S, "MUTE", dim, bg);
+                if (muted) cv_text_r(226, 4, &AF_M, "MUTE", dim, rbg);
                 else {
                     int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
                     str_cpy(val, "VOL ", sizeof val);
                     fmt_int(val + 4, pct);
                     str_cpy(val + str_len(val), "%", 2);
-                    cv_text_r(226, 7, &AF_S, val, white, bg);
+                    cv_text_r(226, 4, &AF_M, val, sel ? bg : white, rbg);
                 }
             } else {
                 uint32_t s, base = (ui.cursor / 16u) * 16u;
                 uint32_t am = (uint32_t)t->p[P_AMODE] % 15u;
                 for (s = 0; s < 16u; s++) {
                     const step_t *st = &seq_steps(t)[base + s];
+
                     int32_t sx = 58 + (int32_t)s * 7;
                     uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
                     cv_rect(sx, 7, 5, 12, sc);
