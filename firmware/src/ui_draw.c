@@ -1890,38 +1890,42 @@ static void audilune_draw_5row(uint16_t acc)
                 for (s = 0; s < 16u; s++) {
                     const step_t *st = &seq_steps(t)[base + s];
 
-                    int32_t sx = 58 + (int32_t)s * 7;
-                    uint16_t sc = (base + s == ui.cursor && sel) ? white : step_on(st) ? acc : 0x2104u;
-                    cv_rect(sx, 7, 5, 12, sc);
+                    int32_t sx = 56 + (int32_t)s * 6;
+                    uint16_t sc = (base + s == ui.cursor && sel) ? acc : step_on(st) ? (sel ? bg : acc) : (sel ? 0xCE59u : 0x2104u);
+                    cv_rect(sx, 6, 4, 12, sc);
                 }
                 str_cpy(sub, am ? N_AMODE[am] : "OFF", 12);
-                cv_text_r(226, 7, &AF_S, sub, am ? white : dim, bg);
+                audilune_caps(sub);
+                cv_text_r(226, 4, &AF_M, sub, am ? (sel ? bg : white) : dim, rbg);
             }
-            cv_rect(6, 27, 220, 4, 0x18E3u);
+            cv_rect(6, 26, 220, 4, sel ? 0xCE59u : 0x18E3u);
             {
                 uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
 
                 uint32_t pos = song.playing ? ((t->seq_idx % len) + 1u) * 220u / len : 0u;
-                if (pos) cv_rect(6, 27, (int32_t)pos, 4, muted ? dim : acc);
+                if (pos) cv_rect(6, 26, (int32_t)pos, 4, muted ? dim : (sel ? bg : acc));
             }
         } else {
+            uint16_t fg = on ? (sel ? bg : white) : dim;
             if (fam == FAM_FX || fam == FAM_ENV || fam == FAM_LFO) audilune_fx_env_lfo_row(fam, idx, lbl, sub, val, &on);
             else audilune_edit_save_glo_row(fam, idx, lbl, sub, val, &on);
-            cv_text(8, 11, &AF_M, lbl, on ? white : dim);
+            audilune_caps(lbl); audilune_caps(sub); audilune_caps(val);
+            fg = on ? (sel ? bg : white) : dim;
+            cv_text(8, 10, &AF_M, lbl, fg);
             if (fam == FAM_FX && sub[0]) {
-                cv_text_in(84, 13, 84, &AF_S, sub, on ? white : dim, bg);
+                cv_text_in(84, 12, 84, &AF_S, sub, fg, rbg);
             } else if (fam == FAM_ENV || fam == FAM_LFO) {
                 uint32_t tr = song.sel % NTRK;
                 const track_t *tt = &trk[tr];
-                uint16_t wc = on ? (sel ? acc : white) : dim;
-                int32_t x0 = 96, ww = 60, wx, py = 19;
+                uint16_t wc = on ? (sel ? bg : white) : dim;
+                int32_t x0 = 96, ww = 60, wx, py = 18;
                 if (fam == FAM_ENV) {
                     int32_t a = 3 + (tt->p[P_ATK] * 14 / 127), d = a + 3 + (tt->p[P_DEC] * 16 / 127);
-                    int32_t sus = 27 - (tt->p[P_SUS] * 16 / 127), rel = ww - 3 - (tt->p[P_REL] * 16 / 127);
-                    cv_line_t(x0, 27, x0 + a, 11, (idx % 6u == 0u && sel) ? acc : wc, 2);
-                    cv_line_t(x0 + a, 11, x0 + d, sus, (idx % 6u == 1u && sel) ? acc : wc, 2);
+                    int32_t sus = 26 - (tt->p[P_SUS] * 16 / 127), rel = ww - 3 - (tt->p[P_REL] * 16 / 127);
+                    cv_line_t(x0, 26, x0 + a, 10, (idx % 6u == 0u && sel) ? acc : wc, 2);
+                    cv_line_t(x0 + a, 10, x0 + d, sus, (idx % 6u == 1u && sel) ? acc : wc, 2);
                     cv_line_t(x0 + d, sus, x0 + rel, sus, (idx % 6u == 2u && sel) ? acc : wc, 2);
-                    cv_line_t(x0 + rel, sus, x0 + ww, 27, (idx % 6u == 3u && sel) ? acc : wc, 2);
+                    cv_line_t(x0 + rel, sus, x0 + ww, 26, (idx % 6u == 3u && sel) ? acc : wc, 2);
                 } else {
                     uint32_t lw = (uint32_t)tt->p[P_LWAVE] % 5u;
                     for (wx = 0; wx < ww; wx++) {
@@ -1930,7 +1934,7 @@ static void audilune_draw_5row(uint16_t acc)
                                     lw == 1u ? (ph < 128u ? (int32_t)ph / 8 - 8 : 24 - (int32_t)ph / 8) :
                                     lw == 2u ? ((int32_t)ph / 16 - 8) :
                                     lw == 3u ? (ph < 128u ? -7 : 7) : (((ph * 73u) & 15u) - 8);
-                        int32_t wy = clamp(19 - v, 11, 27);
+                        int32_t wy = clamp(18 - v, 10, 26);
                         if (wx) cv_line_t(x0 + wx - 1, py, x0 + wx, wy, wc, 2);
                         py = wy;
                     }
@@ -1943,6 +1947,7 @@ static void audilune_draw_5row(uint16_t acc)
                     tv[6] = '0'; tv[7] = (char)('1' + (song.load_slot % 5u)); tv[8] = 0;
                     str_cpy(val, tv, sizeof val);
                 } else {
+
                     cv_text_in(92, 13, 68, &AF_S, sub, white, bg);
                 }
             }
