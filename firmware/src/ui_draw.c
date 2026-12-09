@@ -1749,7 +1749,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
             int32_t st = (amt * 24 / 127) - 12;
 
             fmt_int(val, st);
-            str_cpy(val + str_len(val), " st", 4);
+            str_cpy(val + str_len(val), " ST", 4);
         } else {
             fmt_int(val, amt * 100 / 127);
             str_cpy(val + str_len(val), "%", 2);
@@ -1779,7 +1779,7 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         "TRANSPOSE", "NUDGE", "GATE", "PROB", "RATCHET"
     };
     static const char *const PMODES[3] = {"ONE-SHOT", "CHOP", "CHROMATIC"};
-    static const char *const TYPES[3] = {"TRACK", "PATTERN", "SONG"};
+    static const char *const TYPES[3] = {"TRACK", "PATTERN", "PROJECT"};
     static const char *const GLO_N[6] = {"LOAD", "THEME", "BRIGHT", "SYNC CLK", "USB MODE", "AUDIO OUT"};
     static const char *const THEMES[8] = {"TEAL", "ORANGE", "BURGY", "PURPLE", "PINK", "BLUE", "MINT", "GREY"};
     static const char *const USBS[3] = {"AUDIO+MIDI", "WEB SYNC", "MIDI ONLY"};
@@ -1788,6 +1788,7 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     const track_t *t = &trk[tr];
     sub[0] = 0; *on = 1;
     if (fam == FAM_EDIT) {
+
         uint32_t r = idx % 15u;
         str_cpy(lbl, EDIT_N[r], 16);
         if (r == 0u) str_cpy(val, song.page_scope ? "STEP" : "TRACK", 12);
