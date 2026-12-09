@@ -1947,13 +1947,36 @@ static void audilune_draw_5row(uint16_t acc)
                     tv[6] = '0'; tv[7] = (char)('1' + (song.load_slot % 5u)); tv[8] = 0;
                     str_cpy(val, tv, sizeof val);
                 } else {
-
-                    cv_text_in(92, 13, 68, &AF_S, sub, white, bg);
+                    cv_text_in(92, 12, 68, &AF_S, sub, fg, rbg);
                 }
             }
-            cv_text_r(224, 11, &AF_M, val, on ? white : dim, bg);
+            cv_text_r(224, 10, &AF_M, val, fg, rbg);
         }
         cv_blit(4, ry);
+    }
+    {
+        int32_t lvl = batt_shown();
+        int32_t pct = lvl == 4 ? 100 : clamp(((int32_t)song.batt_raw - 500) * 100 / 120, 0, 100);
+        char blbl[12];
+        int32_t tw, bar_w, fill_w;
+        str_cpy(blbl, "BATT ", sizeof blbl);
+        if (lvl == 4) {
+            str_cpy(blbl + 5, "USB", 4);
+        } else {
+            fmt_int(blbl + 5, pct);
+            str_cpy(blbl + str_len(blbl), "%", 2);
+        }
+        tw = text_w(&AF_S, blbl);
+        bar_w = 232 - tw - 6;
+        fill_w = bar_w * pct / 100;
+        cv_begin(232, 16, bg);
+        if (bar_w > 8) {
+            cv_rect(0, 6, bar_w, 5, 0x18E3u);
+            if (fill_w > 0)
+                cv_rect(0, 6, fill_w, 5, acc);
+        }
+        cv_text_r(230, 2, &AF_S, blbl, white, bg);
+        cv_blit(4, 223);
     }
 }
 
@@ -1963,6 +1986,7 @@ static void ui_draw(void)
 {
     static uint8_t counting;
     style_apply();
+
 
 
     ui.frame++;
