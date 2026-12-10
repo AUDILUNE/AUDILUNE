@@ -1896,8 +1896,7 @@ static void ui_input(void)
             else
                 transport_req = 1;
             break;
-        case B_SCL:                                     /* SELECT BUTTON: universal Active/Inactive toggle & execute */
-            audilune_select_exec();
+        case B_SCL:                                     /* SELECT BUTTON: handled via short tap / >450ms hold below */
             break;
         case B_REC:
         case B_SAVE:
@@ -1917,12 +1916,34 @@ static void ui_input(void)
             break;
         }
     }
+    {   /* SELECT BUTTON: short tap = toggle/execute; >450 ms hold on SEQ (DRUMS) = toggle per-drum lanes */
+        static uint32_t scl_t0;
+        uint32_t scl_id = panel.btn[B_SCL];
+        if (((fm1_in.buttons >> scl_id) & 1u) && !ui.menu && !ui.confirm && !name_on()) {
+            if (!scl_t0)
+                scl_t0 = (now | 1u) & ~2u;
+            else if (!(scl_t0 & 2u) && now - (scl_t0 & ~3u) > 450u * 1000u * FM1_TICKS_PER_US) {
+                scl_t0 |= 2u;
+                if (cur_fam() == FAM_SEQ && drum_track(TSEL)) {
+                    song.seq_mode ^= 1u;
+                    ui.lane = 0;
+                    ui_message(song.seq_mode ? "DRUM LANES" : "TRACK VIEW");
+                    ui.force = 1;
+                }
+            }
+        } else {
+            if (scl_t0 && !(scl_t0 & 2u))
+                audilune_select_exec();
+            scl_t0 = 0;
+        }
+    }
     b = ui.pg_down & ~fm1_in.buttons;
     ui.pg_down &= (uint16_t)~b;
     for (id = 0; b; id++, b >>= 1)
         if (b & 1u) {
             uint32_t pb = panel_btn_of(id);
             uint32_t prev_fam = cur_fam();
+
             song.vis_active = 0;
             if (pb == B_EDIT)
                 song.page_scope = (uint8_t)(prev_fam == FAM_SEQ ? 1u : 0u);
