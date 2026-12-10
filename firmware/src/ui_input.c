@@ -1532,10 +1532,13 @@ static void ui_notices(void)
     }
 }
 
+static uint32_t save_grid_mask;
+static uint8_t save_grid_col;
+
 static uint32_t audilune_page_total(uint32_t fam)
 {
     return fam == FAM_FX ? 19u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-           fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : 5u;
+           fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 6u : 5u;
 }
 
 static void audilune_select_exec(void)
@@ -1574,8 +1577,21 @@ static void audilune_select_exec(void)
         else if (r == 2u) { song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 3u); }
         else if (r == 4u) { song.trk_rev[tr] ^= 1u; }
     } else if (fam == FAM_SAVE) {
-        project_save(song.save_slot % 4u);
-        ui_message("SAVED TO FLASH");
+        if (r < 5u) {
+            uint32_t bit = 1u << (r * 5u + (save_grid_col % 5u)), cells = 0u, trks = 0u, k;
+            save_grid_mask ^= bit;
+            for (k = 0; k < 5u; k++) {
+                uint32_t row_bits = (save_grid_mask >> (k * 5u)) & 0x1Fu;
+                if (row_bits) {
+                    trks++;
+                    while (row_bits) { cells += row_bits & 1u; row_bits >>= 1; }
+                }
+            }
+            song.save_type = (cells == 1u) ? 1u : (trks == 1u && cells >= 2u) ? 0u : 2u;
+        } else {
+            project_save(song.save_slot % 4u);
+            ui_message("SAVED");
+        }
     } else if (fam == FAM_GLO) {
         if (r == 0u) { song.theme = 0; ui_message("THEME: TEAL"); }
         else if (r == 2u) { song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3); }
@@ -1593,6 +1609,7 @@ static void audilune_knob3_turn(int32_t s)
     uint32_t r = song.row_cur % audilune_page_total(fam);
     int32_t d = accel(EN_K3, s, 127);
     if (fam == FAM_HOME || fam == FAM_SEQ) {
+
         t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + d, 0, 127);
     } else if (fam == FAM_ARP) {
         t->p[P_AGATE] = (int16_t)clamp(t->p[P_AGATE] + d, 1, 127);
