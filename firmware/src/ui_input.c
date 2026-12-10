@@ -1843,8 +1843,21 @@ static void ui_input(void)
         ui_message("STOP TO UNDO");
     else if (save == BT_HOLD)                                /* SAVE held: undo the last sound load */
         undo_swap();
-    else if (save == BT_TAP && !ui.confirm)             /* SAVE acts on release (a hold is the undo) */
-        open_family(FAM_SAVE);
+    else if (save == BT_TAP && !ui.confirm) {
+        if (cur_fam() == FAM_SAVE) {
+            project_save(song.save_slot % 4u);
+            ui_message("SAVED");
+        } else {
+            uint32_t tr = song.sel % 5u, pt = song.pat_slot % 5u;
+            save_grid_mask = 1u << (tr * 5u + pt);
+            save_grid_col = (uint8_t)pt;
+            song.save_type = 1u;
+            open_family(FAM_SAVE);
+            song.row_cur = (uint8_t)tr;
+            song.row_top = 0;
+        }
+        ui.force = 1;
+    }
     if (ui.confirm) {                                   /* OCT- cancels, OCT+ does it; nothing else reacts */
         if (oct & 2u) {
             uint32_t kind = ui.confirm;
@@ -1858,6 +1871,7 @@ static void ui_input(void)
                 up_ui(1u, ui.confirm_trk);
             } else if (kind == CF_ERASE_PROJ) {
                 (void)project_erase(ui.confirm_trk & 3u);
+
             } else if (kind == CF_LOAD_PAT) {
                 pat_load_ui(&trk[ui.confirm_trk % NTRK], pat_pick());
                 str_cpy(ui.msg2, "[SAVE] HOLD TO UNDO", sizeof ui.msg2);
