@@ -57,4 +57,3 @@ static __attribute__((noinline)) void click_render(int32_t *out, uint32_t n)
     }
     clk.s = s; clk.c = c; clk.env = env;
 }
-
