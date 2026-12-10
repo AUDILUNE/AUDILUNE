@@ -1674,8 +1674,8 @@ static void audilune_knob4_turn(int32_t s)
         else if (r == 13u) step_set_chance(st, (uint32_t)clamp((int32_t)step_chance(st) + dir * 10, 0, 100));
         else if (r == 14u) step_set_ratchet(st, (uint32_t)clamp((int32_t)step_ratchet(st) + dir, 1, 4));
     } else if (fam == FAM_SAVE) {
-        if (r == 0u) song.save_type = (uint8_t)((song.save_type + (dir > 0 ? 1u : 2u)) % 3u);
-        else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + (dir > 0 ? 1u : 4u)) % 5u);
+        if (r < 5u) save_grid_col = (uint8_t)((save_grid_col + (dir > 0 ? 1u : 4u)) % 5u);
+        else song.save_slot = (uint8_t)((song.save_slot + (dir > 0 ? 1u : 4u)) % 5u);
     } else if (fam == FAM_GLO) {
         if (r == 0u) song.theme = (uint8_t)((song.theme + (dir > 0 ? 1u : 7u)) % 8u);
         else if (r == 1u) song.bright = (uint8_t)clamp((int32_t)(song.bright ? song.bright : 100) + dir * 10, 10, 100);
@@ -1698,6 +1698,7 @@ static void ui_input(void)
     midi_take();                                        /* (MIDI IN notes: lights, SCREEN WAKE, AUTO SELECT's) */
     midi_pc_poll();                                     /* MIDI Program Change (before fm6_poll: a bank voice) */
     fm6_poll();                                         /* FM6: PTCH turned -> its patch */
+
 #if !FELUCCA_FM4
     for (k = 0; k < NTRK; k++)                          /* a DIGITAL sound any other way (the paths convert it */
         if (trk[k].eng_req == ENGI_DIGITAL)             /* already): FM6 (fm4_convert.c) */
