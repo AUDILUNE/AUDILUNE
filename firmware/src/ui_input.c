@@ -1991,7 +1991,7 @@ static void ui_input(void)
     kq |= lay;
     {
         static const char *const CAT_N[7] = {"DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES", "DRONES", "USER"};
-        static const char *const CAT_E[7] = {"DRUM", "FM6", "FM6", "FM6", "NOISE", "PHYS", "USER"};
+        static const char *const CAT_E[7] = {"DRUM", "FM6", "FM6", "FM6", "NOISE", "FM6", "USER"};
         static const uint8_t FM6_LO[7] = {0u, 0u, 13u, 22u, 0u, 35u, 0u};
         static const uint8_t FM6_HI[7] = {0u, 12u, 21u, 34u, 0u, 40u, 0u};
         static uint8_t cat_idx[NTRK], user_idx[NTRK];
@@ -2016,10 +2016,8 @@ static void ui_input(void)
                         break;
                     }
                 }
-                if (cat >= 1u && cat <= 3u || cat == 5u)
-                    set_preset(FM6_LO[cat]);
-                else
-                    set_preset(0u);
+                if ((cat >= 1u && cat <= 3u) || cat == 5u)
+                    preset_step((int32_t)FM6_LO[cat] - (int32_t)TSEL->preset);
             }
             ui.force = 1;
         }
@@ -2041,14 +2039,14 @@ static void ui_input(void)
                     project_load(us % 4u);
             } else if ((cat >= 1u && cat <= 3u) || cat == 5u) {
                 uint32_t lo = FM6_LO[cat], hi = FM6_HI[cat], span = hi - lo + 1u;
-                uint32_t cur_p = TSEL->preset < lo || TSEL->preset > hi ? lo : (uint32_t)TSEL->preset;
+                uint32_t cur_p = (uint32_t)TSEL->preset < lo || (uint32_t)TSEL->preset > hi ? lo : (uint32_t)TSEL->preset;
                 uint32_t nxt = lo + ((cur_p - lo + (dir > 0 ? 1u : span - 1u)) % span);
-                set_preset(nxt);
+                preset_step((int32_t)nxt - (int32_t)TSEL->preset);
             } else {
                 const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
                 uint32_t np = e->npresets ? e->npresets : 1u;
                 uint32_t nxt = ((uint32_t)TSEL->preset + (dir > 0 ? 1u : np - 1u)) % np;
-                set_preset(nxt);
+                preset_step((int32_t)nxt - (int32_t)TSEL->preset);
             }
             ui.force = 1;
         }
@@ -2058,6 +2056,7 @@ static void ui_input(void)
         if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
             int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
             track_select((uint32_t)next);
+
 
         } else {
             uint32_t tot = audilune_page_total(fam);
