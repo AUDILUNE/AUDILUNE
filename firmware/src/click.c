@@ -12,6 +12,7 @@
 enum { CLICK_OFF, CLICK_REC, CLICK_ON };
 static volatile uint8_t click_mode;         /* CLICK_*: when the beats click while the transport runs */
 static volatile uint8_t click_lvl = 1;      /* 0 LOW 1 MID 2 HIGH */
+static volatile uint8_t click_pct;          /* KNOB 2 continuous metronome level 0..100% (always audible even stopped) */
 static volatile uint8_t cin_bars;           /* COUNT-IN: 0 off, 1 or 2 bars */
 static volatile uint8_t click_req;          /* seq.c: 1 a beat, 2 the bar's first; the next block starts it */
 /* the magic circle (s, c: a sine and its quadrature) at k = 2 sin(pi f / FS), Q15; env Q15, decaying 1/256 a sample */
@@ -29,11 +30,12 @@ static __attribute__((noinline)) void click_render(int32_t *out, uint32_t n)
     int32_t s, c, k, env, g;
     if (click_req) {
         uint32_t down = click_req == 2u;
+        int32_t base = click_pct ? ((int32_t)click_pct * 4096 / 100) : (int32_t)CLICK_GAIN[click_lvl % 3u];
         clk.s = 0;                                  /* (from 0: no step at the start) */
         clk.c = CLICK_AMP;
         clk.k = down ? CLICK_K_DOWN : CLICK_K_BEAT;
         clk.env = 32767;
-        clk.g = CLICK_GAIN[click_lvl % 3u] >> (down ? 0 : 1);   /* Q12: the downbeat x1, a beat x0.5 (-6 dB) */
+        clk.g = base >> (down ? 0 : 1);             /* Q12: the downbeat x1, a beat x0.5 (-6 dB) */
         click_req = 0;
     }
     if (clk.env <= 0)
@@ -55,3 +57,4 @@ static __attribute__((noinline)) void click_render(int32_t *out, uint32_t n)
     }
     clk.s = s; clk.c = c; clk.env = env;
 }
+
