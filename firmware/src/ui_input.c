@@ -1711,7 +1711,7 @@ static void ui_input(void)
         ui_message("KEPT");
     }
     home = btn_hold(&ui.home_t0, B_HOME, now, 1);
-    rec = btn_hold(&ui.rec_t0, B_REC, now, 0);          /* 1-tap REC arm/disarm */
+    rec = btn_hold(&ui.rec_t0, B_REC, now, !ui.menu && !ui.confirm && !name_on());
     save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: UNDO (ui.c undo_swap) */
     ui.ly = LAYER_NONE;
     ui.layer = LAYER_NONE;
@@ -1779,9 +1779,24 @@ static void ui_input(void)
         }
 
     }
-    if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {   /* REC pressed in another layer (REC alone: */
-        if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))  /* its layer's tap); nothing in the menu, a dialog or NAME; */
-            step_rec_toggle();                          /* SEQ held: STEP REC / LIVE REC (#256) */
+    if (rec == BT_HOLD && !ui.menu && !ui.confirm && !name_on()) {
+        uint32_t ei, tr = song.sel % NTRK;
+        for (ei = 0; ei < NENGINES; ei++) {
+            if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
+                select_engine(ei);
+                break;
+            }
+        }
+        song.trk_pmode[tr] = 0u;
+        song.rec |= (uint8_t)(1u << tr);
+        song.vis_active = 0;
+        song.page_scope = 0;
+        open_family(FAM_EDIT);
+        ui_message("USB-C SAMPLING");
+        ui.force = 1;
+    } else if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {
+        if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))
+            step_rec_toggle();
         else
             rec_tap();
     }
@@ -1793,6 +1808,7 @@ static void ui_input(void)
     if (ui.menu) {                                      /* SAVE / REC taps do nothing here (HOME: above) */
         if (ui.save_t0)
             ui.save_t0 |= 2u;
+
         ui.pg_down = 0;
         if (!ui.home_t0)
             menu_input(oct);
