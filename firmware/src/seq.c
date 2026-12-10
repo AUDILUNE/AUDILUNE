@@ -174,7 +174,7 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
 
 static uint32_t kb_map(const track_t *t, uint32_t k)
 {
-    int32_t n = (!ui.home && cur_page()->fam == FAM_ARP && !drum_track(t)) ? -1 : kb_engine(t, k);
+    int32_t n = (song.grid == 4u && !drum_track(t)) ? -1 : kb_engine(t, k);
     return n >= 0 ? (uint32_t)n : kb_pitch(t, k, song.octave);
 }
 
@@ -193,6 +193,7 @@ static void arp_add(track_t *t, uint32_t note)
     if (t->nheld < 16u) {
         /* #191: a key the track's scale keyboard maps (not the DRUM grid, not an engine's own map) is kept as that
          * key, so TRN, ROOT, SCALE and QNT reach the notes the arp holds (arp_list); the octave stays the one it was
+
 
          * pressed in. Anything else (MIDI IN) plays as it came, as before */
         uint8_t *hk = held_key[trk_index(t)];
