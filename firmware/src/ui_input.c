@@ -1619,8 +1619,8 @@ static void audilune_knob3_turn(int32_t s)
         else if (r == 12u) t->p[P_SGATE] = (int16_t)clamp(t->p[P_SGATE] + d, 1, 127);
 
     } else if (fam == FAM_GLO) {
-        if (r == 1u) song.theme = (uint8_t)((song.theme + (s > 0 ? 1u : 7u)) % 8u);
-        else if (r == 2u) song.bright = (uint8_t)clamp((int32_t)(song.bright ? song.bright : 100) + s * 10, 10, 100);
+        if (r == 0u) song.theme = (uint8_t)((song.theme + (s > 0 ? 1u : 7u)) % 8u);
+        else if (r == 1u) song.bright = (uint8_t)clamp((int32_t)(song.bright ? song.bright : 100) + s * 10, 10, 100);
     }
     ui.force = 1;
 }
@@ -1639,7 +1639,7 @@ static void audilune_knob4_turn(int32_t s)
         uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
         ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : len - 1u)) % len);
     } else if (fam == FAM_ARP) {
-        t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (dir > 0 ? 1 : 14)) % 15);
+        t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (dir > 0 ? 1 : 6)) % 7);
     } else if (fam == FAM_FX) {
         song.fx_var[tr][r] = (uint8_t)((song.fx_var[tr][r] + (dir > 0 ? 1u : 4u)) % 5u);
     } else if (fam == FAM_LFO) {
@@ -1660,14 +1660,15 @@ static void audilune_knob4_turn(int32_t s)
         if (r == 0u) song.save_type = (uint8_t)((song.save_type + (dir > 0 ? 1u : 2u)) % 3u);
         else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + (dir > 0 ? 1u : 4u)) % 5u);
     } else if (fam == FAM_GLO) {
-        if (r == 0u) song.load_type = (uint8_t)((song.load_type + (dir > 0 ? 1u : 2u)) % 3u);
-        else if (r == 1u) song.theme = (uint8_t)((song.theme + (dir > 0 ? 1u : 7u)) % 8u);
-        else if (r == 3u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + (dir > 0 ? 1 : 2)) % 3);
-        else if (r == 4u) song.usb_mode = (uint8_t)((song.usb_mode + (dir > 0 ? 1u : 2u)) % 3u);
-        else if (r == 5u) song.audio_out = (uint8_t)((song.audio_out + (dir > 0 ? 1u : 2u)) % 3u);
+        if (r == 0u) song.theme = (uint8_t)((song.theme + (dir > 0 ? 1u : 7u)) % 8u);
+        else if (r == 1u) song.bright = (uint8_t)clamp((int32_t)(song.bright ? song.bright : 100) + dir * 10, 10, 100);
+        else if (r == 2u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + (dir > 0 ? 1 : 2)) % 3);
+        else if (r == 3u) song.usb_mode = (uint8_t)((song.usb_mode + (dir > 0 ? 1u : 2u)) % 3u);
+        else if (r == 4u) song.audio_out = (uint8_t)((song.audio_out + (dir > 0 ? 1u : 2u)) % 3u);
     }
     ui.force = 1;
 }
+
 
 static void ui_input(void)
 {
