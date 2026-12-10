@@ -1989,23 +1989,69 @@ static void ui_input(void)
      * pass runs, so one landing after the layer's read went to the page as well: KNOB 1..4 edited the layer's control
      * and the page under it (HOME's sound, motion recorded), PRESETS could load a sound. They stay for the next pass */
     kq |= lay;
-    if (!lay && (s = panel_enc(EN_PRESET)) != 0)
-        preset_step(s);
-    if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 7-category quick-jump */
+    {
         static const char *const CAT_N[7] = {"DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES", "DRONES", "USER"};
-        static const char *const CAT_E[7] = {"DRUM", "SUB", "FM6", "CHORD", "NOISE", "PHYS", "FM6"};
-        static uint8_t cat_idx[NTRK];
-        uint32_t tr = song.sel % NTRK, ei, target = TSEL->eng_req;
-        cat_idx[tr] = (uint8_t)((cat_idx[tr] + (s > 0 ? 1u : 6u)) % 7u);
-        for (ei = 0; ei < NENGINES; ei++) {
-            if (str_eq(ENGINES[ei]->name, CAT_E[cat_idx[tr]])) {
-                target = ei;
-                break;
+        static const char *const CAT_E[7] = {"DRUM", "FM6", "FM6", "FM6", "NOISE", "PHYS", "USER"};
+        static const uint8_t FM6_LO[7] = {0u, 0u, 13u, 22u, 0u, 35u, 0u};
+        static const uint8_t FM6_HI[7] = {0u, 12u, 21u, 34u, 0u, 40u, 0u};
+        static uint8_t cat_idx[NTRK], user_idx[NTRK];
+        uint32_t tr = song.sel % NTRK;
+        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 7-category quick-jump + ~1s banner */
+            uint32_t cat = (cat_idx[tr] + (s > 0 ? 1u : 6u)) % 7u, ei;
+            char ban[16];
+            cat_idx[tr] = (uint8_t)cat;
+            ban[0] = '[';
+            str_cpy(ban + 1, CAT_N[cat], 12);
+            str_cpy(ban + str_len(ban), "]", 2);
+            ui_message(ban);
+            ui.msg_t = 65u;
+            if (cat == 6u) {
+                user_idx[tr] = 0u;
+                song.load_type = 0u;
+                song.load_slot = 0u;
+            } else {
+                for (ei = 0; ei < NENGINES; ei++) {
+                    if (str_eq(ENGINES[ei]->name, CAT_E[cat])) {
+                        select_engine(ei);
+                        break;
+                    }
+                }
+                if (cat >= 1u && cat <= 3u || cat == 5u)
+                    set_preset(FM6_LO[cat]);
+                else
+                    set_preset(0u);
             }
+            ui.force = 1;
         }
-        select_engine(target);
-        ui_say("CAT: ", CAT_N[cat_idx[tr]]);
-        ui.force = 1;
+        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: endless wrap strictly within active category */
+            uint32_t cat = cat_idx[tr] % 7u;
+            int32_t dir = s > 0 ? 1 : -1;
+            if (cat == 6u) {
+                uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 14u)) % 15u;
+                uint32_t ut = u / 5u, us = u % 5u;
+                char ulbl[16];
+                user_idx[tr] = (uint8_t)u;
+                song.load_type = (uint8_t)ut;
+                song.load_slot = (uint8_t)us;
+                str_cpy(ulbl, ut == 0u ? "PATTERN 0" : ut == 1u ? "TRACK 0" : "PROJECT 0", sizeof ulbl);
+                ulbl[str_len(ulbl) + 1u] = 0;
+                ulbl[str_len(ulbl)] = (char)('1' + us);
+                ui_message(ulbl);
+                if (ut == 2u)
+                    project_load(us % 4u);
+            } else if ((cat >= 1u && cat <= 3u) || cat == 5u) {
+                uint32_t lo = FM6_LO[cat], hi = FM6_HI[cat], span = hi - lo + 1u;
+                uint32_t cur_p = TSEL->preset < lo || TSEL->preset > hi ? lo : (uint32_t)TSEL->preset;
+                uint32_t nxt = lo + ((cur_p - lo + (dir > 0 ? 1u : span - 1u)) % span);
+                set_preset(nxt);
+            } else {
+                const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
+                uint32_t np = e->npresets ? e->npresets : 1u;
+                uint32_t nxt = ((uint32_t)TSEL->preset + (dir > 0 ? 1u : np - 1u)) % np;
+                set_preset(nxt);
+            }
+            ui.force = 1;
+        }
     }
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
         uint32_t fam = cur_fam();
