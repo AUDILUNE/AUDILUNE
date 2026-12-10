@@ -2042,7 +2042,7 @@ static void ui_input(void)
             fx_hold_t0 = 0;
         }
     }
-    song.grid = (uint8_t)keys_mode();                 /* (seq.c: the keys are the grid's) */
+    song.grid = (uint8_t)((!ui.menu && !ui.confirm && !name_on() && cur_fam() == FAM_ARP) ? 4u : keys_mode());
 #if FELUCCA_SLICE
     if (notes && slice_page_on())                       /* SLICES: a key picks the slice it plays */
         slice_keys_pick(notes);
@@ -2050,7 +2050,7 @@ static void ui_input(void)
     lock_keys();                                        /* (a grid key on a hit let go: the hit goes) */
     if (song.grid == 3u) {
         song_keys(notes);
-    } else if (song.grid) {
+    } else if (song.grid && song.grid < 4u) {
         grid_keys(notes);
     } else if (song.seq_mode && cur_page()->graph == GR_ROLL) {   /* STEP */
         if (seq_counting() || live_rec_sel() || !((song.rec >> song.sel) & 1u)) /* LIVE REC uses the playhead;
@@ -2058,6 +2058,7 @@ static void ui_input(void)
             ui.entry_open = 0;
         else if (!chain_busy())
             seq_entry(notes);                           /* STEP REC uses the cursor even during playback */
+
         else if (notes)
             ui_message("STOP TO EDIT");
     }
