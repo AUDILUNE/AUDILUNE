@@ -416,6 +416,19 @@ static uint32_t arp_list(const track_t *t, uint32_t *list, uint32_t *cnt)
             list[n++] = x;
     }
     *cnt = n;
+    if (n && t->p[P_AMODE] == AM_USER) {            /* USER: play track's recorded pattern transposed by held key */
+        uint32_t slen = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+        const step_t *st = seq_steps(t);
+        int32_t trn = (int32_t)last - 60;
+        for (i = 0; i < slen && len < 64u; i++)
+            if (st[i].time == ST_NOTE && st[i].n)
+                list[len++] = (uint32_t)clamp((int32_t)st[i].note[0] + trn, 0, 127);
+        if (!len) {
+            list[0] = last;
+            len = 1u;
+        }
+        return len;
+    }
     if (!t->p[P_AORDER] && t->p[P_AMODE] != AM_ORD)   /* (ORD: as pressed, held[] keeps that order) */
         for (i = 1; i < n; i++)
             for (j = i; j > 0 && list[j - 1] > list[j]; j--) {
@@ -426,7 +439,6 @@ static uint32_t arp_list(const track_t *t, uint32_t *list, uint32_t *cnt)
     for (o = 0; o < (uint32_t)t->p[P_AOCT]; o++)
         for (i = 0; i < n && len < 64u; i++)
             list[len++] = clamp((int32_t)list[i] + 12 * (int32_t)o, 0, 127);
-    if (n && t->p[P_AMODE] == AM_REPEAT) { list[0] = last; len = 1; } /* REPEAT: last played note, no octave traversal */
     return len;
 }
 
@@ -458,6 +470,7 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
 }
 
 static __attribute__((noinline)) void arp_external_due(track_t *t, uint32_t period, int32_t sw)
+
 {
     uint32_t duration = period + (uint32_t)((t->arp_idx & 1u) ? sw : -sw);
     while (t->arp_pos >= duration) {
