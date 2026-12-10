@@ -230,15 +230,9 @@ static int rec_on(const track_t *t) { return (((song.rec & ~step_record_mask) >>
 
 #include "motion.c"
 
-/* the ARP's modes (P_AMODE). Append-only: a stored value keeps its meaning. ORD (1.2, it played as UP before) plays
- * the held notes in the order they were pressed, whatever ARP 2's ORD switch says (that switch orders the list of the
- * other modes). 1.2 (Discussion #95), over the note list (the held notes low to high, or as played,
- * across OCT octaves), C E G held: DNUP G E C E; UP+8 C E G C' (the first note again an octave above the top);
- * CONV C G E (outside in); DIVG E G C (inside out); PINKY C G E G (the top note between the others); THUMB
- * C E C G (the bottom one); WALK a random step up or down the list (bouncing off its ends); CHORD all the held
- * notes together (the first 4), an octave higher each step through OCT */
-enum { AM_OFF, AM_UP, AM_DN, AM_UPDN, AM_RND, AM_ORD, AM_REPEAT, AM_DNUP, AM_UP8, AM_CONV, AM_DIVG, AM_PINKY,
-       AM_THUMB, AM_WALK, AM_CHORD };
+/* the ARP's modes (P_AMODE): 0 OFF, 1 UP, 2 DOWN, 3 UP/DOWN, 4 RANDOM, 5 CHORD, 6 USER */
+enum { AM_OFF, AM_UP, AM_DN, AM_UPDN, AM_RND, AM_CHORD, AM_USER, AM_DNUP, AM_UP8, AM_CONV, AM_DIVG, AM_PINKY,
+       AM_THUMB, AM_WALK, AM_ORD };
 
 /* External clock advances exact quarter notes; sequencer/ARP periods are whole
  * samples. Carry the fractional difference instead of accumulating floor()
@@ -273,6 +267,7 @@ static void arp_forget(track_t *t)               /* (its notes ended otherwise: 
 {
     t->arp_note = t->arp_ch[0] = t->arp_ch[1] = t->arp_ch[2] = 0;
 }
+
 
 /* CHORD's notes. Not inlined: they run once an arp step, and kept out of the audio ISR's loop over the tracks
  * (tests/target_budget.py) */
