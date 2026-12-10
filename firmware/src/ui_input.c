@@ -1535,11 +1535,12 @@ static void ui_notices(void)
 static uint32_t audilune_page_total(uint32_t fam)
 {
     return fam == FAM_FX ? 19u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-           fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : fam == FAM_GLO ? 6u : 5u;
+           fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : 5u;
 }
 
 static void audilune_select_exec(void)
 {
+    static uint8_t last_arp[NTRK] = {1u, 1u, 1u, 1u, 1u};
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
     uint32_t r = song.row_cur % audilune_page_total(fam);
@@ -1551,8 +1552,14 @@ static void audilune_select_exec(void)
         if (st->time == ST_NOTE && (st->n || st->hit)) step_clear(st);
         else { st->time = ST_NOTE; if (!st->n && !st->hit) { st->note[0] = last_note ? last_note : 60; st->n = 1; } }
     } else if (fam == FAM_ARP) {
-        t->p[P_AMODE] = t->p[P_AMODE] ? 0 : 1;
-        ui_message(t->p[P_AMODE] ? "ARP ON" : "ARP OFF");
+        if (t->p[P_AMODE]) {
+            last_arp[tr] = (uint8_t)(t->p[P_AMODE] <= 6 ? t->p[P_AMODE] : 1);
+            t->p[P_AMODE] = 0;
+            ui_message("ARP OFF");
+        } else {
+            t->p[P_AMODE] = (int16_t)(last_arp[tr] ? last_arp[tr] : 1u);
+            ui_message("ARP ON");
+        }
     } else if (fam == FAM_FX) {
         song.fx_on[tr] ^= (1u << r);
     } else if (fam == FAM_ENV) {
@@ -1570,11 +1577,10 @@ static void audilune_select_exec(void)
         project_save(song.save_slot % 4u);
         ui_message("SAVED TO FLASH");
     } else if (fam == FAM_GLO) {
-        if (r == 0u) { project_load(song.load_slot % 4u); ui_message("LOADED"); }
-        else if (r == 1u) { song.theme = 0; ui_message("THEME: TEAL"); }
-        else if (r == 3u) { song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3); }
-        else if (r == 4u) { song.usb_mode = (uint8_t)((song.usb_mode + 1u) % 3u); }
-        else if (r == 5u) { song.audio_out = (uint8_t)((song.audio_out + 1u) % 3u); }
+        if (r == 0u) { song.theme = 0; ui_message("THEME: TEAL"); }
+        else if (r == 2u) { song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3); }
+        else if (r == 3u) { song.usb_mode = (uint8_t)((song.usb_mode + 1u) % 3u); }
+        else if (r == 4u) { song.audio_out = (uint8_t)((song.audio_out + 1u) % 3u); }
     }
     ui.force = 1;
 }
@@ -1583,6 +1589,7 @@ static void audilune_knob3_turn(int32_t s)
 {
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
+
     uint32_t r = song.row_cur % audilune_page_total(fam);
     int32_t d = accel(EN_K3, s, 127);
     if (fam == FAM_HOME || fam == FAM_SEQ) {
