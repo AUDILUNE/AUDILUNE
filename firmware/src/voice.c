@@ -577,6 +577,8 @@ static __attribute__((noinline)) void esync_coef(track_t *t)   /* (not inlined: 
         T_ESYNC(t)[1] = ENV_EXP[p[P_DEC] & 127];
         T_ESYNC(t)[2] = ENV_EXP[p[P_REL] & 127];
     }
+    if (!ENGINES[t->engine]->oneshot && T_ESYNC(t)[0] > (1u << 24) / 4u)
+        T_ESYNC(t)[0] = (1u << 24) / 4u;                /* 2.9 ms minimum attack ramp on non-drum voices */
 }
 
 /* one control tick (CTL samples) of the amplitude envelope; returns Q15 */
@@ -593,6 +595,7 @@ static int32_t env_tick(track_t *t, voice_t *v)
         }
         break;
     case 2:
+
         v->env += mulq16(sus - v->env, T_ESYNC(t)[1]);
         break;
     case 3:
