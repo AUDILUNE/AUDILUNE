@@ -1503,8 +1503,8 @@ static void events_block(uint32_t n)
         seq_tick(&trk[i], seq_n);
     if (cin_flush)
         cin_record();
-    if (song.playing)
-        click_tick(seq_n);
+    if (song.playing || click_pct > 0u)
+        click_tick(song.playing ? seq_n : n);
     for (i = 0; i < NPART; i++) {
         uint32_t arp_n = clock_mode ? midi_grid_advance(&midi_arp_grid[i], seq_n, (uint32_t)trk[i].p[P_ARATE]) : n;
         arp_step(&trk[i], arp_n, clock_mode && song.playing ? arp_n : n);
