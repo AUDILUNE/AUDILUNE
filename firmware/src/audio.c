@@ -61,6 +61,8 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
     uint32_t i;
     mix_block(out, n);
     trk_ram_block(out, n);
+    if (click_pct > 0u)
+        click_render(out, n);                           /* KNOB 2 metronome: routed to both speaker/phones & USB-C */
 #if FELUCCA_UAC
     if (uac.feed && song.usb_mode != 2u)                /* USB Audio-Out active unless MIDI Only */
         uac_tap_q15(out, n);
@@ -70,7 +72,8 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
     if (!scope_mix)                                     /* the HOME scope (SCOPE OUT): the music, before the click */
         for (i = 1; i < n; i += 2u)                     /* (MIX: fx.c mix_block took it) */
             scope_buf[scope_w++ & (SCOPE_N - 1u)] = (int16_t)out[2u * i];
-    click_render(out, n);                               /* the metronome (click.c): the DAC only, not USB */
+    if (click_pct == 0u)
+        click_render(out, n);                           /* legacy MENU click: DAC only */
     for (i = 0; i < n; i++) {
         int32_t l = out[2u * i], r = out[2u * i + 1u];
         if (song.audio_out == 2u) {                     /* Line + Low-Cut (~45 Hz high-pass) */
@@ -78,6 +81,7 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
             line_lc_r += (r - line_lc_r) >> 7;
             l -= line_lc_l;
             r -= line_lc_r;
+
         }
         out[2u * i] = l * (1 << OUT_SHIFT);
         out[2u * i + 1u] = r * (1 << OUT_SHIFT);
