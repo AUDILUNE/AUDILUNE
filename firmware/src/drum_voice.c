@@ -537,7 +537,10 @@ static void dv_setup_kit(dv_coef_t *c, const dv_param_t *p)
     c->type = K->run;                                    /* (the run; the lane's type is the caller's) */
     c->inc[0] = DV_P16(p16);
     c->metal = (int16_t)p16;
-    c->out = (int32_t)(K->gain * (uint32_t)p->level / 127u);
+    {
+        uint32_t kg = ((p->type & 7u) == DV_KICK && K->gain < 4650u) ? 4650u : (uint32_t)K->gain;
+        c->out = (int32_t)(kg * (uint32_t)p->level / 127u);
+    }
     c->out += (c->out * acc * DV_KIT_ACC[kit]) >> 14;
     switch (K->run) {
     case DVT_PUNCH: {
@@ -548,6 +551,7 @@ static void dv_setup_kit(dv_coef_t *c, const dv_param_t *p)
         c->k[1] = dv_k((uint32_t)v[1] * 100u);
         c->k[2] = v[8] ? dv_k((uint32_t)v[8] * 100u) : 0;   /* the rise */
         c->kb[0] = dv_kb(tau);
+
         c->hold = (uint16_t)v[9];
         c->g[0] = v[3];
         c->g[1] = v[4];
