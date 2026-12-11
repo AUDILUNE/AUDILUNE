@@ -732,6 +732,8 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
                 m.amp1 = mulq15(m.amp1, 32767 - mulq15(p[P_LPOL] ? lfo : (lfo + 32768) >> 1, p[P_LD_AMP] * 258));
             if (fade)                                   /* linear to 0 over the fade */
                 m.amp1 = m.amp1 * (int32_t)(t->xf - 1u) / (int32_t)XF_BLOCKS;
+            if (!e->oneshot && m.amp1 > v->env_out + 8192)
+                m.amp1 = v->env_out + 8192;             /* 2.9 ms minimum attack ramp across all non-drum engines */
             m.amp0 = v->env_out;
             v->env_out = m.amp1;
         }
@@ -743,6 +745,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             v->pitch_cur += d > 0 ? (d < st ? d : st) : (-d < st ? d : -st);
         }
         if (!env && !m.amp0 && v->stage == 2 && !e->sampled)
+
             continue;                                   /* held at a silent sustain (SUS 0): nothing to render */
         pitch = v->pitch_cur + tune + bend16 + ((lfo * p[P_LD_PIT] * 3) >> 15) + ((m.envq15 * p[P_ED_PIT] * 3) >> 15);
         m.pitch16 = clamp(pitch, 0, 2047);
