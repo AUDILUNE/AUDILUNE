@@ -2150,8 +2150,6 @@ static void ui_input(void)
         ui.force = 1;
     }
     for (k = 0; k < 4u && !kq; k++) {
-        const page_t *pg = cur_page();
-        int16_t *hv;
         uint64_t held;
         if ((s = panel_enc(EN_K1 + k)) == 0)
             continue;
@@ -2173,10 +2171,16 @@ static void ui_input(void)
             ui.bpm_t = 40;
             ui.force = 1;
         } else if (k == 1u) {
-            uint32_t lv = (rp_get(RP_LEVEL) + (s > 0 ? 1u : 2u)) % 3u;
-            rp_put(RP_LEVEL, lv);
-            rp_put(RP_CLICK, lv ? 2u : 0u);
-            ui_say("CLICK ", lv == 2u ? "HIGH" : lv == 1u ? "MID" : "OFF");
+            int32_t pct = clamp((int32_t)click_pct + s * 5, 0, 100);
+            char mb[8];
+            click_pct = (uint8_t)pct;
+            if (!pct) {
+                ui_message("METRONOME OFF");
+            } else {
+                fmt_int(mb, pct);
+                str_cpy(mb + str_len(mb), "%", 2);
+                ui_say("METRONOME ", mb);
+            }
             ui.force = 1;
         } else if (k == 2u) {
             audilune_knob3_turn(s);
@@ -2188,6 +2192,7 @@ static void ui_input(void)
 }
 
 /* ---------------------------------------------------- panel setup --- */
+
 
 /* 30 s without input: give up and keep the old table (a stuck key cannot hang the boot). A piano key cancels at
  * any time: the keys are not part of what is taught, so one works whatever the buttons' table says */
