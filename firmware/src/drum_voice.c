@@ -399,6 +399,8 @@ static void dv_setup_own(dv_coef_t *c, const dv_param_t *p)
     c->metal = (int16_t)p16;
     /* output: the type's gain x LEVEL (127 = 1) x accent (+0..4 dB) */
     c->out = (int32_t)(DV_DEF[t].gain * (uint32_t)p->level / 127u);
+    if (t == DVT_PUNCH || t == DVT_ROUND)
+        c->out = (c->out * 29) / 20;
     c->out += (c->out * acc * 75) >> 14;                 /* 1 + 0.585 a */
     switch (t) {
     case DVT_PUNCH:
@@ -418,6 +420,7 @@ static void dv_setup_own(dv_coef_t *c, const dv_param_t *p)
         c->inc[2] = c->inc[1] >> 1;
         c->click = (uint16_t)(0xFFFFFFFFu / c->inc[2]);
         c->g[2] = (punch ? 9000 : 5000) + acc * 24;      /* click level */
+
         g = 4096 + (int32_t)x * 3 * 4096 / 127;          /* DRIVE: x1 .. x4 into the soft clip, Q12 */
         c->g[3] = g;
         c->g[4] = (int32_t)((19661u << 15) / (uint32_t)softclip((19661 * g) >> 12));   /* level kept */
