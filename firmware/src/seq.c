@@ -174,7 +174,10 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
 
 static uint32_t kb_map(const track_t *t, uint32_t k)
 {
-    int32_t n = (song.grid == 4u && !drum_track(t)) ? -1 : kb_engine(t, k);
+    int32_t n;
+    if (drum_track(t))
+        return key_black(k) ? KB_SILENT : DRUM_LANE_NOTE[key_place(k) % NLANE];
+    n = song.grid == 4u ? -1 : kb_engine(t, k);
     return n >= 0 ? (uint32_t)n : kb_pitch(t, k, song.octave);
 }
 
