@@ -1847,7 +1847,7 @@ static void audilune_draw_5row(uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, i;
-    const char *title = fam == FAM_HOME ? "TRACKS" : fam == FAM_SEQ ? "SEQUENCE" : fam == FAM_ARP ? "ARP" :
+    const char *title = fam == FAM_HOME ? "HOME" : fam == FAM_SEQ ? "SEQUENCE" : fam == FAM_ARP ? "ARP" :
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
                         fam == FAM_EDIT ? (song.page_scope ? "STEP EDIT" : "TRACK EDIT") :
                         fam == FAM_SAVE ? "SAVE" : "GLOBAL";
@@ -1859,8 +1859,8 @@ static void audilune_draw_5row(uint16_t acc)
     audilune_header(title, acc);
     for (i = 0; i < 5u; i++) {
         uint32_t idx = (top + i) % total;
-        uint32_t ry = (fam == FAM_HOME) ? (26u + i * 39u) : (50u + i * 34u);
-        uint32_t rh = (fam == FAM_HOME) ? 37u : 32u;
+        uint32_t ry = 50u + i * 34u;
+        uint32_t rh = 32u;
         int sel = (idx == cur) && (i < total), on = 1;
         uint16_t rbg = sel ? white : bg;
         char lbl[16], sub[12], val[12];
@@ -1873,6 +1873,7 @@ static void audilune_draw_5row(uint16_t acc)
             cv_rect(0, (int32_t)rh - 1, 232, 1, acc);
             cv_rect(0, 0, 1, (int32_t)rh, acc);
             cv_rect(231, 0, 1, (int32_t)rh, acc);
+
         }
         if (i >= total) { cv_blit(4, ry); continue; }
         if (fam == FAM_HOME) {
