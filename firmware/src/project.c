@@ -795,8 +795,7 @@ static void proj_legacy_drums(track_t *t)
         t->p[P_DIST + i] = (int16_t)(pr->fx[i] ? pr->fx[i] - 1 : FX_DEF[i]);
 }
 
-static project_t proj_scratch               /* decoded main-loop work, never audio ISR */
-    __attribute__((section(".pool")));
+static project_t proj_scratch;              /* decoded main-loop work, never audio ISR */
 static char proj_name[PROJ_NAME_LEN + 1u]    /* the name of the music as it is now (loaded, saved, the editor's */
     __attribute__((section(".pool")));       /* runtime restore); "" = none. A save takes it unless one is given */
 #define PROJ_NO_SLOT 0xFFu
@@ -810,6 +809,7 @@ static union {                               /* serialized main-loop work; no re
 static uint8_t proj_wire_gen;                /* +1 whenever proj_wire is rewritten (a backup's runtime copy lives there) */
 
 static void proj_steps(step_t *s)            /* a loaded sequence stays inside its fixed fields */
+
 {
     uint32_t i, j;
     for (i = 0; i < NSTEP; i++) {
