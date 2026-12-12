@@ -388,12 +388,13 @@ typedef struct {
 #define MCH_OFF 17u
 #define MCH_N 18u                    /* channels 1..16, OMNI, OFF */
 
-static track_t trk[NTRK];        /* the instrument: four parts */
+static track_t trk[NTRK] __attribute__((section(".pool")));   /* the instrument: five parts */
 static song_t song;
 #define TSEL (&trk[song.sel])    /* the selected track */
 /* MIDI IN TRACK: track i's channel 0..15, MCH_OMNI or MCH_OFF (song.mch), and set */
 static inline uint32_t mch_get(uint32_t i)
 {
+
     uint32_t v = song.mch[i % NTRK];
     return v < 16u ? (v + i) & 15u : v < MCH_N ? v : (i & 15u);
 }
