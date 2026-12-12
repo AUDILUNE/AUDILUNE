@@ -1326,13 +1326,14 @@ static void settings_save(void)
  * RESTORE LAST OFF writes none (and restores none). Never after a crash, a hang or a failed boot (main.c): the music
  * that was playing then could be what crashed. Checked every AS_POLL_MS; the main loop only (never the audio ISR) */
 #define AS_POLL_MS 250u
-#define AS_IDLE_MS 10000u
-#define AS_GAP_MS 60000u
+#define AS_IDLE_MS 2000u
+#define AS_GAP_MS 2000u
 #define AS_RETRY_MS 30000u
 static struct {
     uint32_t saved, seen;                        /* the signature written last (or loaded at power-on), seen last */
     uint32_t t, last, poll;                      /* fm1_ms: seen changed / busy, the last write, the last check */
     uint32_t writes;                             /* (written since power-on: the host tests count them) */
+
     uint8_t wrote, err;                          /* a write since power-on (last is valid); the last one failed */
 } as __attribute__((section(".pool")));
 
