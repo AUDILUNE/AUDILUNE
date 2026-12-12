@@ -147,6 +147,7 @@ static void fm1_main(void)
     uart_midi_init();
 #endif
     boot_leds();
+    autosave_boot(boot_clean);
     timer5_start();
     fm1_guard_lock_top();
     fm1_irq_enable_all();
@@ -154,6 +155,7 @@ static void fm1_main(void)
     if ((fm1_in.buttons & 3u) == 3u) {
         panel_setup();                        /* OCT- + OCT+ held at power-on */
         settings_save();
+
     }
     for (ms = 0; ms < 3800u; ms += 10u) {     /* 3.8s AUDILUNE v1.0 splash hold */
         fm1_wdt_feed();
