@@ -2118,11 +2118,9 @@ static void ui_input(void)
 
                 if ((cat >= 1u && cat <= 3u) || cat == 5u)
                     preset_step((int32_t)FM6_LO[cat] - (int32_t)TSEL->preset);
-            }
-            ui.force = 1;
-        }
         if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: endless wrap strictly within active category */
             static uint32_t pr_ms;
+
             static int8_t pr_dir;
             int32_t dir = s > 0 ? 1 : -1;
             if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
