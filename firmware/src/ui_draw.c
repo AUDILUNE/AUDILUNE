@@ -1681,14 +1681,14 @@ static void audilune_row_frame(uint16_t acc)
 
 static void audilune_draw_vis(uint16_t acc)
 {
-    static const char *const VNAMES[4] = {"WAVEFORM SCOPE", "PHASE LISSAJOUS", "SPECTRUM ANALYZER", "HARMONIC RINGS"};
-    const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
-    uint32_t w = scope_w, i, mode = song.vis_mode & 3u;
+    const uint16_t bg = 0x0000u;
+    uint32_t w = scope_w, i;
     int32_t peak = 1500;
+    lcd_fill(0, 0, 240, 240, bg);
     for (i = 0; i < 240u; i++) {
-
         int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
         if (s > peak) peak = s;
+
         else if (-s > peak) peak = -s;
     }
     audilune_header("VISUALIZER", acc);
