@@ -1835,7 +1835,7 @@ static void audilune_draw_5row(uint16_t acc)
                         fam == FAM_EDIT ? (song.page_scope ? "STEP EDIT" : "TRACK EDIT") :
                         fam == FAM_SAVE ? "SAVE" : "GLOBAL";
     uint32_t total = fam == FAM_FX ? 19u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-                     fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : fam == FAM_GLO ? 6u : 5u;
+                     fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : 5u;
     uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? (song.sel % 5u) : (song.row_cur % total);
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? 0u : (song.row_top % total);
     if (ui.force) lcd_fill(0, 0, 240, 240, bg);
@@ -1846,6 +1846,7 @@ static void audilune_draw_5row(uint16_t acc)
         uint32_t rh = 32u;
         int sel = (idx == cur) && (i < total), on = 1;
         uint16_t rbg = sel ? white : bg;
+
         char lbl[16], sub[12], val[12];
         lbl[0] = sub[0] = val[0] = 0;
         if ((fam == FAM_SEQ || fam == FAM_ARP) && i > 0u)
