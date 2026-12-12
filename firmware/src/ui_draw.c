@@ -1881,21 +1881,23 @@ static void audilune_draw_5row(uint16_t acc)
             uint16_t fg = muted ? dim : (sel ? bg : white);
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
             cv_text(6, 4, &AF_M, lbl, fg);
-            cv_rect(51, 10, 3, 3, fg);
             sound_name(t, sub);
             audilune_caps(sub);
             {
                 char fit[16];
-                text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 104);
-                cv_text_in(57, 4, 106, &AF_M, fit, fg, rbg);
+                text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 94);
+                cv_text_in(57, 4, 96, &AF_M, fit, fg, rbg);
             }
-            cv_rect(168, 10, 3, 3, fg);
             if (muted) cv_text_r(226, 4, &AF_M, "MUTE", dim, rbg);
             else {
                 int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
+                uint16_t vfg = sel ? bg : white;
+                int32_t vw;
                 fmt_int(val, pct);
                 str_cpy(val + str_len(val), "%", 2);
-                cv_text_r(226, 4, &AF_M, val, sel ? bg : white, rbg);
+                vw = text_w(&AF_M, val);
+                cv_text_r(226 - vw - 3, 6, &AF_S, "VOL", vfg, rbg);
+                cv_text_r(226, 4, &AF_M, val, vfg, rbg);
             }
             cv_rect(6, 26, 220, 4, sel ? 0xCE59u : 0x18E3u);
             {
@@ -1909,11 +1911,11 @@ static void audilune_draw_5row(uint16_t acc)
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
             cv_text(6, 4, &AF_M, lbl, white);
-            cv_rect(51, 10, 3, 3, white);
             if (fam == FAM_SEQ && drum_track(t)) {
                 char fit[16];
                 str_cpy(sub, drum_lane_name(t, ui.lane % DV_NLANE), sizeof sub);
                 audilune_caps(sub);
+
                 text_fit(fit, sizeof fit, sub, &AF_M, 104);
                 cv_text_in(57, 4, 106, &AF_M, fit, white, bg);
                 cv_rect(168, 10, 3, 3, white);
