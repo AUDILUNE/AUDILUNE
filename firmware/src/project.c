@@ -133,7 +133,7 @@ typedef struct {
 } project_t;
 /* Historical FUN5/6 types are frozen, independent of today's P_COUNT/step_t. */
 typedef struct { uint8_t note[4], n, time, flags, vel, hit, acc; } step10_t;
-typedef struct { int16_t p[69]; uint8_t engine, preset; step10_t step[NSTEP]; uint8_t lane[NLANE][5]; } proj_trk_v5_t;
+typedef struct { int16_t p[69]; uint8_t engine, preset; step10_t step[NSTEP_DISK]; uint8_t lane[NLANE][5]; } proj_trk_v5_t;
 typedef struct {                               /* format 5, before the song chain */
     uint32_t magic, size;
     int16_t g[G_COUNT];
@@ -171,7 +171,7 @@ _Static_assert(sizeof(project_store_t) == 3840u && PROJ_STORE_V7 == sizeof(proje
 typedef struct {                               /* a track of format 4, read only */
     int16_t p[PROJ_NP_V4];
     uint8_t engine, preset;
-    step8_t step[NSTEP];
+    step8_t step[NSTEP_DISK];
 } proj_trk_v4_t;
 typedef struct {                               /* format 4 (1.0 development builds), read only */
     uint32_t magic, size;
@@ -183,7 +183,7 @@ typedef struct {                               /* format 4 (1.0 development buil
 typedef struct {                               /* a track of format 3, read only */
     int16_t p[PROJ_NP_V3];
     uint8_t engine, preset;
-    step8_t step[NSTEP];
+    step8_t step[NSTEP_DISK];
 } proj_trk_v3_t;
 typedef struct {                               /* format 3 (0.9 .. 1.0), read only */
     uint32_t magic, size;
@@ -193,6 +193,7 @@ typedef struct {                               /* format 3 (0.9 .. 1.0), read on
     uint32_t sum;
 } project_v3_t;
 #define PROJ_DEF_SOUND 0xFFu                   /* preset byte: the track's power-on sound, no steps (format 1) */
+
 #define PROJ_DEF_KEEP 0xFEu                    /* .. DRUM's kit (once SAMPLE PERC), steps and the rest kept (old drums) */
 typedef struct {                               /* a track of formats 1 and 2, read only */
     int16_t p[PROJ_NP_V2];
