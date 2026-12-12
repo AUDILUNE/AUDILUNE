@@ -31,11 +31,12 @@ static struct {
     uint8_t clk;                             /* the track whose loop counts the section (chain_clock) */
     uint8_t rec;
     uint32_t carry;
-} chain __attribute__((section(".pool")));
+} chain;
 /* a silent lane: its steps (empty: nothing plays) and its timing (a 4/4 bar of 1/16: the section's length when every
  * track is silent) */
 static const step_t chain_silent[NSTEP] = {{{0}}};
 #define CHAIN_SIL_LEN 16
+
 
 #define CHAIN_SIL_DIV 2                      /* 1/16 */
 
