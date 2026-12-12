@@ -602,6 +602,8 @@ static int rec_tap(void)                                /* 1: the arming changed
     f = motion_guard();
     step_record_mask &= (uint8_t)~bit;
     song.rec ^= bit;
+    if ((song.rec & bit) && cur_fam() == FAM_ARP)
+        TSEL->p[P_AMODE] = 6;
     TSEL->rh_n = TSEL->rskip_n = 0;
     ui.entry_open = 0;
     motion_unguard(f);
