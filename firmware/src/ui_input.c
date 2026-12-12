@@ -2083,21 +2083,15 @@ static void ui_input(void)
         static const uint8_t FM6_HI[7] = {0u, 12u, 21u, 34u, 0u, 40u, 0u};
         static uint8_t cat_idx[NTRK], user_idx[NTRK];
         uint32_t tr = song.sel % NTRK;
-        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 7-category quick-jump + ~1s banner */
+        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 7-category quick-jump + ~1s name flash */
             static uint32_t al_ms;
             static int8_t al_dir;
             int32_t dir = s > 0 ? 1 : -1;
             if (!(al_ms && (uint32_t)(fm1_ms - al_ms) < 20u && (int32_t)al_dir != dir)) {
                 uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 6u)) % 7u, ei;
-                char ban[16];
                 al_ms = fm1_ms | 1u;
                 al_dir = (int8_t)dir;
                 cat_idx[tr] = (uint8_t)cat;
-                ban[0] = '[';
-                str_cpy(ban + 1, CAT_N[cat], 12);
-                str_cpy(ban + str_len(ban), "]", 2);
-                ui_message(ban);
-                ui.msg_t = 65u;
                 if (cat == 6u) {
                     user_idx[tr] = 0u;
                     song.load_type = 0u;
@@ -2111,7 +2105,11 @@ static void ui_input(void)
                     }
                     if ((cat >= 1u && cat <= 3u) || cat == 5u)
                         preset_step((int32_t)FM6_LO[cat] - (int32_t)TSEL->preset);
+                    else if (TSEL->preset)
+                        preset_step(-(int32_t)TSEL->preset);
                 }
+                ui_message(CAT_N[cat]);
+                ui.msg_t = 65u;
                 ui.force = 1;
             }
         }
@@ -2122,6 +2120,7 @@ static void ui_input(void)
 
             int32_t dir = s > 0 ? 1 : -1;
             if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
+
                 uint32_t cat = cat_idx[tr] % 7u;
                 pr_ms = fm1_ms | 1u;
                 pr_dir = (int8_t)dir;
