@@ -1816,15 +1816,20 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         else if (r == 1u) { str_cpy(lbl, "SLOT", 16); val[0] = (char)('1' + (song.save_slot % 5u)); val[1] = 0; }
         else { str_cpy(lbl, "WRITE FLASH", 16); str_cpy(val, "SAVE", 12); }
     } else {
-        uint32_t r = idx % 6u;
-        str_cpy(lbl, GLO_N[r], 16);
-        if (r == 0u) { str_cpy(sub, TYPES[song.load_type % 3u], 12); val[0] = (char)('1' + (song.load_slot % 5u)); val[1] = 0; }
-        else if (r == 1u) str_cpy(val, THEMES[song.theme & 7u], 12);
-        else if (r == 2u) { fmt_int(val, song.bright ? song.bright : 100); str_cpy(val + str_len(val), "%", 2); }
-        else if (r == 3u) str_cpy(val, N_CLOCK[song.g[G_CLOCK] % 3], 12);
-        else if (r == 4u) str_cpy(val, USBS[song.usb_mode % 3u], 12);
+        static const char *const GLO5[5] = {"THEME", "TIMER", "SYNC", "USB", "AUDIO"};
+        uint32_t r = idx % 5u;
+        str_cpy(lbl, GLO5[r], 16);
+        if (r == 0u) str_cpy(val, THEMES[song.theme & 7u], 12);
+        else if (r == 1u) {
+            uint32_t mins = song.bright % 75u;
+            if (!mins) str_cpy(val, "OFF", 12);
+            else { fmt_int(val, (int32_t)mins); str_cpy(val + str_len(val), "M", 2); }
+        }
+        else if (r == 2u) str_cpy(val, N_CLOCK[song.g[G_CLOCK] % 3], 12);
+        else if (r == 3u) str_cpy(val, USBS[song.usb_mode % 3u], 12);
         else str_cpy(val, AOUTS[song.audio_out % 3u], 12);
     }
+
 }
 static void audilune_draw_5row(uint16_t acc)
 {
