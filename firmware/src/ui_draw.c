@@ -1687,37 +1687,26 @@ static void audilune_draw_vis(uint16_t acc)
     }
     audilune_header("VISUALIZER", acc);
     cv_begin(240, 216, bg);
-    if (mode == 0u) {
+    {
         int32_t py = 96;
-        cv_rect(10, 96, 220, 1, 0x18E3u);
-        for (i = 0; i < 220u; i++) {
+        cv_rect(8, 96, 224, 1, 0x18E3u);
+        for (i = 0; i < 224u; i++) {
             int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
-            int32_t y = 96 - s * 74 / peak;
-            if (i) cv_line_t(10 + (int32_t)i - 1, py, 10 + (int32_t)i, y, acc, 2);
+            int32_t y = clamp(96 - s * 82 / peak, 10, 182);
+            int32_t top = y < 96 ? y : 96;
+            int32_t span = y < 96 ? 96 - y : y - 96;
+            if (span > 1)
+                cv_rect(8 + (int32_t)i, top, 1, span, acc);
+            if (i)
+                cv_line_t(8 + (int32_t)i - 1, py, 8 + (int32_t)i, y, acc, 2);
             py = y;
         }
-    } else if (mode == 1u) {
-        cv_rect(120, 16, 1, 160, 0x18E3u);
-        cv_rect(40, 96, 160, 1, 0x18E3u);
-        for (i = 0; i < 180u; i++) {
-            int32_t sx = scope_buf[(w + i) & (SCOPE_N - 1u)];
-            int32_t sy = scope_buf[(w + i + 16u) & (SCOPE_N - 1u)];
-            int32_t px = clamp(120 + sx * 74 / peak, 12, 228);
-            int32_t py = clamp(96 - sy * 74 / peak, 12, 180);
-            cv_rect(px, py, 2, 2, (i & 1u) ? acc : white);
-        }
-    } else if (mode == 2u) {
-        for (i = 0; i < 16u; i++) {
-            int32_t s0 = scope_buf[(w + i * 14u) & (SCOPE_N - 1u)];
-            int32_t s1 = scope_buf[(w + i * 14u + 7u) & (SCOPE_N - 1u)];
-            int32_t d = s0 - s1;
-            int32_t h = clamp((d < 0 ? -d : d) * 140 / peak, 4, 144);
-            cv_rect(12 + (int32_t)i * 14, 168 - h, 10, h, (i & 3u) == 0u ? white : acc);
-        }
-    } else {
+    }
+    if (0) {
         int32_t r0 = 16 + (peak * 36 / 32768), k;
         for (k = 0; k < 4; k++) {
             int32_t r = r0 + k * 16 + (TSEL->p[P_E4] >> 4);
+
             int32_t a;
             for (a = 0; a < 64; a++) {
                 uint32_t ph = (uint32_t)a << 26;
