@@ -1709,25 +1709,13 @@ static void audilune_draw_vis(uint16_t acc)
         }
     }
     if (0) {
-        int32_t r0 = 16 + (peak * 36 / 32768), k;
-        for (k = 0; k < 4; k++) {
-            int32_t r = r0 + k * 16 + (TSEL->p[P_E4] >> 4);
-
-            int32_t a;
-            for (a = 0; a < 64; a++) {
-                uint32_t ph = (uint32_t)a << 26;
-                int32_t px = 120 + (osc_sine(ph) * r >> 15);
-                int32_t py = 96 + (osc_sine(ph + 0x40000000u) * r >> 15);
-                cv_rect(px, py, 2, 2, (k & 1) ? white : acc);
-            }
-        }
     }
-    cv_text_in(0, 192, 240, &AF_S, VNAMES[mode], dim, bg);
     cv_blit(0, 24);
 }
 
 static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
+
     static const char *const FX_N[19] = {
         "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
         "PITCH", "SHIMMER", "GRANULAR", "TAPE", "STUTTER", "STRETCH", "BITCRUSH",
