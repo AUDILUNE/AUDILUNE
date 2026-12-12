@@ -432,12 +432,29 @@ static uint32_t arp_list(const track_t *t, uint32_t *list, uint32_t *cnt)
         }
         return len;
     }
+    if (n == 1u && t->p[P_AMODE] != AM_OFF && t->p[P_AMODE] != AM_CHORD) {
+        static const uint8_t DEG[3] = {2u, 4u, 6u};
+        uint32_t mask = scale_mask(t), root = list[0], p = root, step_i, deg = 0u, d_idx = 0u;
+        for (step_i = 1u; step_i <= 12u && d_idx < 3u; step_i++) {
+            p = root + step_i;
+            if (p > 127u)
+                break;
+            if ((mask >> (uint32_t)((p - (uint32_t)t->p[P_ROOT] + 120u) % 12u)) & 1u) {
+                deg++;
+                if (deg == DEG[d_idx]) {
+                    list[n++] = p;
+                    d_idx++;
+                }
+            }
+        }
+    }
     if (!t->p[P_AORDER] && t->p[P_AMODE] != AM_ORD)   /* (ORD: as pressed, held[] keeps that order) */
         for (i = 1; i < n; i++)
             for (j = i; j > 0 && list[j - 1] > list[j]; j--) {
                 x = list[j];
                 list[j] = list[j - 1];
                 list[j - 1] = x;
+
             }
     for (o = 0; o < (uint32_t)t->p[P_AOCT]; o++)
         for (i = 0; i < n && len < 64u; i++)
