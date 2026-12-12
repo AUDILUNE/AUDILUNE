@@ -1633,8 +1633,7 @@ static uint16_t audilune_accent(void)
 static void audilune_header(const char *title, uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu;
-    char hdr[16];
-    int subpage = !ui.home && title && title[0] && !str_eq(title, "TRACKS");
+    char hdr[16], tcap[24];
 
     cv_begin(240, 24, bg);
     str_cpy(hdr, "PROJECT 1", sizeof hdr);
@@ -1643,16 +1642,23 @@ static void audilune_header(const char *title, uint16_t acc)
     str_cpy(hdr, "PATTERN A", sizeof hdr);
     hdr[8] = (char)('A' + (song.pat_slot % 5u));
     cv_text_r(234, 4, &AF_M, hdr, white, bg);
-    if (!subpage)
-        cv_rect(0, 23, 240, 1, acc);
     cv_blit(0, 0);
-    if (subpage) {
-        cv_begin(232, 22, bg);
+    if (title && title[0]) {
+        int32_t ox, oy;
+        str_cpy(tcap, title, sizeof tcap);
+        for (ox = 0; tcap[ox]; ox++)
+            if (tcap[ox] >= 'a' && tcap[ox] <= 'z')
+                tcap[ox] = (char)(tcap[ox] - 32);
+        cv_begin(232, 22, acc);
         cv_rect(0, 0, 232, 1, white);
         cv_rect(0, 21, 232, 1, white);
         cv_rect(0, 0, 1, 22, white);
         cv_rect(231, 0, 1, 22, white);
-        cv_text_in(0, 3, 232, &AF_M, title, white, bg);
+        for (oy = -1; oy <= 1; oy++)
+            for (ox = -1; ox <= 1; ox++)
+                if (ox || oy)
+                    cv_text_in(ox, 3 + oy, 232, &AF_M, tcap, bg, acc);
+        cv_text_in(0, 3, 232, &AF_M, tcap, white, acc);
         cv_blit(4, 24);
     }
 }
