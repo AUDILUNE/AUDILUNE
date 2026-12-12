@@ -2037,32 +2037,22 @@ static void audilune_draw_5row(uint16_t acc)
         cv_blit(4, ry);
     }
     {
-        int32_t lvl = batt_shown();
-        int32_t pct = lvl == 4 ? 100 : clamp(((int32_t)song.batt_raw - 500) * 100 / 120, 0, 100);
-        char blbl[12];
-        int32_t tw, bar_w, fill_w;
-        str_cpy(blbl, "BATT ", sizeof blbl);
-        if (lvl == 4) {
-            str_cpy(blbl + 5, "USB", 4);
-        } else {
-            fmt_int(blbl + 5, pct);
-            str_cpy(blbl + str_len(blbl), "%", 2);
-        }
-        tw = text_w(&AF_S, blbl);
-        bar_w = 232 - tw - 6;
-        fill_w = bar_w * pct / 100;
-        cv_begin(232, 16, bg);
-        if (bar_w > 8) {
-            cv_rect(0, 6, bar_w, 5, 0x18E3u);
-            if (fill_w > 0)
-                cv_rect(0, 6, fill_w, 5, acc);
-        }
-        cv_text_r(230, 2, &AF_S, blbl, white, bg);
-        cv_blit(4, 223);
+        int32_t pct = clamp(((int32_t)song.batt_raw - 500) * 100 / 120, 0, 100);
+        char bpml[16], blbl[16];
+        str_cpy(bpml, "BPM ", sizeof bpml);
+        fmt_int(bpml + 4, song.g[G_BPM]);
+        str_cpy(blbl, "BATTERY ", sizeof blbl);
+        fmt_int(blbl + 8, pct);
+        str_cpy(blbl + str_len(blbl), "%", 2);
+        cv_begin(240, 20, bg);
+        cv_text(6, 0, &AF_M, bpml, white);
+        cv_text_r(234, 0, &AF_M, blbl, white, bg);
+        cv_blit(0, 220);
     }
 }
 
 static void ui_draw_page(uint32_t counting);
+
 
 static void ui_draw(void)
 {
