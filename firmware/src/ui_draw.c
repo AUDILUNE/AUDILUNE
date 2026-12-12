@@ -1352,25 +1352,46 @@ static void draw_columns(void)
     }
 }
 
-/* AUDILUNE v1.0 power-on splash: renders the actual RGB565 asset from assets/0b29d160-524f-11f1-84b2-d30dcaff1e96.jpg
- * in the top three-quarters of the #000000 canvas, with bold block AUDILUNE + v1.0 centred underneath. */
+/* AUDILUNE v1.0 power-on splash: renders the actual RGB565 asset scaled proportionally with 3D block
+ * AUDILUNE + V1.0 lettering underneath, centered as a unified lockup on the 240x240 screen. */
 #include "splash_logo.h"
 static void draw_splash(void)
 {
-    const uint16_t bg = 0x0000u, white = 0xFFFFu;
-    uint32_t x, y;
+    const uint16_t bg = 0x0000u, white = 0xFFFFu, ext_hi = 0x4A69u, ext_lo = 0x2124u;
+    uint32_t sw = (SPLASH_W * 5u) / 4u, sh = (SPLASH_H * 5u) / 4u;
+    uint32_t total_h, y0, x0, x, y;
+    int32_t ty, vy;
+    if (sw > 232u) {
+        sh = (sh * 232u) / sw;
+        sw = 232u;
+    }
+    if (sh > 168u) {
+        sw = (sw * 168u) / sh;
+        sh = 168u;
+    }
+    total_h = sh + 8u + 24u + 6u + 18u;
+    y0 = total_h < 240u ? (240u - total_h) / 2u : 4u;
+    x0 = (240u - sw) / 2u;
     lcd_fill(0, 0, 240, 240, bg);
-    for (y = 0; y < SPLASH_H; y++) {
-        cv_begin(SPLASH_W, 1, bg);
-        for (x = 0; x < SPLASH_W; x++) {
-            uint16_t px = SPLASH_IMG[y * SPLASH_W + x];
+    for (y = 0; y < sh; y++) {
+        uint32_t sy = (y * SPLASH_H) / sh;
+        cv_begin(sw, 1, bg);
+        for (x = 0; x < sw; x++) {
+            uint32_t sx = (x * SPLASH_W) / sw;
+            uint16_t px = SPLASH_IMG[sy * SPLASH_W + sx];
             if (px != bg)
                 cv_rect((int32_t)x, 0, 1, 1, px);
         }
-        cv_blit((240u - SPLASH_W) / 2u, 2u + y);
+        cv_blit(x0, y0 + y);
     }
-    draw_text_line(0, 158, 240, &AF_L, "AUDILUNE", white, bg, 1);
-    draw_text_line(0, 192, 240, &AF_M, "v1.0", white, bg, 1);
+    ty = (int32_t)(y0 + sh + 8u);
+    vy = ty + 30;
+    draw_text_line(2, ty + 2, 240, &AF_L, "AUDILUNE", ext_lo, bg, 1);
+    draw_text_line(1, ty + 1, 240, &AF_L, "AUDILUNE", ext_hi, bg, 1);
+    draw_text_line(0, ty, 240, &AF_L, "AUDILUNE", white, bg, 1);
+    draw_text_line(2, vy + 2, 240, &AF_M, "V1.0", ext_lo, bg, 1);
+    draw_text_line(1, vy + 1, 240, &AF_M, "V1.0", ext_hi, bg, 1);
+    draw_text_line(0, vy, 240, &AF_M, "V1.0", white, bg, 1);
     lcd_sync();
 }
 
