@@ -1834,12 +1834,12 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     } else if (fam == FAM_SAVE) {
         uint32_t r = idx % 3u;
         if (r == 0u) { str_cpy(lbl, "TYPE", 16); str_cpy(val, TYPES[song.save_type % 3u], 12); }
-        else if (r == 1u) { str_cpy(lbl, "SLOT", 16); val[0] = '0'; val[1] = (char)('1' + (song.save_slot % 5u)); val[2] = 0; }
+        else if (r == 1u) { str_cpy(lbl, "SLOT", 16); val[0] = (char)('1' + (song.save_slot % 5u)); val[1] = 0; }
         else { str_cpy(lbl, "WRITE FLASH", 16); str_cpy(val, "SAVE", 12); }
     } else {
         uint32_t r = idx % 6u;
         str_cpy(lbl, GLO_N[r], 16);
-        if (r == 0u) { str_cpy(sub, TYPES[song.load_type % 3u], 12); val[0] = '0'; val[1] = (char)('1' + (song.load_slot % 5u)); val[2] = 0; }
+        if (r == 0u) { str_cpy(sub, TYPES[song.load_type % 3u], 12); val[0] = (char)('1' + (song.load_slot % 5u)); val[1] = 0; }
         else if (r == 1u) str_cpy(val, THEMES[song.theme & 7u], 12);
         else if (r == 2u) { fmt_int(val, song.bright ? song.bright : 100); str_cpy(val + str_len(val), "%", 2); }
         else if (r == 3u) str_cpy(val, N_CLOCK[song.g[G_CLOCK] % 3], 12);
@@ -1851,7 +1851,7 @@ static void audilune_draw_5row(uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, i;
-    const char *title = fam == FAM_HOME ? "TRACKS" : fam == FAM_SEQ ? "SEQ" : fam == FAM_ARP ? "ARP" :
+    const char *title = fam == FAM_HOME ? "TRACKS" : fam == FAM_SEQ ? "SEQUENCE" : fam == FAM_ARP ? "ARP" :
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
                         fam == FAM_EDIT ? (song.page_scope ? "STEP EDIT" : "TRACK EDIT") :
                         fam == FAM_SAVE ? "SAVE" : "GLOBAL";
@@ -1862,27 +1862,33 @@ static void audilune_draw_5row(uint16_t acc)
     if (ui.force) lcd_fill(0, 0, 240, 240, bg);
     audilune_header(title, acc);
     for (i = 0; i < 5u; i++) {
-        uint32_t idx = (top + i) % total, ry = 26u + i * 39u;
+        uint32_t idx = (top + i) % total;
+        uint32_t ry = (fam == FAM_HOME) ? (26u + i * 39u) : (50u + i * 34u);
+        uint32_t rh = (fam == FAM_HOME) ? 37u : 32u;
         int sel = (idx == cur) && (i < total), on = 1;
         uint16_t rbg = sel ? white : bg;
         char lbl[16], sub[12], val[12];
         lbl[0] = sub[0] = val[0] = 0;
-        cv_begin(232, 37, rbg);
-        if (sel) {
+        if ((fam == FAM_SEQ || fam == FAM_ARP) && i > 0u)
+            break;
+        cv_begin(232, rh, rbg);
+        if (sel && fam == FAM_HOME) {
             cv_rect(0, 0, 232, 1, acc);
-            cv_rect(0, 36, 232, 1, acc);
-            cv_rect(0, 0, 1, 37, acc);
-            cv_rect(231, 0, 1, 37, acc);
+            cv_rect(0, (int32_t)rh - 1, 232, 1, acc);
+            cv_rect(0, 0, 1, (int32_t)rh, acc);
+            cv_rect(231, 0, 1, (int32_t)rh, acc);
         }
         if (i >= total) { cv_blit(4, ry); continue; }
-        if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
+        if (fam == FAM_HOME) {
             const track_t *t = &trk[idx];
             int muted = t->p[P_MUTE] != 0;
             uint16_t fg = muted ? dim : (sel ? bg : white);
+            int32_t sw;
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
             cv_text(6, 4, &AF_M, lbl, fg);
-            if (fam == FAM_HOME) {
-                sound_name(t, sub);
+            cv_rect(51, 10, 3, 3, fg);
+            sound_name(t, sub);
+
                 audilune_caps(sub);
                 cv_text_fit(58, 4, &AF_M, sub[0] ? sub : "---", fg, rbg, 102);
                 if (muted) cv_text_r(226, 4, &AF_M, "MUTE", dim, rbg);
