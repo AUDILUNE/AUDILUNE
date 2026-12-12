@@ -47,11 +47,13 @@ static void fm1_fault(const fm1_crash_t *c)
         ;
     fm1_reboot();
 }
-
-/* power-on: completely blank/zeroed across all 5 tracks until edited or loaded */
+/* power-on fallback: 5-role starter layout (DRUMS, BASS, MELODY, HARMONY, TEXTURES) when no
+ * autosaved project is restored on boot (or after clearing all tracks/projects) */
 static void felucca_init(void)
 {
-    uint32_t i;
+    static const char *const DEF_ENG[5] = {"DRUM", "FM6", "FM6", "FM6", "NOISE"};
+    static const uint8_t DEF_PRESET[5] = {0u, 0u, 13u, 22u, 0u};
+    uint32_t i, ei;
     chain_defaults(&chain_config);
     for (i = 0; i < G_COUNT; i++)
         song.g[i] = GP[i].def;
@@ -61,6 +63,15 @@ static void felucca_init(void)
         track_t *t = &trk[i];
         track_defaults(t);
         clean_engine_of(t);
+        if (i < 5u) {
+            for (ei = 0; ei < NENGINES; ei++) {
+                if (str_eq(ENGINES[ei]->name, DEF_ENG[i])) {
+                    t->eng_req = (uint8_t)ei;
+                    break;
+                }
+            }
+            t->preset = DEF_PRESET[i];
+        }
         t->engine = t->eng_req;
         eng_mem_claim(t);
         track_defaults_steps(t);
@@ -75,6 +86,7 @@ static void felucca_init(void)
     ui.home = 1;
     ui.force = 1;
 }
+
 
 /* The power-on LED sweep (1.1, bsp/boards/fm1/fm1_led_anim.h: a soft light over the keys left to right, then the buttons swell
 
