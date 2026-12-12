@@ -1883,59 +1883,109 @@ static void audilune_draw_5row(uint16_t acc)
             const track_t *t = &trk[idx];
             int muted = t->p[P_MUTE] != 0;
             uint16_t fg = muted ? dim : (sel ? bg : white);
-            int32_t sw;
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
             cv_text(6, 4, &AF_M, lbl, fg);
             cv_rect(51, 10, 3, 3, fg);
             sound_name(t, sub);
-
-                audilune_caps(sub);
-                cv_text_fit(58, 4, &AF_M, sub[0] ? sub : "---", fg, rbg, 102);
-                if (muted) cv_text_r(226, 4, &AF_M, "MUTE", dim, rbg);
-                else {
-                    int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
-                    str_cpy(val, "VOL ", sizeof val);
-                    fmt_int(val + 4, pct);
-                    str_cpy(val + str_len(val), "%", 2);
-                    cv_text_r(226, 4, &AF_M, val, sel ? bg : white, rbg);
-                }
-            } else if (fam == FAM_SEQ) {
-                uint32_t s, base = (ui.cursor / 16u) * 16u;
-                for (s = 0; s < 16u; s++) {
-                    const step_t *st = &seq_steps(t)[base + s];
-                    int32_t sx = 56 + (int32_t)s * 6;
-                    uint16_t sc = (base + s == ui.cursor && sel) ? acc : step_on(st) ? (sel ? bg : acc) : (sel ? 0xCE59u : 0x2104u);
-                    cv_rect(sx, 6, 4, 12, sc);
-                }
-                if (muted) cv_text_r(226, 4, &AF_M, "MUTE", dim, rbg);
-                else {
-                    int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
-                    str_cpy(val, "VOL ", sizeof val);
-                    fmt_int(val + 4, pct);
-                    str_cpy(val + str_len(val), "%", 2);
-                    cv_text_r(226, 4, &AF_M, val, sel ? bg : white, rbg);
-                }
-            } else {
-                uint32_t s, base = (ui.cursor / 16u) * 16u;
-                uint32_t am = (uint32_t)t->p[P_AMODE] % 15u;
-                for (s = 0; s < 16u; s++) {
-                    const step_t *st = &seq_steps(t)[base + s];
-
-                    int32_t sx = 56 + (int32_t)s * 6;
-                    uint16_t sc = (base + s == ui.cursor && sel) ? acc : step_on(st) ? (sel ? bg : acc) : (sel ? 0xCE59u : 0x2104u);
-                    cv_rect(sx, 6, 4, 12, sc);
-                }
-                str_cpy(sub, am ? N_AMODE[am] : "OFF", 12);
-                audilune_caps(sub);
-                cv_text_r(226, 4, &AF_M, sub, am ? (sel ? bg : white) : dim, rbg);
+            audilune_caps(sub);
+            {
+                char fit[16];
+                text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 104);
+                cv_text_in(57, 4, 106, &AF_M, fit, fg, rbg);
+            }
+            cv_rect(168, 10, 3, 3, fg);
+            if (muted) cv_text_r(226, 4, &AF_M, "MUTE", dim, rbg);
+            else {
+                int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
+                fmt_int(val, pct);
+                str_cpy(val + str_len(val), "%", 2);
+                cv_text_r(226, 4, &AF_M, val, sel ? bg : white, rbg);
             }
             cv_rect(6, 26, 220, 4, sel ? 0xCE59u : 0x18E3u);
             {
                 uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
-
                 uint32_t pos = song.playing ? ((t->seq_idx % len) + 1u) * 220u / len : 0u;
                 if (pos) cv_rect(6, 26, (int32_t)pos, 4, muted ? dim : (sel ? bg : acc));
             }
+        } else if (fam == FAM_SEQ || fam == FAM_ARP) {
+            uint32_t tr = song.sel % NTRK;
+            const track_t *t = &trk[tr];
+            uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+            lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
+            cv_text(6, 4, &AF_M, lbl, white);
+            cv_rect(51, 10, 3, 3, white);
+            if (fam == FAM_SEQ && drum_track(t)) {
+                char fit[16];
+                str_cpy(sub, drum_lane_name(t, ui.lane % DV_NLANE), sizeof sub);
+                audilune_caps(sub);
+                text_fit(fit, sizeof fit, sub, &AF_M, 104);
+                cv_text_in(57, 4, 106, &AF_M, fit, white, bg);
+                cv_rect(168, 10, 3, 3, white);
+                fmt_int(val, (int32_t)trk_level(tr) * 100 / 127);
+                str_cpy(val + str_len(val), "%", 2);
+                cv_text_r(226, 4, &AF_M, val, acc, bg);
+            } else if (fam == FAM_SEQ) {
+                char fit[16];
+                sound_name(t, sub);
+                audilune_caps(sub);
+                text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 104);
+                cv_text_in(57, 4, 106, &AF_M, fit, white, bg);
+                cv_rect(168, 10, 3, 3, white);
+                str_cpy(val, "LEN ", sizeof val);
+                fmt_int(val + 4, (int32_t)len);
+                cv_text_r(226, 4, &AF_M, val, acc, bg);
+            } else {
+                uint32_t am = (uint32_t)t->p[P_AMODE] % 15u;
+                char fit[16];
+                str_cpy(sub, am ? N_AMODE[am] : "OFF", sizeof sub);
+                audilune_caps(sub);
+                text_fit(fit, sizeof fit, sub, &AF_M, 104);
+                cv_text_in(57, 4, 106, &AF_M, fit, am ? acc : white, bg);
+                cv_rect(168, 10, 3, 3, white);
+                str_cpy(val, N_DIV[t->p[P_ARATE] % 10], sizeof val);
+                audilune_caps(val);
+                cv_text_r(226, 4, &AF_M, val, white, bg);
+            }
+            cv_blit(4, ry);
+            {
+                uint32_t rows = (fam == FAM_SEQ && drum_track(t)) ? 6u : ((len + 15u) / 16u);
+                uint32_t base_bar = (fam == FAM_SEQ && drum_track(t)) ? ((ui.cursor / 16u) * 16u) : 0u;
+                uint32_t lane0 = ((ui.lane % DV_NLANE) / 6u) * 6u;
+                uint32_t r_idx, c_idx;
+                if (rows > 8u) rows = 8u;
+                cv_begin(232, 136, bg);
+                for (r_idx = 0; r_idx < rows; r_idx++) {
+                    int32_t gy = 4 + (int32_t)r_idx * 16;
+                    for (c_idx = 0; c_idx < 16u; c_idx++) {
+                        uint32_t si = base_bar + ((fam == FAM_SEQ && drum_track(t)) ? c_idx : (r_idx * 16u + c_idx));
+                        int32_t gx = 4 + (int32_t)c_idx * 14;
+                        int hit = 0, is_cur = 0, is_play = 0;
+                        if (si < len) {
+                            const step_t *st = &seq_steps(t)[si];
+                            if (fam == FAM_SEQ && drum_track(t)) {
+                                uint32_t ln = (lane0 + r_idx) % DV_NLANE;
+                                hit = ((step_lanes(st) >> ln) & 1u) != 0u;
+                                is_cur = (ln == (ui.lane % DV_NLANE)) && (si == (ui.cursor % len));
+                            } else {
+                                hit = step_on(st);
+                                is_cur = (si == (ui.cursor % len));
+                            }
+                            is_play = song.playing && (si == (t->seq_idx % len));
+                        }
+                        cv_rect(gx, gy, 11, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
+                        if (is_play)
+                            cv_rect(gx + 3, gy + 3, 5, 5, white);
+                        if (is_cur) {
+                            cv_rect(gx, gy, 11, 1, white);
+                            cv_rect(gx, gy + 10, 11, 1, white);
+                            cv_rect(gx, gy, 1, 11, white);
+                            cv_rect(gx + 10, gy, 1, 11, white);
+                        }
+                    }
+                }
+                cv_blit(4, 84);
+            }
+            continue;
         } else {
             uint16_t fg = on ? (sel ? bg : white) : dim;
             if (fam == FAM_FX || fam == FAM_ENV || fam == FAM_LFO) audilune_fx_env_lfo_row(fam, idx, lbl, sub, val, &on);
@@ -1943,6 +1993,7 @@ static void audilune_draw_5row(uint16_t acc)
             audilune_caps(lbl); audilune_caps(sub); audilune_caps(val);
             fg = on ? (sel ? bg : white) : dim;
             cv_text(8, 10, &AF_M, lbl, fg);
+
             if (fam == FAM_FX && sub[0]) {
                 cv_text_in(84, 12, 84, &AF_S, sub, fg, rbg);
             } else if (fam == FAM_ENV || fam == FAM_LFO) {
