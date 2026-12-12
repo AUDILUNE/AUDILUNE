@@ -2084,25 +2084,38 @@ static void ui_input(void)
         static uint8_t cat_idx[NTRK], user_idx[NTRK];
         uint32_t tr = song.sel % NTRK;
         if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 7-category quick-jump + ~1s banner */
-            uint32_t cat = (cat_idx[tr] + (s > 0 ? 1u : 6u)) % 7u, ei;
-            char ban[16];
-            cat_idx[tr] = (uint8_t)cat;
-            ban[0] = '[';
-            str_cpy(ban + 1, CAT_N[cat], 12);
-            str_cpy(ban + str_len(ban), "]", 2);
-            ui_message(ban);
-            ui.msg_t = 65u;
-            if (cat == 6u) {
-                user_idx[tr] = 0u;
-                song.load_type = 0u;
-                song.load_slot = 0u;
-            } else {
-                for (ei = 0; ei < NENGINES; ei++) {
-                    if (str_eq(ENGINES[ei]->name, CAT_E[cat])) {
-                        select_engine(ei);
-                        break;
+            static uint32_t al_ms;
+            static int8_t al_dir;
+            int32_t dir = s > 0 ? 1 : -1;
+            if (!(al_ms && (uint32_t)(fm1_ms - al_ms) < 20u && (int32_t)al_dir != dir)) {
+                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 6u)) % 7u, ei;
+                char ban[16];
+                al_ms = fm1_ms | 1u;
+                al_dir = (int8_t)dir;
+                cat_idx[tr] = (uint8_t)cat;
+                ban[0] = '[';
+                str_cpy(ban + 1, CAT_N[cat], 12);
+                str_cpy(ban + str_len(ban), "]", 2);
+                ui_message(ban);
+                ui.msg_t = 65u;
+                if (cat == 6u) {
+                    user_idx[tr] = 0u;
+                    song.load_type = 0u;
+                    song.load_slot = 0u;
+                } else {
+                    for (ei = 0; ei < NENGINES; ei++) {
+                        if (str_eq(ENGINES[ei]->name, CAT_E[cat])) {
+                            select_engine(ei);
+                            break;
+                        }
                     }
+                    if ((cat >= 1u && cat <= 3u) || cat == 5u)
+                        preset_step((int32_t)FM6_LO[cat] - (int32_t)TSEL->preset);
                 }
+                ui.force = 1;
+            }
+        }
+
                 if ((cat >= 1u && cat <= 3u) || cat == 5u)
                     preset_step((int32_t)FM6_LO[cat] - (int32_t)TSEL->preset);
             }
