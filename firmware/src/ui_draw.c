@@ -1351,14 +1351,13 @@ static void draw_columns(void)
                     param_icon(d, *vp));
     }
 }
-
-/* AUDILUNE v1.0 power-on splash: renders the actual RGB565 asset scaled proportionally with 3D block
- * AUDILUNE + V1.0 lettering underneath, centered as a unified lockup on the 240x240 screen. */
+/* AUDILUNE v1.0 power-on splash: renders the actual RGB565 asset at crisp 1:1 native pixels with
+ * clean anti-aliased AUDILUNE + V1.0 lettering underneath, centered on the 240x240 screen. */
 #include "splash_logo.h"
 static void draw_splash(void)
 {
-    const uint16_t bg = 0x0000u, white = 0xFFFFu, ext_hi = 0x4A69u, ext_lo = 0x2124u;
-    uint32_t sw = (SPLASH_W * 5u) / 4u, sh = (SPLASH_H * 5u) / 4u;
+    const uint16_t bg = 0x0000u, white = 0xFFFFu, sub = 0xB5B6u;
+    uint32_t sw = SPLASH_W, sh = SPLASH_H;
     uint32_t total_h, y0, x0, x, y;
     int32_t ty, vy;
     if (sw > 232u) {
@@ -1386,14 +1385,11 @@ static void draw_splash(void)
     }
     ty = (int32_t)(y0 + sh + 8u);
     vy = ty + 30;
-    draw_text_line(2, ty + 2, 240, &AF_L, "AUDILUNE", ext_lo, bg, 1);
-    draw_text_line(1, ty + 1, 240, &AF_L, "AUDILUNE", ext_hi, bg, 1);
     draw_text_line(0, ty, 240, &AF_L, "AUDILUNE", white, bg, 1);
-    draw_text_line(2, vy + 2, 240, &AF_M, "V1.0", ext_lo, bg, 1);
-    draw_text_line(1, vy + 1, 240, &AF_M, "V1.0", ext_hi, bg, 1);
-    draw_text_line(0, vy, 240, &AF_M, "V1.0", white, bg, 1);
+    draw_text_line(0, vy, 240, &AF_M, "V1.0", sub, bg, 1);
     lcd_sync();
 }
+
 
 /* UPDATE MODE countdown (main.c: OCT- + OCT+ held): over everything, the menu and the dialogs too */
 
