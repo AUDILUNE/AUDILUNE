@@ -2109,38 +2109,46 @@ static void ui_input(void)
             ui.force = 1;
         }
         if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: endless wrap strictly within active category */
-            uint32_t cat = cat_idx[tr] % 7u;
+            static uint32_t pr_ms;
+            static int8_t pr_dir;
             int32_t dir = s > 0 ? 1 : -1;
-            if (cat == 6u) {
-                uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 14u)) % 15u;
-                uint32_t ut = u / 5u, us = u % 5u;
-                char ulbl[16];
-                user_idx[tr] = (uint8_t)u;
-                song.load_type = (uint8_t)ut;
-                song.load_slot = (uint8_t)us;
-                str_cpy(ulbl, ut == 0u ? "PATTERN 0" : ut == 1u ? "TRACK 0" : "PROJECT 0", sizeof ulbl);
-                ulbl[str_len(ulbl) + 1u] = 0;
-                ulbl[str_len(ulbl)] = (char)('1' + us);
-                ui_message(ulbl);
-                if (ut == 2u)
-                    project_load(us % 4u);
-            } else if ((cat >= 1u && cat <= 3u) || cat == 5u) {
-                uint32_t lo = FM6_LO[cat], hi = FM6_HI[cat], span = hi - lo + 1u;
-                uint32_t cur_p = (uint32_t)TSEL->preset < lo || (uint32_t)TSEL->preset > hi ? lo : (uint32_t)TSEL->preset;
-                uint32_t nxt = lo + ((cur_p - lo + (dir > 0 ? 1u : span - 1u)) % span);
-                preset_step((int32_t)nxt - (int32_t)TSEL->preset);
-            } else {
-                const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
-                uint32_t np = e->npresets ? e->npresets : 1u;
-                uint32_t nxt = ((uint32_t)TSEL->preset + (dir > 0 ? 1u : np - 1u)) % np;
-                preset_step((int32_t)nxt - (int32_t)TSEL->preset);
+            if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
+                uint32_t cat = cat_idx[tr] % 7u;
+                pr_ms = fm1_ms | 1u;
+                pr_dir = (int8_t)dir;
+                if (cat == 6u) {
+                    uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 14u)) % 15u;
+                    uint32_t ut = u / 5u, us = u % 5u;
+                    char ulbl[16];
+                    user_idx[tr] = (uint8_t)u;
+                    song.load_type = (uint8_t)ut;
+                    song.load_slot = (uint8_t)us;
+                    str_cpy(ulbl, ut == 0u ? "PATTERN " : ut == 1u ? "TRACK " : "PROJECT ", sizeof ulbl);
+                    ulbl[str_len(ulbl) + 1u] = 0;
+                    ulbl[str_len(ulbl)] = (char)('1' + us);
+                    ui_message(ulbl);
+                    if (ut == 2u)
+                        project_load(us % 4u);
+                } else if ((cat >= 1u && cat <= 3u) || cat == 5u) {
+                    uint32_t lo = FM6_LO[cat], hi = FM6_HI[cat], span = hi - lo + 1u;
+                    uint32_t cur_p = (uint32_t)TSEL->preset < lo || (uint32_t)TSEL->preset > hi ? lo : (uint32_t)TSEL->preset;
+                    uint32_t nxt = lo + ((cur_p - lo + (dir > 0 ? 1u : span - 1u)) % span);
+                    preset_step((int32_t)nxt - (int32_t)TSEL->preset);
+                } else {
+                    const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
+                    uint32_t np = e->npresets ? e->npresets : 1u;
+                    uint32_t nxt = ((uint32_t)TSEL->preset + (dir > 0 ? 1u : np - 1u)) % np;
+                    preset_step((int32_t)nxt - (int32_t)TSEL->preset);
+                }
+                ui.force = 1;
             }
-            ui.force = 1;
         }
     }
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
         uint32_t fam = cur_fam();
-        if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
+        if (fam == FAM_SEQ && drum_track(TSEL)) {
+            ui.lane = (uint8_t)(((int32_t)ui.lane + (s > 0 ? 1 : -1) + (int32_t)DV_NLANE) % (int32_t)DV_NLANE);
+        } else if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
             int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
             track_select((uint32_t)next);
 
@@ -2156,6 +2164,7 @@ static void ui_input(void)
                     song.row_top = (uint8_t)((s > 0 ? next + tot - 4u : next) % tot);
             }
         }
+
         ui.force = 1;
     }
     for (k = 0; k < 4u && !kq; k++) {
