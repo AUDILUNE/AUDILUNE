@@ -1918,7 +1918,6 @@ static void audilune_draw_5row(uint16_t acc)
 
                 text_fit(fit, sizeof fit, sub, &AF_M, 104);
                 cv_text_in(57, 4, 106, &AF_M, fit, white, bg);
-                cv_rect(168, 10, 3, 3, white);
                 fmt_int(val, (int32_t)trk_level(tr) * 100 / 127);
                 str_cpy(val + str_len(val), "%", 2);
                 cv_text_r(226, 4, &AF_M, val, acc, bg);
@@ -1928,7 +1927,6 @@ static void audilune_draw_5row(uint16_t acc)
                 audilune_caps(sub);
                 text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 104);
                 cv_text_in(57, 4, 106, &AF_M, fit, white, bg);
-                cv_rect(168, 10, 3, 3, white);
                 str_cpy(val, "LEN ", sizeof val);
                 fmt_int(val + 4, (int32_t)len);
                 cv_text_r(226, 4, &AF_M, val, acc, bg);
@@ -1939,13 +1937,13 @@ static void audilune_draw_5row(uint16_t acc)
                 audilune_caps(sub);
                 text_fit(fit, sizeof fit, sub, &AF_M, 104);
                 cv_text_in(57, 4, 106, &AF_M, fit, am ? acc : white, bg);
-                cv_rect(168, 10, 3, 3, white);
                 str_cpy(val, N_DIV[t->p[P_ARATE] % 10], sizeof val);
                 audilune_caps(val);
                 cv_text_r(226, 4, &AF_M, val, white, bg);
             }
             cv_blit(4, ry);
             {
+
                 uint32_t rows = (fam == FAM_SEQ && drum_track(t)) ? 6u : ((len + 15u) / 16u);
                 uint32_t base_bar = (fam == FAM_SEQ && drum_track(t)) ? ((ui.cursor / 16u) * 16u) : 0u;
                 uint32_t lane0 = ((ui.lane % DV_NLANE) / 6u) * 6u;
