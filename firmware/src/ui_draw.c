@@ -1978,13 +1978,14 @@ static void audilune_draw_5row(uint16_t acc)
             else audilune_edit_save_glo_row(fam, idx, lbl, sub, val, &on);
             audilune_caps(lbl); audilune_caps(sub); audilune_caps(val);
             fg = on ? (sel ? bg : white) : dim;
-            cv_text(8, 10, &AF_M, lbl, fg);
+            cv_text(0, 10, &AF_M, lbl, fg);
 
             if (fam == FAM_FX && sub[0]) {
                 cv_text_in(84, 12, 84, &AF_S, sub, fg, rbg);
             } else if (fam == FAM_ENV || fam == FAM_LFO) {
                 uint32_t tr = song.sel % NTRK;
                 const track_t *tt = &trk[tr];
+
                 uint16_t wc = on ? (sel ? bg : white) : dim;
                 int32_t x0 = 96, ww = 60, wx, py = 18;
                 if (fam == FAM_ENV) {
