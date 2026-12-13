@@ -1617,7 +1617,6 @@ static void audilune_select_exec(void)
 static uint8_t grav_on, grav_trk;
 static uint32_t grav_last_ms;
 static int16_t grav_pan0, grav_cut0;
-
 static void audilune_knob3_turn(int32_t s)
 {
 
@@ -1626,11 +1625,12 @@ static void audilune_knob3_turn(int32_t s)
 
     uint32_t r = song.row_cur % audilune_page_total(fam);
     int32_t d = accel(EN_K3, s, 127);
-    if (fam == FAM_HOME || fam == FAM_SEQ) {
-
+    if (fam == FAM_HOME) {
         t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + d, 0, 127);
+    } else if (fam == FAM_SEQ) {
+        t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (s > 0 ? 1 : 9)) % 10);
     } else if (fam == FAM_ARP) {
-        t->p[P_AGATE] = (int16_t)clamp(t->p[P_AGATE] + d, 1, 127);
+        t->p[P_ARATE] = (int16_t)((t->p[P_ARATE] + (s > 0 ? 1 : 9)) % 10);
     } else if (fam == FAM_FX) {
         song.fx_val[tr][r] = (uint8_t)clamp((int32_t)song.fx_val[tr][r] + d, 0, 127);
         if (r == 0u) t->p[P_REV] = song.fx_val[tr][r];
@@ -1640,6 +1640,7 @@ static void audilune_knob3_turn(int32_t s)
         else if (r == 14u) {
             if (!grav_on) {
                 grav_on = 1u;
+
                 grav_trk = (uint8_t)tr;
                 grav_pan0 = t->p[P_PAN];
                 grav_cut0 = t->p[P_ED_FLT];
