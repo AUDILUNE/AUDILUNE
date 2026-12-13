@@ -1990,7 +1990,7 @@ static void audilune_draw_5row(uint16_t acc)
 
             str_cpy(sub, N_DIV[(fam == FAM_SEQ ? t->p[P_SDIV] : t->p[P_ARATE]) % 10], sizeof sub);
             audilune_caps(sub);
-            cv_text_in(57, 4, 106, &AF_M, sub, tfg, rbg);
+            cv_text_in(63, 4, 106, &AF_M, sub, tfg, rbg);
             if (fam == FAM_SEQ) {
                 str_cpy(val, "LEN ", sizeof val);
                 fmt_int(val + 4, (int32_t)len);
@@ -1999,7 +1999,7 @@ static void audilune_draw_5row(uint16_t acc)
                 str_cpy(val, !am ? "OFF" : str_eq(N_AMODE[am], "CHORD") ? "ARPHORD" : N_AMODE[am], sizeof val);
                 audilune_caps(val);
             }
-            cv_text_r(226, 4, &AF_M, val, tfg, rbg);
+            cv_text_r(232, 4, &AF_M, val, tfg, rbg);
             cv_blit(4, ry);
             {
 
@@ -2014,7 +2014,7 @@ static void audilune_draw_5row(uint16_t acc)
                     int32_t gy = 4 + (int32_t)r_idx * 16;
                     for (c_idx = 0; c_idx < 16u; c_idx++) {
                         uint32_t si = base_bar + ((fam == FAM_SEQ && drum_track(t)) ? c_idx : (r_idx * 16u + c_idx));
-                        int32_t gx = 4 + (int32_t)c_idx * 14;
+                        int32_t gx = (int32_t)c_idx * 14 + (int32_t)(c_idx / 2u);
                         int hit = 0, is_cur = 0, is_play = 0;
                         if (si < len) {
                             const step_t *st = &seq_steps(t)[si];
@@ -2023,9 +2023,10 @@ static void audilune_draw_5row(uint16_t acc)
                                 hit = ((step_lanes(st) >> ln) & 1u) != 0u;
                                 is_cur = (ln == (ui.lane % DV_NLANE)) && (si == (ui.cursor % len));
                             } else {
-                                hit = step_on(st);
+                                hit = step_on(st) || (fam == FAM_ARP && t->arp_note && si == (t->seq_idx % len));
                                 is_cur = (si == (ui.cursor % len));
                             }
+
                             is_play = song.playing && (si == (t->seq_idx % len));
                         }
                         cv_rect(gx, gy, 11, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
