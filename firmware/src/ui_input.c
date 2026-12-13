@@ -1613,8 +1613,13 @@ static void audilune_select_exec(void)
     ui.force = 1;
 }
 
+static uint8_t grav_on, grav_trk;
+static uint32_t grav_last_ms;
+static int16_t grav_pan0, grav_cut0;
+
 static void audilune_knob3_turn(int32_t s)
 {
+
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
 
