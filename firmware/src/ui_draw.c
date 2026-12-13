@@ -2025,15 +2025,6 @@ static void audilune_draw_5row(uint16_t acc)
         cv_text(6, 0, &AF_M, bpml, white);
         cv_rect(bx, by, bw, 1, white);
 
-        cv_rect(bx, by + bh - 1, bw, 1, white);
-        cv_rect(bx, by, 1, bh, white);
-        cv_rect(bx + bw - 1, by, 1, bh, white);
-        cv_rect(bx + bw, by + 3, 2, 6, white);
-        if (fw > 0 && fill != bg) {
-            for (row = 0; row < ih; row++) {
-                int32_t slant = (ih - 1 - row) / 3;
-                int32_t rw = fw + slant;
-                if (rw > iw) rw = iw;
                 cv_rect(bx + 2, by + 2 + row, rw, 1, fill);
             }
         }
