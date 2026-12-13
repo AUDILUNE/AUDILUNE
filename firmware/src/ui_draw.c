@@ -2131,7 +2131,25 @@ static void ui_draw_page(uint32_t counting)
     }
     if (!ui.uboot) {
         uint16_t acc = audilune_accent();
-        if (song.vis_active) audilune_draw_vis(acc);
+        if (theme_picker) {
+            uint32_t r, c;
+            lcd_fill(0, 0, 240, 240, 0x0000u);
+            for (r = 0; r < 16u; r++) {
+                cv_begin(221, 11, 0x0000u);
+                for (c = 0; c < 16u; c++) {
+                    uint32_t idx = (r << 4) | c;
+                    int32_t x = (int32_t)(c * 14u);
+                    cv_rect(x, 0, 11, 11, audilune_hsv565(idx));
+                    if (idx == (uint32_t)song.theme) {
+                        cv_rect(x, 0, 11, 1, 0xFFFFu);
+                        cv_rect(x, 10, 11, 1, 0xFFFFu);
+                        cv_rect(x, 0, 1, 11, 0xFFFFu);
+                        cv_rect(x + 10, 0, 1, 11, 0xFFFFu);
+                    }
+                }
+                cv_blit(9, 9 + r * 14u);
+            }
+        } else if (song.vis_active) audilune_draw_vis(acc);
         else audilune_draw_5row(acc);
         if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
             str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
@@ -2143,6 +2161,7 @@ static void ui_draw_page(uint32_t counting)
         if (ui.help_t) ui.help_t--;
         ui.force = 0;
         return;
+
     }
     if (ui.home) {
         const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu, teal = 0x073Au;
