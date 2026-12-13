@@ -1615,19 +1615,38 @@ static void style_apply(void)
 }
 
 static uint16_t audilune_accent(void)
-{
-    static const uint16_t PAL[8] = {
-        0x1F9Cu, /* 0: TEAL #18F2E4 (non-zero RGB channels prevent LCD mask blanking) */
-        0xFC60u, /* 1: ORANGE #FF8C00 */
-        0xB0E7u, /* 2: BURGY #B01C3B */
-        0x9A7Bu, /* 3: PURPLE #9D4EDD */
-        0xF9F3u, /* 4: PINK #FF3E9A */
-        0x2BDFu, /* 5: BLUE #2979FF */
-        0x072Eu, /* 6: MINT #00E676 */
-        0x9CF3u  /* 7: GREY #9E9E9E */
+static int8_t theme_lshift;
+static uint8_t theme_picker;
 
-    };
-    return PAL[song.theme & 7u];
+static uint16_t audilune_hsv565(uint32_t idx)
+{
+    uint32_t col = idx & 15u, row = (idx >> 4) & 15u;
+    int32_t v = row <= 7u ? (int32_t)(72u + row * 26u) : 255;
+    int32_t sat = row <= 7u ? 255 : (int32_t)(255u - (row - 7u) * 26u);
+    int32_t r, g, b;
+    v = clamp(v + (int32_t)theme_lshift * 16, 48, 255);
+    if (col == 15u) {
+        int32_t gv = clamp((int32_t)(40u + row * 14u) + (int32_t)theme_lshift * 16, 40, 255);
+        r = g = b = gv;
+    } else {
+        uint32_t h = col * 102u;
+        uint32_t reg = h / 255u, rem = h % 255u;
+        int32_t p = (v * (255 - sat)) / 255;
+        int32_t q = (v * (255 - (sat * (int32_t)rem) / 255)) / 255;
+        int32_t t = (v * (255 - (sat * (int32_t)(255u - rem)) / 255)) / 255;
+        if (reg == 0u) { r = v; g = t; b = p; }
+        else if (reg == 1u) { r = q; g = v; b = p; }
+        else if (reg == 2u) { r = p; g = v; b = t; }
+        else if (reg == 3u) { r = p; g = q; b = v; }
+        else if (reg == 4u) { r = t; g = p; b = v; }
+        else { r = v; g = p; b = q; }
+    }
+    return (uint16_t)((((uint32_t)r >> 3) << 11) | (((uint32_t)g >> 2) << 5) | ((uint32_t)b >> 3));
+}
+
+static uint16_t audilune_accent(void)
+{
+    return audilune_hsv565(song.theme);
 }
 
 static void audilune_header(const char *title, uint16_t acc)
