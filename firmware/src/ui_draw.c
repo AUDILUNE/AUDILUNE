@@ -1877,14 +1877,15 @@ static void audilune_draw_5row(uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, i;
-    const char *title = fam == FAM_HOME ? "HOME" : fam == FAM_SEQ ? "SEQUENCE" : fam == FAM_ARP ? "ARP" :
+    const char *title = fam == FAM_HOME ? "HOME" : fam == FAM_SEQ ? "SEQ" : fam == FAM_ARP ? "ARP" :
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
-                        fam == FAM_EDIT ? (song.page_scope ? "STEP EDIT" : "TRACK EDIT") :
-                        fam == FAM_SAVE ? "SAVE" : "GLOBAL";
+                        fam == FAM_EDIT ? "EDIT" :
+                        fam == FAM_SAVE ? "SAVE" : "GLO";
     uint32_t total = fam == FAM_FX ? 19u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
                      fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : 5u;
     uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? (song.sel % 5u) : (song.row_cur % total);
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? 0u : (song.row_top % total);
+
     if (ui.force) lcd_fill(0, 0, 240, 240, bg);
     audilune_header(title, acc);
     for (i = 0; i < 5u; i++) {
