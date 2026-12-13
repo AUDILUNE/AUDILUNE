@@ -2239,13 +2239,11 @@ static void ui_input(void)
             song.theme = (uint8_t)(row | (song.theme & 0x0Fu));
         } else if (fam == FAM_SEQ && drum_track(TSEL)) {
             ui.lane = (uint8_t)(((int32_t)ui.lane + (s > 0 ? 1 : -1) + (int32_t)DV_NLANE) % (int32_t)DV_NLANE);
-        } else if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
-
+        } else if (fam == FAM_HOME) {
             int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
             track_select((uint32_t)next);
-
-
         } else {
+
             uint32_t tot = audilune_page_total(fam);
             uint32_t next = (song.row_cur + (s > 0 ? 1u : tot - 1u)) % tot;
             song.row_cur = (uint8_t)next;
