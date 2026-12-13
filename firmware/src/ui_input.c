@@ -1646,14 +1646,14 @@ static void audilune_knob3_turn(int32_t s)
         else if (r == 7u) t->p[P_SLEN] = (int16_t)clamp(t->p[P_SLEN] + s, 1, NSTEP);
         else if (r == 10u) t->p[P_TRANS] = (int16_t)clamp(t->p[P_TRANS] + s, -24, 24);
         else if (r == 12u) t->p[P_SGATE] = (int16_t)clamp(t->p[P_SGATE] + d, 1, 127);
-
     } else if (fam == FAM_GLO) {
         if (theme_picker) theme_lshift = (int8_t)clamp((int32_t)theme_lshift + (s > 0 ? 1 : -1), -6, 6);
         else if (r == 0u) song.theme = (uint8_t)(song.theme + (s > 0 ? 1u : 255u));
-        else if (r == 1u) song.bright = (uint8_t)((song.bright + (s > 0 ? 15u : 60u)) % 75u);
+        else if (r == 1u) { song.bright = (uint8_t)((song.bright + (s > 0 ? 15u : 60u)) % 75u); audilune_timer_sync(); }
         else if (r == 2u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + (s > 0 ? 1 : 2)) % 3);
         else if (r == 3u) song.usb_mode = (uint8_t)((song.usb_mode + (s > 0 ? 1u : 2u)) % 3u);
         else if (r == 4u) song.audio_out = (uint8_t)((song.audio_out + (s > 0 ? 1u : 2u)) % 3u);
+
     }
     ui.force = 1;
 }
