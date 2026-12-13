@@ -1757,9 +1757,10 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     static const char *const FX_N[19] = {
         "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
         "PITCH", "SHIMMER", "GRANULAR", "TAPE", "STUTTER", "STRETCH", "BITCRUSH",
-        "GRAVITY", "USER FX 01", "USER FX 02", "USER FX 03", "USER FX 04"
+        "GRAVITY", "SWING", "USER FX 01", "USER FX 02", "USER FX 03"
     };
     static const char *const FX_V[15][5] = {
+
         {"ROOM", "HALL", "PLATE", "SPACE", "CATHEDRAL"},
         {"MONO", "STEREO", "PINGPONG", "TAPE", "SLAP"},
         {"CLASSIC", "ENSEMBLE", "WIDE", "WARM", "DRIFT"},
