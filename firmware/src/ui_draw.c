@@ -2059,8 +2059,6 @@ static void audilune_draw_5row(uint16_t acc)
                 }
             }
             cv_text(0, 10, &AF_M, left, fg);
-            if (0) {
-                if (0) {
             cv_text_r(232, 10, &AF_M, val, fg, rbg);
         }
         cv_blit(4, ry);
@@ -2068,6 +2066,7 @@ static void audilune_draw_5row(uint16_t acc)
     {
         int32_t pct = clamp(((int32_t)song.batt_raw - 500) * 100 / 120, 0, 100);
         char bpml[16];
+
         const int32_t bx = 208, by = 4, bw = 24, bh = 12, iw = 20, ih = 8;
         int32_t fw = (iw * pct + 50) / 100, row;
         uint16_t fill = pct <= 10 ? (((ui.frame >> 4) & 1u) ? white : bg) : acc;
