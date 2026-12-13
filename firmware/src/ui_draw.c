@@ -1664,6 +1664,8 @@ static void audilune_timer_sync(void)
     }
 }
 
+static uint8_t trk_pat_slot[NTRK];
+
 static void audilune_header(const char *title, uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu;
@@ -1675,33 +1677,34 @@ static void audilune_header(const char *title, uint16_t acc)
     str_cpy(hdr, "PROJECT 1", sizeof hdr);
     hdr[8] = (char)('1' + (song.load_slot % 5u));
     cv_text(6, 4, &AF_M, hdr, white);
-    str_cpy(hdr, "PATTERN A", sizeof hdr);
-    hdr[8] = (char)('A' + (song.pat_slot % 5u));
+    str_cpy(hdr, "PATTERN 1", sizeof hdr);
+    hdr[8] = (char)('1' + (trk_pat_slot[song.sel % NTRK] % 5u));
     cv_text_r(234, 4, &AF_M, hdr, white, bg);
     cv_blit(0, 0);
     if (title && title[0]) {
-        int32_t ox, oy;
-        const char *shown = (timer_done && ((ui.frame >> 5) & 1u)) ? "TIMES UP" : title;
+        int32_t ox, oy, ty = CAP_IN(M, 26);
+        const char *shown = ui.msg_t && ui.msg[0] ? ui.msg :
+                            (timer_done && ((ui.frame >> 5) & 1u)) ? "TIMES UP" : title;
         str_cpy(tcap, shown, sizeof tcap);
         for (ox = 0; tcap[ox]; ox++)
             if (tcap[ox] >= 'a' && tcap[ox] <= 'z')
                 tcap[ox] = (char)(tcap[ox] - 32);
-        cv_begin(232, 22, acc);
+        cv_begin(232, 26, acc);
         cv_rect(0, 0, 232, 1, white);
-
-        cv_rect(0, 21, 232, 1, white);
-        cv_rect(0, 0, 1, 22, white);
-        cv_rect(231, 0, 1, 22, white);
+        cv_rect(0, 25, 232, 1, white);
+        cv_rect(0, 0, 1, 26, white);
+        cv_rect(231, 0, 1, 26, white);
         for (oy = -1; oy <= 1; oy++)
             for (ox = -1; ox <= 1; ox++)
                 if (ox || oy)
-                    cv_text_in(ox, 3 + oy, 232, &AF_M, tcap, bg, acc);
-        cv_text_in(0, 3, 232, &AF_M, tcap, white, acc);
-        cv_blit(4, 24);
+                    cv_text_in(ox, ty + oy, 232, &AF_M, tcap, bg, acc);
+        cv_text_in(0, ty, 232, &AF_M, tcap, white, acc);
+        cv_blit(4, 23);
     }
 }
 
 static void audilune_caps(char *s)
+
 {
     for (; *s; s++)
         if (*s >= 'a' && *s <= 'z')
