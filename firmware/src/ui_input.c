@@ -2154,8 +2154,18 @@ static void ui_input(void)
                 ui.force = 1;
             }
         }
+        if (grav_on && (uint32_t)(fm1_ms - grav_last_ms) >= 220u) {
+            track_t *gt = &trk[grav_trk % NTRK];
+            gt->p[P_PAN] = grav_pan0;
+            gt->p[P_ED_FLT] = grav_cut0;
+            gt->p[P_DIST] = song.fx_val[grav_trk % NTRK][5u];
+            song.fx_val[grav_trk % NTRK][14u] = 0u;
+            grav_on = 0u;
+            ui.force = 1;
+        }
         static uint32_t tt_last_ms, tt_start_ms;
         static uint8_t tt_on, tt_base[NTRK];
+
         if (tt_on && (!song.playing || (uint32_t)(fm1_ms - tt_last_ms) >= 220u)) {
             uint32_t ti, elapsed_steps = (uint32_t)((fm1_ms - tt_start_ms) * (uint32_t)song.g[G_BPM] / 15000u);
             for (ti = 0; ti < NTRK; ti++) {
