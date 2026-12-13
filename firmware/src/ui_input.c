@@ -447,11 +447,13 @@ static void ui_leds(void)
     }
     for (k = 0; k < NB; k++)
         led_put(nd, panel.btn[k], 1);
-    if (song.playing || seq_counting())                 /* playing: PLAY's green, its own LED dark in every mode */
-        led_clear(nd, panel.btn[B_PLAY]);
+    led_clear(nd, panel.btn[B_PLAY]);
+    if (!((song.rec >> song.sel) & 1u))
+        led_clear(nd, panel.btn[B_REC]);
     for (c = 0; c < FM1_NCOL; c++) {
         if (mode == LEDS_INV) {                         /* INV: the active ones dark, the rest lit (1.5.6, #212: */
             iv[c] = (uint8_t)(nd[c] & ~nl[c]);          /* INV LO / HI: at the steady mid level, below) */
+
             nl[c] = inv ? 0u : iv[c];
         }
         nd[c] = mode == LEDS_DIM || mode == LEDS_DIM_LO ? (uint8_t)(nd[c] | og[c]) : nm[c];   /* OFF, INV: no glow but */
