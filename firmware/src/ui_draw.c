@@ -1614,11 +1614,11 @@ static void style_apply(void)
     }
 }
 
-static uint16_t audilune_accent(void)
 static int8_t theme_lshift;
 static uint8_t theme_picker;
 
 static uint16_t audilune_hsv565(uint32_t idx)
+
 {
     uint32_t col = idx & 15u, row = (idx >> 4) & 15u;
     int32_t v = row <= 7u ? (int32_t)(72u + row * 26u) : 255;
