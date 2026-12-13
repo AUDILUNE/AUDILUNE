@@ -1629,8 +1629,8 @@ static uint16_t audilune_hsv565(uint32_t idx)
         int32_t gv = clamp((int32_t)(40u + row * 14u) + (int32_t)theme_lshift * 16, 40, 255);
         r = g = b = gv;
     } else {
-        uint32_t h = col * 102u;
-        uint32_t reg = h / 255u, rem = h % 255u;
+        uint32_t h = ((uint32_t)idx * 1530u) / 32u;
+        uint32_t reg = (h / 255u) % 6u, rem = h % 255u;
         int32_t p = (v * (255 - sat)) / 255;
         int32_t q = (v * (255 - (sat * (int32_t)rem) / 255)) / 255;
         int32_t t = (v * (255 - (sat * (int32_t)(255u - rem)) / 255)) / 255;
@@ -1641,12 +1641,44 @@ static uint16_t audilune_hsv565(uint32_t idx)
         else if (reg == 4u) { r = t; g = p; b = v; }
         else { r = v; g = p; b = q; }
     }
+    if (theme_lshift <= -12) return 0x0000u;
+    if (theme_lshift >= 12) return 0xFFFFu;
+    if (theme_lshift > 0) {
+        int32_t f = theme_lshift;
+        r += (255 - r) * f / 12;
+        g += (255 - g) * f / 12;
+        b += (255 - b) * f / 12;
+    } else if (theme_lshift < 0) {
+        int32_t f = 12 + theme_lshift;
+        r = r * f / 12;
+        g = g * f / 12;
+        b = b * f / 12;
+    }
     return (uint16_t)((((uint32_t)r >> 3) << 11) | (((uint32_t)g >> 2) << 5) | ((uint32_t)b >> 3));
 }
 
 static uint16_t audilune_accent(void)
 {
-    return audilune_hsv565(song.theme);
+    uint32_t hi = (uint32_t)song.theme % 32u;
+    if (!hi && !theme_lshift)
+        return 0x1EB7u;
+    if (!hi) {
+        int32_t r = 30, g = 214, b = 184;
+        if (theme_lshift <= -12) return 0x0000u;
+        if (theme_lshift >= 12) return 0xFFFFu;
+        if (theme_lshift > 0) {
+            r += (255 - r) * theme_lshift / 12;
+            g += (255 - g) * theme_lshift / 12;
+            b += (255 - b) * theme_lshift / 12;
+        } else {
+            int32_t f = 12 + theme_lshift;
+            r = r * f / 12;
+            g = g * f / 12;
+            b = b * f / 12;
+        }
+        return (uint16_t)((((uint32_t)r >> 3) << 11) | (((uint32_t)g >> 2) << 5) | ((uint32_t)b >> 3));
+    }
+    return audilune_hsv565(hi);
 }
 
 static uint32_t timer_end_ms;
