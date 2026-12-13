@@ -2115,19 +2115,18 @@ static void ui_input(void)
     {
         static const char *const CAT_N[7] = {"DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES", "DRONES", "USER"};
         static const char *const CAT_E[7] = {"DRUM", "FM6", "FM6", "FM6", "NOISE", "FM6", "USER"};
-        static const uint8_t FM6_LO[7] = {0u, 0u, 13u, 22u, 0u, 35u, 0u};
-        static const uint8_t FM6_HI[7] = {0u, 12u, 21u, 34u, 0u, 40u, 0u};
-        static uint8_t cat_idx[NTRK], user_idx[NTRK];
+        static uint8_t cat_idx[NTRK], user_idx[NTRK], cat_pos[NTRK];
         uint32_t tr = song.sel % NTRK;
         if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 7-category quick-jump + ~1s name flash */
-            static uint32_t al_ms;
-            static int8_t al_dir;
+            static uint32_t al_ms[NTRK];
+            static int8_t al_dir[NTRK];
             int32_t dir = s > 0 ? 1 : -1;
-            if (!(al_ms && (uint32_t)(fm1_ms - al_ms) < 20u && (int32_t)al_dir != dir)) {
+            if (!(al_ms[tr] && (uint32_t)(fm1_ms - al_ms[tr]) < 20u && (int32_t)al_dir[tr] != dir)) {
                 uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 6u)) % 7u, ei;
-                al_ms = fm1_ms | 1u;
-                al_dir = (int8_t)dir;
+                al_ms[tr] = fm1_ms | 1u;
+                al_dir[tr] = (int8_t)dir;
                 cat_idx[tr] = (uint8_t)cat;
+                cat_pos[tr] = 0u;
                 if (cat == 6u) {
                     user_idx[tr] = 0u;
                     song.load_type = 0u;
@@ -2135,20 +2134,22 @@ static void ui_input(void)
                 } else {
                     for (ei = 0; ei < NENGINES; ei++) {
                         if (str_eq(ENGINES[ei]->name, CAT_E[cat])) {
-                            select_engine(ei);
+                            if (TSEL->eng_req != ei)
+                                select_engine(ei);
                             break;
                         }
                     }
-                    if ((cat >= 1u && cat <= 3u) || cat == 5u)
-                        preset_step((int32_t)FM6_LO[cat] - (int32_t)TSEL->preset);
-                    else if (TSEL->preset)
+                    if (TSEL->preset)
                         preset_step(-(int32_t)TSEL->preset);
                 }
-                ui_message(CAT_N[cat]);
-                ui.msg_t = 65u;
+                if (ui.home) {
+                    ui_message(CAT_N[cat]);
+                    ui.msg_t = 65u;
+                }
                 ui.force = 1;
             }
         }
+
         if (grav_on && (uint32_t)(fm1_ms - grav_last_ms) >= 220u) {
             track_t *gt = &trk[grav_trk % NTRK];
             gt->p[P_PAN] = grav_pan0;
