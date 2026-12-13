@@ -1602,7 +1602,7 @@ static void audilune_select_exec(void)
             ui_message("SAVED");
         }
     } else if (fam == FAM_GLO) {
-        if (r == 0u) { song.theme = 0; ui_message("THEME: TEAL"); }
+        if (r == 0u) { theme_picker ^= 1u; }
         else if (r == 1u) { song.bright = (uint8_t)((song.bright + 15u) % 75u); }
         else if (r == 2u) { song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3); }
 
