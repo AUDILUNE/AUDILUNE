@@ -1692,8 +1692,10 @@ static void audilune_knob4_turn(int32_t s)
     if (song.vis_active) {
         song.vis_mode = (uint8_t)((song.vis_mode + (dir > 0 ? 1u : 3u)) % 4u);
     } else if (fam == FAM_HOME) {
-        song.pat_slot = (uint8_t)((song.pat_slot + (dir > 0 ? 1u : 4u)) % 5u);
+        trk_pat_slot[tr] = (uint8_t)((trk_pat_slot[tr] + (dir > 0 ? 1u : 4u)) % 5u);
+        song.pat_slot = trk_pat_slot[tr];
     } else if (fam == FAM_SEQ) {
+
         uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
         ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : len - 1u)) % len);
     } else if (fam == FAM_ARP) {
