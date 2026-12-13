@@ -2061,14 +2061,6 @@ static void audilune_draw_5row(uint16_t acc)
             cv_text(0, 10, &AF_M, left, fg);
             if (0) {
                 if (0) {
-                    if (0) {
-                        int32_t py = 18;
-                        (void)py;
-
-                        py = wy;
-                    }
-                }
-            }
             cv_text_r(232, 10, &AF_M, val, fg, rbg);
         }
         cv_blit(4, ry);
@@ -2084,6 +2076,7 @@ static void audilune_draw_5row(uint16_t acc)
         cv_begin(240, 20, bg);
         cv_text(6, 0, &AF_M, bpml, white);
         cv_rect(bx, by, bw, 1, white);
+
         cv_rect(bx, by + bh - 1, bw, 1, white);
         cv_rect(bx, by, 1, bh, white);
         cv_rect(bx + bw - 1, by, 1, bh, white);
