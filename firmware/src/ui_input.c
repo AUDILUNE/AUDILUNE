@@ -2131,13 +2131,40 @@ static void ui_input(void)
                 ui.force = 1;
             }
         }
-        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: endless wrap strictly within active category */
-            static uint32_t pr_ms;
-
+        {   /* TIME TRAVEL: live rewind / fast-forward while playing, ~220 ms snap-back */
+            static uint32_t tt_last_ms, tt_start_ms;
+            static uint8_t tt_on, tt_base[NTRK];
+            if (tt_on && (!song.playing || (uint32_t)(fm1_ms - tt_last_ms) >= 220u)) {
+                uint32_t ti, elapsed_steps = (uint32_t)((fm1_ms - tt_start_ms) * (uint32_t)song.g[G_BPM] / 15000u);
+                for (ti = 0; ti < NTRK; ti++) {
+                    uint32_t len = (uint32_t)clamp(trk[ti].p[P_SLEN], 1, NSTEP);
+                    trk[ti].seq_idx = (uint8_t)((tt_base[ti] + elapsed_steps) % len);
+                }
+                tt_on = 0u;
+                ui.force = 1;
+            }
+        }
+        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: Time Travel while playing, else category wrap */
+            static uint32_t pr_ms, tt_last_ms, tt_start_ms;
             static int8_t pr_dir;
-
+            static uint8_t tt_on, tt_base[NTRK];
             int32_t dir = s > 0 ? 1 : -1;
-            if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
+            if (song.playing) {
+                uint32_t ti;
+                if (!tt_on) {
+                    tt_on = 1u;
+                    tt_start_ms = fm1_ms;
+                    for (ti = 0; ti < NTRK; ti++)
+                        tt_base[ti] = trk[ti].seq_idx;
+                }
+                tt_last_ms = fm1_ms | 1u;
+                for (ti = 0; ti < NTRK; ti++) {
+                    uint32_t len = (uint32_t)clamp(trk[ti].p[P_SLEN], 1, NSTEP);
+                    trk[ti].seq_idx = (uint8_t)(((int32_t)trk[ti].seq_idx + dir + (int32_t)len) % (int32_t)len);
+                }
+                ui_message(dir < 0 ? "REWIND" : "FAST FWD");
+                ui.force = 1;
+            } else if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
 
                 uint32_t cat = cat_idx[tr] % 7u;
                 pr_ms = fm1_ms | 1u;
@@ -2150,6 +2177,7 @@ static void ui_input(void)
                     song.load_type = (uint8_t)ut;
                     song.load_slot = (uint8_t)us;
                     str_cpy(ulbl, ut == 0u ? "PATTERN " : ut == 1u ? "TRACK " : "PROJECT ", sizeof ulbl);
+
                     ulbl[str_len(ulbl) + 1u] = 0;
                     ulbl[str_len(ulbl)] = (char)('1' + us);
                     ui_message(ulbl);
