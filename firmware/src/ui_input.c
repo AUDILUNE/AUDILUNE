@@ -2131,23 +2131,20 @@ static void ui_input(void)
                 ui.force = 1;
             }
         }
-        {   /* TIME TRAVEL: live rewind / fast-forward while playing, ~220 ms snap-back */
-            static uint32_t tt_last_ms, tt_start_ms;
-            static uint8_t tt_on, tt_base[NTRK];
-            if (tt_on && (!song.playing || (uint32_t)(fm1_ms - tt_last_ms) >= 220u)) {
-                uint32_t ti, elapsed_steps = (uint32_t)((fm1_ms - tt_start_ms) * (uint32_t)song.g[G_BPM] / 15000u);
-                for (ti = 0; ti < NTRK; ti++) {
-                    uint32_t len = (uint32_t)clamp(trk[ti].p[P_SLEN], 1, NSTEP);
-                    trk[ti].seq_idx = (uint8_t)((tt_base[ti] + elapsed_steps) % len);
-                }
-                tt_on = 0u;
-                ui.force = 1;
+        static uint32_t tt_last_ms, tt_start_ms;
+        static uint8_t tt_on, tt_base[NTRK];
+        if (tt_on && (!song.playing || (uint32_t)(fm1_ms - tt_last_ms) >= 220u)) {
+            uint32_t ti, elapsed_steps = (uint32_t)((fm1_ms - tt_start_ms) * (uint32_t)song.g[G_BPM] / 15000u);
+            for (ti = 0; ti < NTRK; ti++) {
+                uint32_t len = (uint32_t)clamp(trk[ti].p[P_SLEN], 1, NSTEP);
+                trk[ti].seq_idx = (uint8_t)((tt_base[ti] + elapsed_steps) % len);
             }
+            tt_on = 0u;
+            ui.force = 1;
         }
         if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: Time Travel while playing, else category wrap */
-            static uint32_t pr_ms, tt_last_ms, tt_start_ms;
+            static uint32_t pr_ms;
             static int8_t pr_dir;
-            static uint8_t tt_on, tt_base[NTRK];
             int32_t dir = s > 0 ? 1 : -1;
             if (song.playing) {
                 uint32_t ti;
@@ -2168,6 +2165,7 @@ static void ui_input(void)
 
                 uint32_t cat = cat_idx[tr] % 7u;
                 pr_ms = fm1_ms | 1u;
+
                 pr_dir = (int8_t)dir;
                 if (cat == 6u) {
                     uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 14u)) % 15u;
