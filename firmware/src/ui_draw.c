@@ -1649,10 +1649,27 @@ static uint16_t audilune_accent(void)
     return audilune_hsv565(song.theme);
 }
 
+static uint32_t timer_end_ms;
+static uint8_t timer_done;
+
+static void audilune_timer_sync(void)
+{
+    uint32_t mins = song.bright % 75u;
+    if (!mins) {
+        timer_end_ms = 0u;
+        timer_done = 0u;
+    } else {
+        timer_end_ms = (fm1_ms + mins * 60000u) | 1u;
+        timer_done = 0u;
+    }
+}
+
 static void audilune_header(const char *title, uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu;
     char hdr[16], tcap[24];
+    if (timer_end_ms && !timer_done && (int32_t)(fm1_ms - timer_end_ms) >= 0)
+        timer_done = 1u;
 
     cv_begin(240, 24, bg);
     str_cpy(hdr, "PROJECT 1", sizeof hdr);
@@ -1664,12 +1681,14 @@ static void audilune_header(const char *title, uint16_t acc)
     cv_blit(0, 0);
     if (title && title[0]) {
         int32_t ox, oy;
-        str_cpy(tcap, title, sizeof tcap);
+        const char *shown = (timer_done && ((ui.frame >> 5) & 1u)) ? "TIMES UP" : title;
+        str_cpy(tcap, shown, sizeof tcap);
         for (ox = 0; tcap[ox]; ox++)
             if (tcap[ox] >= 'a' && tcap[ox] <= 'z')
                 tcap[ox] = (char)(tcap[ox] - 32);
         cv_begin(232, 22, acc);
         cv_rect(0, 0, 232, 1, white);
+
         cv_rect(0, 21, 232, 1, white);
         cv_rect(0, 0, 1, 22, white);
         cv_rect(231, 0, 1, 22, white);
