@@ -1603,10 +1603,11 @@ static void audilune_select_exec(void)
         }
     } else if (fam == FAM_GLO) {
         if (r == 0u) { theme_picker ^= 1u; }
-        else if (r == 1u) { song.bright = (uint8_t)((song.bright + 15u) % 75u); }
+        else if (r == 1u) { song.bright = (uint8_t)((song.bright + 15u) % 75u); audilune_timer_sync(); }
         else if (r == 2u) { song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3); }
 
         else if (r == 3u) { song.usb_mode = (uint8_t)((song.usb_mode + 1u) % 3u); }
+
         else if (r == 4u) { song.audio_out = (uint8_t)((song.audio_out + 1u) % 3u); }
     }
     ui.force = 1;
