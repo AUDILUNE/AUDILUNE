@@ -1631,9 +1631,11 @@ static void audilune_knob3_turn(int32_t s)
         else if (r == 1u) t->p[P_DLY] = song.fx_val[tr][r];
         else if (r == 2u) t->p[P_CHOR] = song.fx_val[tr][r];
         else if (r == 5u) t->p[P_DIST] = song.fx_val[tr][r];
+        else if (r == 15u) t->p[P_SWING] = (int16_t)((uint32_t)song.fx_val[tr][r] * 100u / 127u);
     } else if (fam == FAM_ENV) {
         static const uint8_t EP[6] = {P_ATK, P_DEC, P_SUS, P_REL, P_ED_FLT, P_ED_PIT};
         int32_t mn = r >= 4u ? -64 : 0, mx = r >= 4u ? 63 : 127;
+
         t->p[EP[r]] = (int16_t)clamp(t->p[EP[r]] + d, mn, mx);
     } else if (fam == FAM_LFO) {
         uint32_t pid = r == 0u ? P_LRATE : r == 3u ? P_LD_FLT : r == 5u ? P_LFADE : P_LPHASE;
