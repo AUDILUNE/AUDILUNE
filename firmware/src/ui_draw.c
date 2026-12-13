@@ -2008,18 +2008,8 @@ static void audilune_draw_5row(uint16_t acc)
                         py = wy;
                     }
                 }
-            } else if (fam == FAM_GLO && (idx % 6u) == 0u) {
-                if (song.load_type == 0u) {
-                    char tv[12];
-                    tv[0] = 'T'; tv[1] = 'R'; tv[2] = 'K'; tv[3] = ' ';
-                    tv[4] = (char)('1' + (song.sel % NTRK)); tv[5] = ' ';
-                    tv[6] = '0'; tv[7] = (char)('1' + (song.load_slot % 5u)); tv[8] = 0;
-                    str_cpy(val, tv, sizeof val);
-                } else {
-                    cv_text_in(92, 12, 68, &AF_S, sub, fg, rbg);
-                }
             }
-            cv_text_r(224, 10, &AF_M, val, fg, rbg);
+            cv_text_r(232, 10, &AF_M, val, fg, rbg);
         }
         cv_blit(4, ry);
     }
@@ -2034,6 +2024,7 @@ static void audilune_draw_5row(uint16_t acc)
         cv_begin(240, 20, bg);
         cv_text(6, 0, &AF_M, bpml, white);
         cv_rect(bx, by, bw, 1, white);
+
         cv_rect(bx, by + bh - 1, bw, 1, white);
         cv_rect(bx, by, 1, bh, white);
         cv_rect(bx + bw - 1, by, 1, bh, white);
