@@ -2008,12 +2008,12 @@ static void audilune_draw_5row(uint16_t acc)
                         py = wy;
                     }
                 }
+            }
             cv_text_r(232, 10, &AF_M, val, fg, rbg);
         }
         cv_blit(4, ry);
     }
     {
-
         int32_t pct = clamp(((int32_t)song.batt_raw - 500) * 100 / 120, 0, 100);
         char bpml[16];
         const int32_t bx = 208, by = 4, bw = 24, bh = 12, iw = 20, ih = 8;
@@ -2024,13 +2024,22 @@ static void audilune_draw_5row(uint16_t acc)
         cv_begin(240, 20, bg);
         cv_text(6, 0, &AF_M, bpml, white);
         cv_rect(bx, by, bw, 1, white);
-
+        cv_rect(bx, by + bh - 1, bw, 1, white);
+        cv_rect(bx, by, 1, bh, white);
+        cv_rect(bx + bw - 1, by, 1, bh, white);
+        cv_rect(bx + bw, by + 3, 2, 6, white);
+        if (fw > 0 && fill != bg) {
+            for (row = 0; row < ih; row++) {
+                int32_t slant = (ih - 1 - row) / 3;
+                int32_t rw = fw + slant;
+                if (rw > iw) rw = iw;
                 cv_rect(bx + 2, by + 2 + row, rw, 1, fill);
             }
         }
         cv_blit(0, 220);
     }
 }
+
 
 static void ui_draw_page(uint32_t counting);
 
