@@ -1819,15 +1819,15 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     static const char *const EDIT_N[15] = {
         "CLEAR", "UNDO", "PLAY MODE", "TRIM/LOOP", "REVERSE",
         "KEY", "SCALE", "LENGTH", "TIME DIV", "QUANTIZE",
-        "TRANSPOSE", "NUDGE", "GATE", "PROB", "RATCHET"
+        "TRANSPOSE", "SWING", "GATE", "PROB", "RATCHET"
     };
     static const char *const PMODES[3] = {"ONE-SHOT", "CHOP", "CHROMATIC"};
     static const char *const TYPES[3] = {"TRACK", "PATTERN", "PROJECT"};
-    static const char *const GLO_N[6] = {"LOAD", "THEME", "BRIGHT", "SYNC CLK", "USB MODE", "AUDIO OUT"};
     static const char *const THEMES[8] = {"TEAL", "ORANGE", "BURGY", "PURPLE", "PINK", "BLUE", "MINT", "GREY"};
     static const char *const USBS[3] = {"AUDIO+MIDI", "WEB SYNC", "MIDI ONLY"};
     static const char *const AOUTS[3] = {"SPEAKER", "PHONES", "LINE+LC"};
     uint32_t tr = song.sel % NTRK;
+
     const track_t *t = &trk[tr];
     sub[0] = 0; *on = 1;
     if (fam == FAM_EDIT) {
