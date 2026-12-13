@@ -1692,11 +1692,17 @@ static void audilune_knob4_turn(int32_t s)
         trk_pat_slot[tr] = (uint8_t)((trk_pat_slot[tr] + (dir > 0 ? 1u : 4u)) % 5u);
         song.pat_slot = trk_pat_slot[tr];
     } else if (fam == FAM_SEQ) {
-
-        uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
-        ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : len - 1u)) % len);
+        if (!song.row_cur) {
+            uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+            uint32_t nxt = ((len - 1u + (uint32_t)(dir > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
+            t->p[P_SLEN] = (int16_t)nxt;
+            if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
+        } else {
+            uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+            ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : len - 1u)) % len);
+        }
     } else if (fam == FAM_ARP) {
-        t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (dir > 0 ? 1 : 6)) % 7);
+        t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (dir > 0 ? 1 : 14)) % 15);
     } else if (fam == FAM_FX) {
         song.fx_var[tr][r] = (uint8_t)((song.fx_var[tr][r] + (dir > 0 ? 1u : 4u)) % 5u);
     } else if (fam == FAM_LFO) {
@@ -1714,6 +1720,7 @@ static void audilune_knob4_turn(int32_t s)
         else if (r == 11u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
         else if (r == 13u) step_set_chance(st, (uint32_t)clamp((int32_t)step_chance(st) + dir * 10, 0, 100));
         else if (r == 14u) step_set_ratchet(st, (uint32_t)clamp((int32_t)step_ratchet(st) + dir, 1, 4));
+
     } else if (fam == FAM_SAVE) {
         if (r == 0u) song.save_type = (uint8_t)((song.save_type + (dir > 0 ? 1u : 2u)) % 3u);
         else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + (dir > 0 ? 1u : 4u)) % 5u);
