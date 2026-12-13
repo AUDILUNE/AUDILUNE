@@ -2167,9 +2167,13 @@ static void ui_input(void)
     }
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
         uint32_t fam = cur_fam();
-        if (fam == FAM_SEQ && drum_track(TSEL)) {
+        if (theme_picker) {
+            uint32_t row = (((uint32_t)(song.theme >> 4) + (s > 0 ? 1u : 15u)) & 0x0Fu) << 4;
+            song.theme = (uint8_t)(row | (song.theme & 0x0Fu));
+        } else if (fam == FAM_SEQ && drum_track(TSEL)) {
             ui.lane = (uint8_t)(((int32_t)ui.lane + (s > 0 ? 1 : -1) + (int32_t)DV_NLANE) % (int32_t)DV_NLANE);
         } else if (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) {
+
             int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
             track_select((uint32_t)next);
 
