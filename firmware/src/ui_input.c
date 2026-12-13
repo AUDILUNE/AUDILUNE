@@ -1587,25 +1587,18 @@ static void audilune_select_exec(void)
         else if (r == 2u) { song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 3u); }
         else if (r == 4u) { song.trk_rev[tr] ^= 1u; }
     } else if (fam == FAM_SAVE) {
-        if (r < 5u) {
-            uint32_t bit = 1u << (r * 5u + (save_grid_col % 5u)), cells = 0u, trks = 0u, k;
-            save_grid_mask ^= bit;
-            for (k = 0; k < 5u; k++) {
-                uint32_t row_bits = (save_grid_mask >> (k * 5u)) & 0x1Fu;
-                if (row_bits) {
-                    trks++;
-                    while (row_bits) { cells += row_bits & 1u; row_bits >>= 1; }
-                }
-            }
-            song.save_type = (cells == 1u) ? 1u : (trks == 1u && cells >= 2u) ? 0u : 2u;
-        } else {
-            project_save(song.save_slot % 4u);
-            ui_message("SAVED");
+        if (r == 0u) song.save_type = (uint8_t)((song.save_type + 1u) % 3u);
+        else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + 1u) % 5u);
+        else {
+            uint32_t sl = song.save_slot % 5u;
+            song.load_slot = (uint8_t)sl;
+            project_save(sl % 4u);
+            ui_message(song.save_type % 3u == 0u ? "TRACK SAVED" : song.save_type % 3u == 1u ? "PAT SAVED" : "PROJ SAVED");
         }
     } else if (fam == FAM_GLO) {
-        if (r == 0u) { theme_picker ^= 1u; }
+        if (r == 0u) song.theme = (uint8_t)((song.theme + 1u) % 32u);
         else if (r == 1u) { song.bright = (uint8_t)((song.bright + 15u) % 75u); audilune_timer_sync(); }
-        else if (r == 2u) { song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3); }
+        else if (r == 2u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3);
 
         else if (r == 3u) { song.usb_mode = (uint8_t)((song.usb_mode + 1u) % 3u); }
 
@@ -1616,6 +1609,7 @@ static void audilune_select_exec(void)
 
 static uint8_t grav_on, grav_trk;
 static uint32_t grav_last_ms;
+
 static int16_t grav_pan0, grav_cut0;
 static void audilune_knob3_turn(int32_t s)
 {
