@@ -1952,15 +1952,18 @@ static void audilune_draw_5row(uint16_t acc)
             int muted = t->p[P_MUTE] != 0;
             uint16_t fg = muted ? dim : (sel ? bg : white);
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
-            cv_text(6, 4, &AF_M, lbl, fg);
-            sound_name(t, sub);
+            cv_text(0, 4, &AF_M, lbl, fg);
+            if (sel && ui.msg_t && ui.msg[0])
+                str_cpy(sub, ui.msg, sizeof sub);
+            else
+                sound_name(t, sub);
             audilune_caps(sub);
             {
                 char fit[16];
-                text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 94);
-                cv_text_in(57, 4, 96, &AF_M, fit, fg, rbg);
+                text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 102);
+                cv_text_in(54, 4, 104, &AF_M, fit, fg, rbg);
             }
-            if (muted) cv_text_r(226, 4, &AF_M, "MUTE", dim, rbg);
+            if (muted) cv_text_r(232, 4, &AF_M, "MUTE", dim, rbg);
             else {
                 int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
                 uint16_t vfg = sel ? bg : white;
@@ -1968,14 +1971,14 @@ static void audilune_draw_5row(uint16_t acc)
                 fmt_int(val, pct);
                 str_cpy(val + str_len(val), "%", 2);
                 vw = text_w(&AF_M, val);
-                cv_text_r(226 - vw - 3, 6, &AF_S, "VOL", vfg, rbg);
-                cv_text_r(226, 4, &AF_M, val, vfg, rbg);
+                cv_text_r(232 - vw - 3, 6, &AF_S, "VOL", vfg, rbg);
+                cv_text_r(232, 4, &AF_M, val, vfg, rbg);
             }
-            cv_rect(6, 26, 220, 4, sel ? 0xCE59u : 0x18E3u);
+            cv_rect(0, 26, 232, 4, sel ? 0xCE59u : 0x18E3u);
             {
                 uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
-                uint32_t pos = song.playing ? ((t->seq_idx % len) + 1u) * 220u / len : 0u;
-                if (pos) cv_rect(6, 26, (int32_t)pos, 4, muted ? dim : (sel ? bg : acc));
+                uint32_t pos = song.playing ? ((t->seq_idx % len) + 1u) * 232u / len : 0u;
+                if (pos) cv_rect(0, 26, (int32_t)pos, 4, muted ? dim : (sel ? bg : acc));
             }
         } else if (fam == FAM_SEQ || fam == FAM_ARP) {
             uint32_t tr = song.sel % NTRK;
@@ -1983,7 +1986,8 @@ static void audilune_draw_5row(uint16_t acc)
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             uint16_t tfg = sel ? bg : white;
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
-            cv_text(6, 4, &AF_M, lbl, tfg);
+            cv_text(0, 4, &AF_M, lbl, tfg);
+
             str_cpy(sub, N_DIV[(fam == FAM_SEQ ? t->p[P_SDIV] : t->p[P_ARATE]) % 10], sizeof sub);
             audilune_caps(sub);
             cv_text_in(57, 4, 106, &AF_M, sub, tfg, rbg);
