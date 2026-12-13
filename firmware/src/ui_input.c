@@ -2207,19 +2207,16 @@ static void ui_input(void)
 
                     ulbl[str_len(ulbl) + 1u] = 0;
                     ulbl[str_len(ulbl)] = (char)('1' + us);
-                    ui_message(ulbl);
+                    if (ui.home)
+                        ui_message(ulbl);
                     if (ut == 2u)
                         project_load(us % 4u);
-                } else if ((cat >= 1u && cat <= 3u) || cat == 5u) {
-                    uint32_t lo = FM6_LO[cat], hi = FM6_HI[cat], span = hi - lo + 1u;
-                    uint32_t cur_p = (uint32_t)TSEL->preset < lo || (uint32_t)TSEL->preset > hi ? lo : (uint32_t)TSEL->preset;
-                    uint32_t nxt = lo + ((cur_p - lo + (dir > 0 ? 1u : span - 1u)) % span);
-                    preset_step((int32_t)nxt - (int32_t)TSEL->preset);
                 } else {
                     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
                     uint32_t np = e->npresets ? e->npresets : 1u;
-                    uint32_t nxt = ((uint32_t)TSEL->preset + (dir > 0 ? 1u : np - 1u)) % np;
-                    preset_step((int32_t)nxt - (int32_t)TSEL->preset);
+                    uint32_t pos = ((uint32_t)cat_pos[tr] + (dir > 0 ? 1u : np - 1u)) % np;
+                    cat_pos[tr] = (uint8_t)pos;
+                    preset_step(dir);
                 }
                 ui.force = 1;
             }
@@ -2230,6 +2227,7 @@ static void ui_input(void)
         if (theme_picker) {
             uint32_t row = (((uint32_t)(song.theme >> 4) + (s > 0 ? 1u : 15u)) & 0x0Fu) << 4;
             song.theme = (uint8_t)(row | (song.theme & 0x0Fu));
+
         } else if (fam == FAM_SEQ && drum_track(TSEL)) {
             ui.lane = (uint8_t)(((int32_t)ui.lane + (s > 0 ? 1 : -1) + (int32_t)DV_NLANE) % (int32_t)DV_NLANE);
         } else if (fam == FAM_HOME) {
