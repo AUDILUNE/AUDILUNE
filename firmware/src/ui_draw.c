@@ -2092,6 +2092,7 @@ static void audilune_draw_5row(uint16_t acc)
         cv_blit(0, 220);
     }
 }
+}
 
 
 static void ui_draw_page(uint32_t counting);
