@@ -2008,12 +2008,12 @@ static void audilune_draw_5row(uint16_t acc)
                         py = wy;
                     }
                 }
-            }
             cv_text_r(232, 10, &AF_M, val, fg, rbg);
         }
         cv_blit(4, ry);
     }
     {
+
         int32_t pct = clamp(((int32_t)song.batt_raw - 500) * 100 / 120, 0, 100);
         char bpml[16];
         const int32_t bx = 208, by = 4, bw = 24, bh = 12, iw = 20, ih = 8;
