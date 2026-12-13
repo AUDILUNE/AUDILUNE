@@ -1756,12 +1756,17 @@ static void audilune_row_frame(uint16_t acc)
     cv_rect(231, 0, 1, 39, acc);
 }
 
+static uint32_t audilune_last_view = 0xFFu;
+
 static void audilune_draw_vis(uint16_t acc)
 {
     const uint16_t bg = 0x0000u;
     uint32_t w = scope_w, i;
     int32_t peak = 1500;
-    lcd_fill(0, 0, 240, 240, bg);
+    if (audilune_last_view != 0xFEu) {
+        lcd_fill(0, 0, 240, 240, bg);
+        audilune_last_view = 0xFEu;
+    }
     for (i = 0; i < 240u; i++) {
         int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
         if (s > peak) peak = s;
@@ -1774,6 +1779,7 @@ static void audilune_draw_vis(uint16_t acc)
         int32_t py = 96;
         cv_rect(8, 96, 224, 1, 0x18E3u);
         for (i = 0; i < 224u; i++) {
+
             int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
             int32_t y = clamp(96 - s * 82 / peak, 10, 182);
             int32_t top = y < 96 ? y : 96;
@@ -1922,7 +1928,10 @@ static void audilune_draw_5row(uint16_t acc)
     uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? (song.sel % 5u) : (song.row_cur % total);
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? 0u : (song.row_top % total);
 
-    if (ui.force) lcd_fill(0, 0, 240, 240, bg);
+    if (audilune_last_view != fam) {
+        lcd_fill(0, 0, 240, 240, bg);
+        audilune_last_view = fam;
+    }
     audilune_header(title, acc);
     for (i = 0; i < 5u; i++) {
         uint32_t idx = (top + i) % total;
@@ -1936,14 +1945,8 @@ static void audilune_draw_5row(uint16_t acc)
         if ((fam == FAM_SEQ || fam == FAM_ARP) && i > 0u)
             break;
         cv_begin(232, rh, rbg);
-        if (sel && fam == FAM_HOME) {
-            cv_rect(0, 0, 232, 1, acc);
-            cv_rect(0, (int32_t)rh - 1, 232, 1, acc);
-            cv_rect(0, 0, 1, (int32_t)rh, acc);
-            cv_rect(231, 0, 1, (int32_t)rh, acc);
-
-        }
         if (i >= total) { cv_blit(4, ry); continue; }
+
         if (fam == FAM_HOME) {
             const track_t *t = &trk[idx];
             int muted = t->p[P_MUTE] != 0;
