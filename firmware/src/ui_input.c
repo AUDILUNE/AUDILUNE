@@ -1641,7 +1641,7 @@ static void audilune_knob3_turn(int32_t s)
                 grav_on = 1u;
                 grav_trk = (uint8_t)tr;
                 grav_pan0 = t->p[P_PAN];
-                grav_cut0 = t->p[P_CUT];
+                grav_cut0 = t->p[P_ED_FLT];
             }
             grav_last_ms = fm1_ms | 1u;
             if ((song.fx_var[tr][14u] % 5u) == 2u) {
@@ -1649,11 +1649,13 @@ static void audilune_knob3_turn(int32_t s)
                 int32_t swirl = (int32_t)((fm1_ms >> 3) & 63u) - 32;
                 int32_t span = (127 - amt) / 2 + 8;
                 t->p[P_PAN] = (int16_t)clamp(grav_pan0 + (swirl * span) / 32, -64, 63);
-                t->p[P_CUT] = (int16_t)clamp(grav_cut0 - (amt * grav_cut0) / 140, 8, 127);
+                t->p[P_ED_FLT] = (int16_t)clamp(grav_cut0 - amt / 2, -64, 63);
+                t->p[P_DIST] = (int16_t)clamp((int32_t)song.fx_val[tr][5u] + amt, 0, 127);
             }
         }
     } else if (fam == FAM_ENV) {
         static const uint8_t EP[6] = {P_ATK, P_DEC, P_SUS, P_REL, P_ED_FLT, P_ED_PIT};
+
 
         int32_t mn = r >= 4u ? -64 : 0, mx = r >= 4u ? 63 : 127;
 
