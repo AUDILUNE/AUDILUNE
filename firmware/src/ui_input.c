@@ -1693,11 +1693,16 @@ static void audilune_knob4_turn(int32_t s)
         if (r < 5u) save_grid_col = (uint8_t)((save_grid_col + (dir > 0 ? 1u : 4u)) % 5u);
         else song.save_slot = (uint8_t)((song.save_slot + (dir > 0 ? 1u : 4u)) % 5u);
     } else if (fam == FAM_GLO) {
-        if (r == 0u) song.theme = (uint8_t)((song.theme + (dir > 0 ? 1u : 7u)) % 8u);
+        if (theme_picker) {
+            uint32_t row = song.theme & 0xF0u;
+            uint32_t col = ((uint32_t)(song.theme & 0x0Fu) + (dir > 0 ? 1u : 15u)) & 0x0Fu;
+            song.theme = (uint8_t)(row | col);
+        } else if (r == 0u) song.theme = (uint8_t)(song.theme + (dir > 0 ? 1u : 255u));
         else if (r == 1u) song.bright = (uint8_t)((song.bright + (dir > 0 ? 15u : 60u)) % 75u);
         else if (r == 2u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + (dir > 0 ? 1 : 2)) % 3);
         else if (r == 3u) song.usb_mode = (uint8_t)((song.usb_mode + (dir > 0 ? 1u : 2u)) % 3u);
         else if (r == 4u) song.audio_out = (uint8_t)((song.audio_out + (dir > 0 ? 1u : 2u)) % 3u);
+
     }
 
     ui.force = 1;
