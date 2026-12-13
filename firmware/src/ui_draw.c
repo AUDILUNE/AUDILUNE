@@ -1715,6 +1715,9 @@ static void audilune_header(const char *title, uint16_t acc)
     cv_blit(0, 0);
     if (title && title[0]) {
         int32_t ox, oy, ty = CAP_IN(M, 26);
+        uint32_t lum = (((acc >> 11) & 31u) * 2u) + (((acc >> 5) & 63u) * 3u) + (acc & 31u);
+        uint16_t tfg = lum > 170u ? bg : white;
+        uint16_t tout = lum > 170u ? white : bg;
         const char *shown = ui.msg_t && ui.msg[0] ? ui.msg :
                             (timer_done && ((ui.frame >> 5) & 1u)) ? "TIMES UP" : title;
         str_cpy(tcap, shown, sizeof tcap);
@@ -1729,8 +1732,8 @@ static void audilune_header(const char *title, uint16_t acc)
         for (oy = -1; oy <= 1; oy++)
             for (ox = -1; ox <= 1; ox++)
                 if (ox || oy)
-                    cv_text_in(ox, ty + oy, 232, &AF_M, tcap, bg, acc);
-        cv_text_in(0, ty, 232, &AF_M, tcap, white, acc);
+                    cv_text_in(ox, ty + oy, 232, &AF_M, tcap, tout, acc);
+        cv_text_in(0, ty, 232, &AF_M, tcap, tfg, acc);
         cv_blit(4, 23);
     }
 }
@@ -1740,6 +1743,7 @@ static void audilune_caps(char *s)
 {
     for (; *s; s++)
         if (*s >= 'a' && *s <= 'z')
+
             *s = (char)(*s - 32);
 
 }
