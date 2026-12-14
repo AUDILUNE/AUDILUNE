@@ -1,21 +1,5 @@
-/* SPDX-License-Identifier: GPL-3.0-only
- * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* A song uses the sequences of four saved projects, with the current sounds.
- * Sources are copied in the main loop before PLAY. The ISR changes only their
- * index and five timing parameters; the editable steps stay untouched.
- *
- * Lanes (1.2): a section (a row) names the slot each track plays (core.h chain_row_t). Each track reads its steps (with
- * CHANCE, RATCH, NUDGE), its automation and locks, LEN / DIV / SWING / GATE and QUANTIZE from its own slot's copy for
- * that track only; all four slots in use are copied before PLAY (chain_prepare: the four sources were there already
- * for whole rows, so lanes cost no more RAM). Sections keep one boundary for all four tracks: a section lasts `repeat`
- * loops of its clock track (chain_clock): the first track that is not silent there (track 1 when it plays: every song
- * before lanes counts as it did), or, every track silent, a 4/4 bar (CHAIN_SIL_*). At each section all four tracks
- * start together from their step 1, as rows always did.
- * A silent track ("-", CHAIN_SILENT) plays nothing in that section: at its start the track's sequenced notes are
- * released (seq_release, as at every section) and its automation goes back to the sound's own values (motion_restore);
- * no step, automation or lock of any slot plays there. Live keys and the arp still play it (the sound stays). */
 typedef struct {
-    step_t step[NTRK][NSTEP_DISK];
+    step_t step[NTRK][1u];
     int16_t timing[NTRK][4];
     uint8_t qnt[NTRK];                       /* each track's QUANTIZE (P_SQNT) as saved */
     motion_store_t motion;
@@ -23,6 +7,7 @@ typedef struct {
 static chain_config_t chain_config;
 static struct {
     chain_pattern_t source[4];
+
     chain_config_t config;
     int16_t timing[NTRK][4];                 /* the editable LEN DIV SWING GATE and QUANTIZE, back on STOP */
     uint8_t qnt[NTRK];
@@ -107,7 +92,7 @@ static const step_t *seq_steps(const track_t *t)
     if (!chain.running)
         return t->step;
     s = chain.lane[k];
-    return s < 4u ? chain.source[s].step[k] : chain_silent;
+    return chain_silent;
 }
 static void motion_restore(track_t *t);
 /* a section starts (chain_start, chain_tick: once a section, not per block; not inlined: off the audio ISR's loop) */
@@ -125,6 +110,7 @@ static __attribute__((noinline)) void chain_apply(void)
         if (s < 4u) {
             memcpy(&t->p[P_SLEN], chain.source[s].timing[i], sizeof chain.timing[i]);
             t->p[P_SQNT] = chain.source[s].qnt[i];
+
         } else {
             t->p[P_SLEN] = CHAIN_SIL_LEN;
             t->p[P_SDIV] = CHAIN_SIL_DIV;
