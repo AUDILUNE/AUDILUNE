@@ -2292,7 +2292,6 @@ static void ui_input(void)
                 ui.force = 1;
             }
         }
-
         if (grav_on && (uint32_t)(fm1_ms - grav_last_ms) >= 220u) {
             track_t *gt = &trk[grav_trk % NTRK];
             gt->p[P_PAN] = grav_pan0;
@@ -2314,13 +2313,15 @@ static void ui_input(void)
                     uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 15u)) % 16u;
                     user_idx[tr] = (uint8_t)u;
                     up_ui(0u, u);
-                 } else {
+                } else {
                     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
                     uint32_t np = e->npresets ? e->npresets : 1u;
                     uint32_t pos = ((uint32_t)cat_pos[tr] + (dir > 0 ? 1u : np - 1u)) % np;
                     cat_pos[tr] = (uint8_t)pos;
                     preset_step(dir);
                 }
+                ui.msg_t = 0;
+                ui.msg[0] = 0;
                 ui.force = 1;
             }
         }
@@ -2333,6 +2334,7 @@ static void ui_input(void)
             song.rec_src ^= 1u;
         } else if (theme_picker) {
             uint32_t row = (((uint32_t)(song.theme >> 4) + (s > 0 ? 1u : 15u)) & 0x0Fu) << 4;
+
             song.theme = (uint8_t)(row | (song.theme & 0x0Fu));
         } else if (sub_pg == 1u || sub_pg == 2u) {
             song.fx_var[tr][19u] ^= 2u;
