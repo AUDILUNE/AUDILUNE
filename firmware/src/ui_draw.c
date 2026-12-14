@@ -2055,11 +2055,13 @@ static void audilune_draw_5row(uint16_t acc)
             uint16_t fg = muted ? dim : (sel ? bg : white);
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
             cv_text(0, 4, &AF_M, lbl, fg);
-            if (sel && ui.msg_t && ui.msg[0])
+            if (sel && ui.msg_t && ui.msg[0]) {
                 str_cpy(sub, ui.msg, sizeof sub);
-            else
+                audilune_caps(sub);
+            } else {
                 sound_name(t, sub);
-            audilune_caps(sub);
+                audilune_unique_preset(t, sub);
+            }
             {
 
                 char fit[16];
@@ -2068,6 +2070,7 @@ static void audilune_draw_5row(uint16_t acc)
             }
             if (muted) cv_text_r(232, 4, &AF_M, "MUTE", dim, rbg);
             else {
+
                 int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
 
                 uint16_t vfg = sel ? bg : white;
