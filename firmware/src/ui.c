@@ -1317,77 +1317,31 @@ static void fm4_track(track_t *t)                     /* t holds a DIGITAL sound
     int16_t p[P_COUNT];
     memcpy(p, t->p, sizeof p);
     fm4_apply(t, p);
-}
-/* DIGITAL preset k (a stored preset number of engine 1: the editor's PRESET, SET G_ENGSEL, an old project's
- * power-on sound): its sound as a preset load sets it, converted. The sound only (not the steps, not param_kept) */
-static void fm4_load_preset(track_t *t, uint32_t k)
-{
-    int16_t p[P_COUNT];
-    uint32_t i;
-    load_begin(t, UNDO_SOUND);
-    panic_req |= (uint8_t)(1u << trk_index(t));
-    t->user = 0;
-    if (t == TSEL)
-        sync_reload = 1;
-    memcpy(p, t->p, sizeof p);
-    for (i = 0; i < P_E0; i++)
-        if (!param_kept(i))
-            p[i] = TP[i].def;
-    fm4_preset_values(p, k);
-    fm4_apply(t, p);
-    load_end(t);
-}
-#endif
-
-static void set_engine_of(track_t *t, uint32_t ei);
-/* preset pi of the engine the track asked for: the sound only (not the steps, not param_kept) */
-static void apply_preset_to(track_t *t, uint32_t pi)
-{
-    const engine_t *e = ENGINES[t->eng_req % NENGINES];
-    uint32_t i;
-#if !FELUCCA_FM4
-    if (t->eng_req % NENGINES == ENGI_DIGITAL) {
-        fm4_load_preset(t, pi);
-        return;
-    }
-#endif
-    if (t->eng_req % NENGINES == ENGI_SAMPLE && pi == SMP_SET_PERC) {   /* SAMPLE preset 4 was PERC (retired, a stored */
-        set_engine_of(t, ENGI_DRUM);                  /* number: the editor's PRESET, a favourite): DRUM's kit */
-        return;                                       /* (core.h drum_from_perc) */
-    }
-    load_begin(t, UNDO_SOUND);
-    panic_req |= (uint8_t)(1u << trk_index(t));       /* MONO/POLY may change: release what sounds */
-    t->user = 0;
-    if (t == TSEL)
-        sync_reload = 1;
-    if (!e->npresets) {
-        load_end(t);
-        return;
-    }
-    pi = preset_orig(e, pi % e->npresets);
-    t->preset = (uint8_t)pi;
-    for (i = 0; i < P_E0; i++)                        /* the rest of the sound to its defaults: a preset */
-        if (!param_kept(i))                           /* sounds the same after any edit */
-            t->p[i] = TP[i].def;
-    for (i = 0; i < 8u; i++)
-        t->p[P_E0 + i] = (int16_t)e->presets[pi].e[i];
-    t->p[P_ATK] = e->presets[pi].env[0];
-    t->p[P_DEC] = e->presets[pi].env[1];
-    t->p[P_SUS] = e->presets[pi].env[2];
-    t->p[P_REL] = e->presets[pi].env[3];
-    t->p[P_ED_FLT] = e->presets[pi].fenv;
-    t->p[P_VOICE] = e->presets[pi].mono ? V_LEGATO : V_POLY;   /* mono presets keep the legato feel */
     {   /* the sends */
         static const uint8_t FX_DEF[4] = {0, 24, 28, 36};
         const preset_t *pr = &e->presets[pi];
+        uint32_t tr = trk_index(t);
         for (i = 0; i < 4u; i++)
             t->p[P_DIST + i] = (int16_t)(pr->fx[i] ? pr->fx[i] - 1 : FX_DEF[i]);
+        if (str_eq(pr->name, "BACH TAPE")) {
+            t->p[P_DETUNE] = 28; t->p[P_SPRD] = 44; t->p[P_DIST] = 16; t->p[P_CHOR] = 52; t->p[P_REV] = 48;
+            t->p[P_LRATE] = 26; t->p[P_LD_PIT] = 8; t->p[P_LD_FLT] = 22; t->p[P_ED_FLT] = 28;
+        } else if (str_eq(pr->name, "HANZ")) {
+            t->p[P_DETUNE] = 46; t->p[P_SPRD] = 64; t->p[P_DIST] = 26; t->p[P_CHOR] = 64; t->p[P_DLY] = 38; t->p[P_REV] = 74;
+            t->p[P_ATK] = 36; t->p[P_DEC] = 96; t->p[P_SUS] = 116; t->p[P_REL] = 88; t->p[P_ED_FLT] = 44;
+        } else if (str_eq(pr->name, "FLOYD")) {
+            t->p[P_DETUNE] = 34; t->p[P_SPRD] = 58; t->p[P_CHOR] = 68; t->p[P_DLY] = 62; t->p[P_REV] = 68;
+            t->p[P_ATK] = 24; t->p[P_REL] = 94; t->p[P_LRATE] = 32; t->p[P_LD_FLT] = 30; t->p[P_LD_SHP] = 28; t->p[P_ED_FLT] = 34;
+        }
+        song.fx_val[tr][0u] = (uint8_t)t->p[P_REV];
+        song.fx_val[tr][1u] = (uint8_t)t->p[P_DLY];
+        song.fx_val[tr][2u] = (uint8_t)t->p[P_CHOR];
+        song.fx_val[tr][5u] = (uint8_t)t->p[P_DIST];
     }
     fm6_track_loaded(t);                              /* FM6: the preset's patch (its SLOT) */
     load_end(t);
 }
 
-/* the engine's defaults and its first preset. With the audio IRQ off: the ISR sees the old engine with
  * its values or the new one with its own (voice.c engine_block), never one with the other's */
 static void set_engine_of(track_t *t, uint32_t ei)
 {
