@@ -2395,15 +2395,7 @@ static void ui_input(void)
             ui.force = 1;
         } else if (k == 1u) {
             int32_t pct = clamp((int32_t)click_pct + s * 5, 0, 100);
-            char mb[8];
             click_pct = (uint8_t)pct;
-            if (!pct) {
-                ui_message("METRONOME OFF");
-            } else {
-                fmt_int(mb, pct);
-                str_cpy(mb + str_len(mb), "%", 2);
-                ui_say("METRONOME ", mb);
-            }
             ui.force = 1;
         } else if (k == 2u) {
             audilune_knob3_turn(s);
@@ -2413,6 +2405,7 @@ static void ui_input(void)
     }
     ui_notices();
 }
+
 
 /* ---------------------------------------------------- panel setup --- */
 
