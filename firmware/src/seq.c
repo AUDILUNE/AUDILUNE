@@ -1257,16 +1257,15 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
         t->nd_early = at < t->nd_late ? t->nd_late : at;   /* (never before this step's own late play) */
     }
 }
-#define TRK_PAT_STEPS 16u
+#define TRK_PAT_STEPS NSTEP
 typedef struct { uint8_t note[4], hit, meta; } trk_pstep_t;
-static trk_pstep_t trk_pat_p03[4][5][TRK_PAT_STEPS] __attribute__((section(".pool")));
-static trk_pstep_t trk_pat_p4[5][TRK_PAT_STEPS];
+static trk_pstep_t trk_pat_mem[NTRK][5][TRK_PAT_STEPS] __attribute__((section(".noinit")));
 static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 
 static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
 {
-    return tr < 4u ? trk_pat_p03[tr][s] : trk_pat_p4[s];
+    return trk_pat_mem[tr % NTRK][s % 5u];
 }
 
 static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
@@ -1303,6 +1302,7 @@ static void trk_pat_ensure(uint32_t tr)
             for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&buf[i], &t->step[i]);
             trk_pat_len[tr][0] = t->p[P_SLEN];
             trk_pat_div[tr][0] = t->p[P_SDIV];
+
         } else {
             for (i = 0; i < TRK_PAT_STEPS; i++) {
                 memset(&buf[i], 0, sizeof(trk_pstep_t));
