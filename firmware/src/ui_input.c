@@ -1901,8 +1901,9 @@ static void ui_input(void)
         }
 
     }
-    if (rec == BT_HOLD && !ui.menu && !ui.confirm && !name_on()) {
+    if ((song.rec_src & 0x80u) && !((fm1_in.buttons >> panel.btn[B_REC]) & 1u)) {
         uint32_t ei, tr = song.sel % NTRK;
+        song.rec_src &= 1u;
         for (ei = 0; ei < NENGINES; ei++) {
             if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
                 select_engine(ei);
@@ -1914,12 +1915,17 @@ static void ui_input(void)
         song.vis_active = 0;
         song.page_scope = 0;
         open_family(FAM_EDIT);
-        ui_message("USB-C SAMPLING");
+        ui_message(song.rec_src ? "EXT SAMPLING" : "INT SAMPLING");
+        ui.force = 1;
+    }
+    if (rec == BT_HOLD && !ui.menu && !ui.confirm && !name_on()) {
+        song.rec_src |= 0x80u;
         ui.force = 1;
     } else if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {
         if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))
             step_rec_toggle();
         else
+
             rec_tap();
     }
     if ((ui.menu || ui.confirm || name_on()) && ((pressed >> panel.btn[B_PLAY]) & 1u) &&
