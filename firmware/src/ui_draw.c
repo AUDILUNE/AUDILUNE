@@ -1855,12 +1855,11 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         else fmt_int(val, r == 0u ? t->p[P_LRATE] : r == 3u ? t->p[P_LD_FLT] : r == 5u ? t->p[P_LFADE] : t->p[P_LPHASE]);
     }
 }
-
 static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
     static const char *const EDIT_N[15] = {
-        "CLEAR", "UNDO", "PLAY MODE", "TRIM/LOOP", "REVERSE",
-        "KEY", "SCALE", "LENGTH", "TIME DIV", "QUANTIZE",
+        "CLEAR", "UNDO", "LENGTH", "PLAY MODE", "TRIM/LOOP",
+        "REVERSE", "KEY", "SCALE", "TIME DIV", "QUANTIZE",
         "TRANSPOSE", "SWING", "GATE", "PROB", "RATCHET"
     };
     static const char *const PMODES[3] = {"ONE-SHOT", "CHOP", "CHROMATIC"};
@@ -1878,12 +1877,12 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         str_cpy(lbl, EDIT_N[r], 16);
         if (r == 0u) str_cpy(val, song.page_scope ? "STEP" : "TRACK", 12);
         else if (r == 1u) str_cpy(val, "EXEC", 12);
-        else if (r == 2u) str_cpy(val, PMODES[song.trk_pmode[tr] % 3u], 12);
-        else if (r == 3u) { fmt_int(val, song.trk_trim[tr] ? song.trk_trim[tr] : 100); str_cpy(val + str_len(val), "%", 2); }
-        else if (r == 4u) str_cpy(val, song.trk_rev[tr] ? "REV" : "FWD", 12);
-        else if (r == 5u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
-        else if (r == 6u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
-        else if (r == 7u) fmt_int(val, t->p[P_SLEN]);
+        else if (r == 2u) fmt_int(val, t->p[P_SLEN]);
+        else if (r == 3u) str_cpy(val, PMODES[song.trk_pmode[tr] % 3u], 12);
+        else if (r == 4u) { fmt_int(val, song.trk_trim[tr] ? song.trk_trim[tr] : 100); str_cpy(val + str_len(val), "%", 2); }
+        else if (r == 5u) str_cpy(val, song.trk_rev[tr] ? "REV" : "FWD", 12);
+        else if (r == 6u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
+        else if (r == 7u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
         else if (r == 8u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
         else if (r == 9u) str_cpy(val, N_QUANT[t->p[P_QUANT] % 5], 12);
         else if (r == 10u) fmt_int(val, t->p[P_TRANS]);
@@ -1894,6 +1893,7 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     } else if (fam == FAM_SAVE) {
         uint32_t r = idx % 3u;
         if (r == 0u) { str_cpy(lbl, "TYPE", 16); str_cpy(val, TYPES[song.save_type % 3u], 12); }
+
         else if (r == 1u) { str_cpy(lbl, "SLOT", 16); val[0] = (char)('1' + (song.save_slot % 5u)); val[1] = 0; }
         else { str_cpy(lbl, "WRITE FLASH", 16); str_cpy(val, "SAVE", 12); }
     } else {
