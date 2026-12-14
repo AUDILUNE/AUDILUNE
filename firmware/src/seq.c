@@ -1258,9 +1258,31 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
     }
 }
 #define TRK_PAT_STEPS 16u
-static step_t trk_pat_steps[NTRK][5][TRK_PAT_STEPS];
+typedef struct { uint8_t note[4], hit, meta; } trk_pstep_t;
+static trk_pstep_t trk_pat_steps[NTRK][5][TRK_PAT_STEPS] __attribute__((section(".pool")));
 static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
+
+static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
+{
+    uint32_t j;
+    for (j = 0; j < 4u; j++) d->note[j] = s->note[j];
+    d->hit = s->hit;
+    d->meta = (uint8_t)((s->n & 7u) | ((s->time & 3u) << 3) | ((s->flags & 3u) << 5));
+}
+
+static void trk_pat_unpack(step_t *d, const trk_pstep_t *s)
+{
+    uint32_t j;
+    memset(d, 0, sizeof *d);
+    for (j = 0; j < 4u; j++) d->note[j] = s->note[j];
+    d->hit = s->hit;
+    d->n = s->meta & 7u;
+    d->time = (s->meta >> 3) & 3u;
+    d->flags = (s->meta >> 5) & 3u;
+    d->vel = 96u;
+    d->probability = 100u;
+}
 
 static void trk_pat_ensure(uint32_t tr)
 {
@@ -1271,13 +1293,13 @@ static void trk_pat_ensure(uint32_t tr)
     trk_pat_cur[tr] = 0u;
     for (s = 0; s < 5u; s++) {
         if (s == 0u) {
-            memcpy(trk_pat_steps[tr][0], t->step, sizeof trk_pat_steps[tr][0]);
+            for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&trk_pat_steps[tr][0][i], &t->step[i]);
             trk_pat_len[tr][0] = t->p[P_SLEN];
             trk_pat_div[tr][0] = t->p[P_SDIV];
         } else {
             for (i = 0; i < TRK_PAT_STEPS; i++) {
-                memset(&trk_pat_steps[tr][s][i], 0, sizeof(step_t));
-                trk_pat_steps[tr][s][i].time = ST_REST;
+                memset(&trk_pat_steps[tr][s][i], 0, sizeof(trk_pstep_t));
+                trk_pat_steps[tr][s][i].meta = (uint8_t)(ST_REST << 3);
             }
             trk_pat_len[tr][s] = 16;
             trk_pat_div[tr][s] = t->p[P_SDIV];
@@ -1293,10 +1315,10 @@ static void trk_pat_apply(uint32_t tr, uint32_t dst)
     dst %= 5u;
     trk_pat_ensure(tr);
     cur = trk_pat_cur[tr] % 5u;
-    memcpy(trk_pat_steps[tr][cur], t->step, sizeof trk_pat_steps[tr][cur]);
+    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&trk_pat_steps[tr][cur][i], &t->step[i]);
     trk_pat_len[tr][cur] = t->p[P_SLEN];
     trk_pat_div[tr][cur] = t->p[P_SDIV];
-    memcpy(t->step, trk_pat_steps[tr][dst], sizeof trk_pat_steps[tr][dst]);
+    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_unpack(&t->step[i], &trk_pat_steps[tr][dst][i]);
     for (i = TRK_PAT_STEPS; i < NSTEP; i++) {
         memset(&t->step[i], 0, sizeof(step_t));
         t->step[i].time = ST_REST;
