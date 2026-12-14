@@ -2057,12 +2057,17 @@ static void ui_input(void)
             song.vis_active = 0;
             if (pb == B_EDIT)
                 song.page_scope = (uint8_t)(prev_fam == FAM_SEQ ? 1u : 0u);
+            if (pb == B_SEQ && drum_track(TSEL)) {
+                song.seq_mode = 1u;
+                ui.lane = 0;
+            }
             song.row_cur = 0;
             song.row_top = 0;
             open_family(pb == B_ENV ? FAM_ENV : pb == B_LFO ? FAM_LFO : pb == B_FX ? FAM_FX :
                         pb == B_EDIT ? FAM_EDIT : pb == B_SEQ ? FAM_SEQ : pb == B_ARP ? FAM_ARP :
                         pb == B_GLO ? FAM_GLO : FAM_HOME);
             ui.force = 1;
+
         }
     if (save == BT_TAP) {
         song.vis_active = 0;
