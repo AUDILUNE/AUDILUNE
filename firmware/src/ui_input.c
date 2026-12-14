@@ -1975,6 +1975,18 @@ static void ui_input(void)
         song.page_scope = 0;
         open_family(FAM_EDIT);
 
+        for (ei = 0; ei < NENGINES; ei++) {
+            if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
+                select_engine(ei);
+                break;
+            }
+        }
+        song.trk_pmode[tr] = 0u;
+        song.rec |= (uint8_t)(1u << tr);
+        song.vis_active = 0;
+        song.page_scope = 0;
+        open_family(FAM_EDIT);
+
         ui_message(song.rec_src ? "EXT SAMPLING" : "INT SAMPLING");
         ui.force = 1;
     }
