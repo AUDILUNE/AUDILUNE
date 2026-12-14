@@ -1617,13 +1617,21 @@ static void audilune_knob3_turn(int32_t s)
 
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
-
     uint32_t r = song.row_cur % audilune_page_total(fam);
     int32_t d = accel(EN_K3, s, 127);
     if (fam == FAM_HOME) {
         t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + d, 0, 127);
     } else if (fam == FAM_SEQ) {
-        t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (s > 0 ? 1 : 9)) % 10);
+        if (!song.row_cur) {
+            t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (s > 0 ? 1 : 9)) % 10);
+        } else {
+            step_t *st = &t->step[ui.cursor % NSTEP];
+            int32_t nv = clamp(ev_sval(st, EVK_VEL) + d, 1, 127);
+            char vb[8];
+            ev_sput(st, EVK_VEL, nv);
+            fmt_int(vb, nv);
+            ui_say("VEL ", vb);
+        }
     } else if (fam == FAM_ARP) {
         t->p[P_ARATE] = (int16_t)((t->p[P_ARATE] + (s > 0 ? 1 : 9)) % 10);
     } else if (fam == FAM_FX) {
@@ -1640,6 +1648,7 @@ static void audilune_knob3_turn(int32_t s)
                 grav_pan0 = t->p[P_PAN];
                 grav_cut0 = t->p[P_ED_FLT];
             }
+
             grav_last_ms = fm1_ms | 1u;
             if ((song.fx_var[tr][14u] % 5u) == 2u) {
                 int32_t amt = (int32_t)song.fx_val[tr][14u];
