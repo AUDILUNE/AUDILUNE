@@ -1413,7 +1413,7 @@ static void autosave_poll(void)
         as.t = fm1_ms;
         return;
     }
-    if (sig == as.saved || (ui_prefs & PREF_RESTORE_OFF) || fm1_ms - as.t < AS_IDLE_MS ||
+    if (sig == as.saved || fm1_ms - as.t < AS_IDLE_MS ||
         (as.wrote && fm1_ms - as.last < (as.err ? AS_RETRY_MS : AS_GAP_MS)))
         return;
     as.last = fm1_ms;
@@ -1434,15 +1434,16 @@ static void autosave_poll(void)
 #endif
 }
 
-/* power-on, after the defaults (main.c): the autosave becomes the music when `allowed` (no crash, hang or failed boot
- * before) and RESTORE LAST is ON; an autosave that does not load (none, torn, damaged, another format) is ignored.
+/* power-on, after the defaults (main.c): the autosave becomes the music even after battery loss or power-off;
+ * an autosave that does not load (none, torn, damaged, another format) is ignored.
  * The music now (restored or not) is what is saved: nothing is written until it changes. 1 = restored */
 
 static int autosave_boot(int allowed)
 {
     int rc = 0;
+    (void)allowed;
 #if FELUCCA_FLASH
-    if (flash_ok && allowed && !(ui_prefs & PREF_RESTORE_OFF)) {
+    if (flash_ok) {
         int n;
         proj_wire_gen++;
         n = st_load(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire);
@@ -1459,8 +1460,6 @@ static int autosave_boot(int allowed)
             }
         }
     }
-#else
-    (void)allowed;
 #endif
     as.saved = as.seen = autosave_sig();
     as.t = fm1_ms;
