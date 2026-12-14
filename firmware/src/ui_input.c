@@ -1726,9 +1726,11 @@ static void audilune_knob3_turn(int32_t s)
 
         t->p[EP[r]] = (int16_t)clamp(t->p[EP[r]] + d, mn, mx);
     } else if (fam == FAM_LFO) {
-        uint32_t pid = r == 0u ? P_LRATE : r == 3u ? P_LD_FLT : r == 5u ? P_LFADE : P_LPHASE;
-        int32_t mn = r == 3u ? -64 : 0, mx = r == 3u ? 63 : 127;
-        t->p[pid] = (int16_t)clamp(t->p[pid] + d, mn, mx);
+        if (r == 0u || r == 3u || r == 5u) {
+            uint32_t pid = r == 0u ? P_LRATE : r == 3u ? P_LD_FLT : P_LFADE;
+            int32_t mn = r == 3u ? -64 : 0, mx = r == 3u ? 63 : 127;
+            t->p[pid] = (int16_t)clamp(t->p[pid] + d, mn, mx);
+        }
     } else if (fam == FAM_EDIT) {
         if (r == 2u) {
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
@@ -1793,6 +1795,7 @@ static void audilune_knob4_turn(int32_t s)
     } else if (fam == FAM_FX) {
         song.fx_var[tr][r] = (uint8_t)((song.fx_var[tr][r] + (dir > 0 ? 1u : 4u)) % 5u);
     } else if (fam == FAM_LFO) {
+
         if (r == 1u) t->p[P_LWAVE] = (int16_t)((t->p[P_LWAVE] + (dir > 0 ? 1 : 4)) % 5);
         else if (r == 6u) t->p[P_LTRIG] ^= 1;
         else if (r == 7u) t->p[P_LSYNC] = (int16_t)((t->p[P_LSYNC] + (dir > 0 ? 1 : 10)) % 11);
