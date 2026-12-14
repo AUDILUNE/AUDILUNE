@@ -1762,50 +1762,15 @@ static void audilune_draw_vis(uint16_t acc)
 {
     const uint16_t bg = 0x0000u;
     uint32_t w = scope_w, i;
-    int32_t peak = 1500;
-    if (audilune_last_view != 0xFEu) {
-        lcd_fill(0, 0, 240, 240, bg);
-        audilune_last_view = 0xFEu;
-    }
-    for (i = 0; i < 240u; i++) {
-        int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
-        if (s > peak) peak = s;
-
-        else if (-s > peak) peak = -s;
-    }
-    audilune_header("VISUALIZER", acc);
-    cv_begin(240, 216, bg);
-    {
-        int32_t py = 96;
-        cv_rect(8, 96, 224, 1, 0x18E3u);
-        for (i = 0; i < 224u; i++) {
-
-            int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
-            int32_t y = clamp(96 - s * 82 / peak, 10, 182);
-            int32_t top = y < 96 ? y : 96;
-            int32_t span = y < 96 ? 96 - y : y - 96;
-            if (span > 1)
-                cv_rect(8 + (int32_t)i, top, 1, span, acc);
-            if (i)
-                cv_line_t(8 + (int32_t)i - 1, py, 8 + (int32_t)i, y, acc, 2);
-            py = y;
-        }
-    }
-    if (0) {
-    }
-    cv_blit(0, 24);
-}
-
 static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
-
-    static const char *const FX_N[19] = {
-        "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
+    static const char *const FX_N[20] = {
+        "WET/DRY", "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
         "PITCH", "SHIMMER", "GRANULAR", "TAPE", "STUTTER", "STRETCH", "BITCRUSH",
         "GRAVITY", "SWING", "USER FX 01", "USER FX 02", "USER FX 03"
     };
-    static const char *const FX_V[15][5] = {
-
+    static const char *const FX_V[16][5] = {
+        {"LINEAR", "EQUAL PWR", "DRY LOCK", "WET DUCK", "PARALLEL"},
         {"ROOM", "HALL", "PLATE", "SPACE", "CATHEDRAL"},
         {"MONO", "STEREO", "PINGPONG", "TAPE", "SLAP"},
         {"CLASSIC", "ENSEMBLE", "WIDE", "WARM", "DRIFT"},
@@ -1828,14 +1793,14 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     const track_t *t = &trk[tr];
     sub[0] = 0;
     if (fam == FAM_FX) {
-        uint32_t r = idx % 19u, v = song.fx_var[tr][r] % 5u;
+        uint32_t r = idx % 20u, v = song.fx_var[tr][r] % 5u;
         int32_t amt = song.fx_val[tr][r];
         str_cpy(lbl, FX_N[r], 16);
-        str_cpy(sub, r < 15u ? FX_V[r][v] : ".ALFX", 12);
+        if (r < 16u) str_cpy(sub, FX_V[r][v], 12);
+        else if (r >= 17u) str_cpy(sub, ".ALFX", 12);
         *on = (int)((song.fx_on[tr] >> r) & 1u);
-        if (r == 7u) {
+        if (r == 8u) {
             int32_t st = (amt * 24 / 127) - 12;
-
             fmt_int(val, st);
             str_cpy(val + str_len(val), " ST", 4);
         } else {
@@ -1843,6 +1808,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
             str_cpy(val + str_len(val), "%", 2);
         }
     } else if (fam == FAM_ENV) {
+
         static const uint8_t EP[6] = {P_ATK, P_DEC, P_SUS, P_REL, P_ED_FLT, P_ED_PIT};
         uint32_t r = idx % 6u;
         str_cpy(lbl, ENV_N[r], 16);
