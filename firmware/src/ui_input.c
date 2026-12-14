@@ -2342,18 +2342,44 @@ static void ui_input(void)
                 pr_dir = (int8_t)dir;
                 if (cat == 6u) {
                     uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 14u)) % 15u;
-                    uint32_t ut = u / 5u, us = u % 5u;
-                    char ulbl[16];
+                            if (TSEL->eng_req != ei)
+
+                                select_engine(ei);
+                            break;
+                        }
+                    }
+                    if (TSEL->preset)
+                        preset_step(-(int32_t)TSEL->preset);
+                }
+                if (ui.home) {
+                    ui_message(CAT_N[cat]);
+                    ui.msg_t = 65u;
+                }
+                ui.force = 1;
+            }
+        }
+
+        if (grav_on && (uint32_t)(fm1_ms - grav_last_ms) >= 220u) {
+            track_t *gt = &trk[grav_trk % NTRK];
+            gt->p[P_PAN] = grav_pan0;
+            gt->p[P_ED_FLT] = grav_cut0;
+            gt->p[P_DIST] = song.fx_val[grav_trk % NTRK][5u];
+            song.fx_val[grav_trk % NTRK][14u] = 0u;
+            grav_on = 0u;
+            ui.force = 1;
+        }
+        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: strictly browse presets in active category */
+            static uint32_t pr_ms;
+            static int8_t pr_dir;
+            int32_t dir = s > 0 ? 1 : -1;
+            if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
+                uint32_t cat = cat_idx[tr] % 7u;
+                pr_ms = fm1_ms | 1u;
+                pr_dir = (int8_t)dir;
+                if (cat == 6u) {
+                    uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 15u)) % 16u;
                     user_idx[tr] = (uint8_t)u;
-                    song.load_type = (uint8_t)ut;
-                    song.load_slot = (uint8_t)us;
-                    str_cpy(ulbl, ut == 0u ? "PATTERN " : ut == 1u ? "TRACK " : "PROJECT ", sizeof ulbl);
-                    ulbl[str_len(ulbl) + 1u] = 0;
-                    ulbl[str_len(ulbl)] = (char)('1' + us);
-                    if (ui.home)
-                        ui_message(ulbl);
-                    if (ut == 2u)
-                        project_load(us % 4u);
+                    up_ui(0u, u);
                 } else {
                     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
                     uint32_t np = e->npresets ? e->npresets : 1u;
@@ -2366,13 +2392,17 @@ static void ui_input(void)
         }
     }
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
-        uint32_t fam = cur_fam();
+        uint32_t fam = cur_fam(), tr = song.sel % NTRK;
+        uint32_t sub_pg = (fam == FAM_EDIT) ? (song.vis_mode & 3u) : 0u;
         if (song.rec_src & 0x80u) {
             song.rec_src ^= 1u;
         } else if (theme_picker) {
             uint32_t row = (((uint32_t)(song.theme >> 4) + (s > 0 ? 1u : 15u)) & 0x0Fu) << 4;
             song.theme = (uint8_t)(row | (song.theme & 0x0Fu));
-
+        } else if (sub_pg == 1u || sub_pg == 2u) {
+            song.fx_var[tr][19u] ^= 2u;
+        } else if (sub_pg == 3u) {
+            song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + (s > 0 ? 1u : 2u)) % 3u);
         } else if (fam == FAM_SEQ && drum_track(TSEL)) {
             ui.lane = (uint8_t)(((int32_t)ui.lane + (s > 0 ? 1 : -1) + (int32_t)DV_NLANE) % (int32_t)DV_NLANE);
         } else if (fam == FAM_HOME) {
@@ -2388,6 +2418,7 @@ static void ui_input(void)
                 uint32_t off = (next + tot - song.row_top) % tot;
 
                 if (off >= 5u)
+
                     song.row_top = (uint8_t)((s > 0 ? next + tot - 4u : next) % tot);
             }
         }
