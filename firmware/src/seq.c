@@ -1258,12 +1258,64 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
     }
 }
 
+static step_t trk_pat_steps[NTRK][5][NSTEP] __attribute__((section(".pool")));
+static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
+static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
+
+static void trk_pat_ensure(uint32_t tr)
+{
+    uint32_t s, i;
+    track_t *t = &trk[tr % NTRK];
+    if (trk_pat_init[tr]) return;
+    trk_pat_init[tr] = 1u;
+    trk_pat_cur[tr] = 0u;
+    for (s = 0; s < 5u; s++) {
+        if (s == 0u) {
+            memcpy(trk_pat_steps[tr][0], t->step, sizeof t->step);
+            trk_pat_len[tr][0] = t->p[P_SLEN];
+            trk_pat_div[tr][0] = t->p[P_SDIV];
+        } else {
+            for (i = 0; i < NSTEP; i++) {
+                memset(&trk_pat_steps[tr][s][i], 0, sizeof(step_t));
+                trk_pat_steps[tr][s][i].time = ST_REST;
+            }
+            trk_pat_len[tr][s] = 16;
+            trk_pat_div[tr][s] = t->p[P_SDIV];
+        }
+    }
+}
+
+static void trk_pat_apply(uint32_t tr, uint32_t dst)
+{
+    track_t *t = &trk[tr % NTRK];
+    uint32_t cur;
+    tr %= NTRK;
+    dst %= 5u;
+    trk_pat_ensure(tr);
+    cur = trk_pat_cur[tr] % 5u;
+    memcpy(trk_pat_steps[tr][cur], t->step, sizeof t->step);
+    trk_pat_len[tr][cur] = t->p[P_SLEN];
+    trk_pat_div[tr][cur] = t->p[P_SDIV];
+    memcpy(t->step, trk_pat_steps[tr][dst], sizeof t->step);
+    t->p[P_SLEN] = trk_pat_len[tr][dst];
+    t->p[P_SDIV] = trk_pat_div[tr][dst];
+    trk_pat_cur[tr] = (uint8_t)dst;
+    trk_pat_next[tr] = 0u;
+    ui.force = 1;
+}
+
 /* step seq_idx starts (seq_tick; top: PLAY's or a SONG section's first): a loop's first counts it (seq_cond_miss), a
  * recorded note held ties into it (not inlined: once a step, off the audio ISR's loop) */
 static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32_t len)
 {
-    if (!t->seq_idx)
+    uint32_t tr = trk_index(t);
+    if (!t->seq_idx) {
+        if (tr < NTRK && trk_pat_next[tr]) {
+            trk_pat_apply(tr, (uint32_t)trk_pat_next[tr] - 1u);
+            len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
+        }
         t->cond_loop = (uint8_t)(top || t->cond_loop + 1u >= COND_LOOPS ? 0u : t->cond_loop + 1u);
+    }
     rec_hold(t, t->seq_idx, len);
 }
 
@@ -1288,6 +1340,7 @@ static void seq_tick(track_t *t, uint32_t n)
         uint32_t cur_len = step_samples(t, period, t->seq_idx);
         if (t->nd_late | t->nd_early)
             seq_nd_due(t, period, len, cur_len, n);
+
         if (t->seq_pos < cur_len && t->seq_pos != 0x7FFFFFFFu + n)
             break;
         top = t->seq_pos >= 0x7FFFFFFFu;            /* (PLAY, a SONG section: its first step) */
@@ -1536,4 +1589,49 @@ static void events_block(uint32_t n)
     }
     if (song.playing)
         song.tick++;
+}
+
+static step_t trk_pat_steps[NTRK][5][NSTEP] __attribute__((section(".pool")));
+static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
+static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
+
+static void trk_pat_ensure(uint32_t tr)
+{
+    uint32_t s, i;
+    track_t *t = &trk[tr % NTRK];
+    if (trk_pat_init[tr]) return;
+    trk_pat_init[tr] = 1u;
+    trk_pat_cur[tr] = 0u;
+    for (s = 0; s < 5u; s++) {
+        if (s == 0u) {
+            memcpy(trk_pat_steps[tr][0], t->step, sizeof t->step);
+            trk_pat_len[tr][0] = t->p[P_SLEN];
+            trk_pat_div[tr][0] = t->p[P_SDIV];
+        } else {
+            for (i = 0; i < NSTEP; i++) {
+                memset(&trk_pat_steps[tr][s][i], 0, sizeof(step_t));
+                trk_pat_steps[tr][s][i].time = ST_REST;
+            }
+            trk_pat_len[tr][s] = 16;
+            trk_pat_div[tr][s] = t->p[P_SDIV];
+        }
+    }
+}
+
+static void trk_pat_apply(uint32_t tr, uint32_t dst)
+{
+    track_t *t = &trk[tr % NTRK];
+    uint32_t cur;
+    tr %= NTRK;
+    dst %= 5u;
+    trk_pat_ensure(tr);
+    cur = trk_pat_cur[tr] % 5u;
+    memcpy(trk_pat_steps[tr][cur], t->step, sizeof t->step);
+    trk_pat_len[tr][cur] = t->p[P_SLEN];
+    trk_pat_div[tr][cur] = t->p[P_SDIV];
+    memcpy(t->step, trk_pat_steps[tr][dst], sizeof t->step);
+    t->p[P_SLEN] = trk_pat_len[tr][dst];
+    t->p[P_SDIV] = trk_pat_div[tr][dst];
+    trk_pat_cur[tr] = (uint8_t)dst;
+    trk_pat_next[tr] = 0u;
 }
