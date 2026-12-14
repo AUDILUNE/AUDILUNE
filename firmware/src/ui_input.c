@@ -2141,19 +2141,20 @@ static void ui_input(void)
             if (!fx_hold_t0)
                 fx_hold_t0 = (now | 1u) & ~2u;
             else if (!(fx_hold_t0 & 2u) && now - (fx_hold_t0 & ~3u) > 450u * 1000u * FM1_TICKS_PER_US) {
-                uint32_t tr = song.sel % NTRK, r = song.row_cur % 19u;
+                uint32_t tr = song.sel % NTRK, r = song.row_cur % 20u;
                 fx_hold_t0 |= 2u;
                 ui.pg_down &= (uint16_t)~(1u << fx_id);
-                song.fx_val[tr][r] = (r == 7u) ? 64u : 0u;
+                song.fx_val[tr][r] = (r == 0u) ? 127u : (r == 8u) ? 64u : 0u;
                 song.fx_on[tr] &= ~(1u << r);
-                if (r == 0u) trk[tr].p[P_REV] = 0;
-                else if (r == 1u) trk[tr].p[P_DLY] = 0;
-                else if (r == 2u) trk[tr].p[P_CHOR] = 0;
-                else if (r == 5u) trk[tr].p[P_DIST] = 0;
+                if (r == 1u) trk[tr].p[P_REV] = 0;
+                else if (r == 2u) trk[tr].p[P_DLY] = 0;
+                else if (r == 3u) trk[tr].p[P_CHOR] = 0;
+                else if (r == 6u) trk[tr].p[P_DIST] = 0;
                 ui_message("FX RESET");
                 ui.force = 1;
             }
         } else {
+
             fx_hold_t0 = 0;
         }
     }
