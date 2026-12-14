@@ -311,9 +311,10 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
 /* 16 white keys left-to-right + 11 black keys muted (255 = KB_SILENT, zero melodic fallback) */
 static int32_t drum_keys(const track_t *t, uint32_t k)
 {
-    static const uint8_t W_MAP[16] = {36, 35, 43, 47, 50, 38, 40, 42, 46, 49, 51, 37, 39, 56, 70, 54};
+    static const uint8_t W_MAP[16] = {36, 35, 38, 40, 39, 37, 42, 46, 41, 45, 48, 50, 62, 64, 56, 53};
     static const uint8_t K_BLK[12] = {0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0};
     uint32_t j, w = 0;
+
     (void)t;
     if (k >= 27u)
         return 255;
