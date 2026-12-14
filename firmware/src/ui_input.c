@@ -2278,7 +2278,6 @@ static void ui_input(void)
                     for (ei = 0; ei < NENGINES; ei++) {
                         if (str_eq(ENGINES[ei]->name, CAT_E[cat])) {
                             if (TSEL->eng_req != ei)
-
                                 select_engine(ei);
                             break;
                         }
@@ -2303,26 +2302,29 @@ static void ui_input(void)
             grav_on = 0u;
             ui.force = 1;
         }
-        static uint32_t tt_last_ms, tt_start_ms;
-        static uint8_t tt_on, tt_base[NTRK];
-
-        if (tt_on && (!song.playing || (uint32_t)(fm1_ms - tt_last_ms) >= 220u)) {
-            uint32_t ti, elapsed_steps = (uint32_t)((fm1_ms - tt_start_ms) * (uint32_t)song.g[G_BPM] / 15000u);
-            for (ti = 0; ti < NTRK; ti++) {
-                uint32_t len = (uint32_t)clamp(trk[ti].p[P_SLEN], 1, NSTEP);
-                trk[ti].seq_idx = (uint8_t)((tt_base[ti] + elapsed_steps) % len);
-            }
-            tt_on = 0u;
-            ui.force = 1;
-        }
-        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: Time Travel while playing, else category wrap */
+        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: strictly browse presets in active category */
             static uint32_t pr_ms;
             static int8_t pr_dir;
             int32_t dir = s > 0 ? 1 : -1;
-            if (song.playing) {
-                uint32_t ti;
-                if (!tt_on) {
-                    tt_on = 1u;
+            if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
+                uint32_t cat = cat_idx[tr] % 7u;
+                pr_ms = fm1_ms | 1u;
+                pr_dir = (int8_t)dir;
+                if (cat == 6u) {
+                    uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 15u)) % 16u;
+                    user_idx[tr] = (uint8_t)u;
+                    up_ui(0u, u);
+                } else {
+                    const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
+                    uint32_t np = e->npresets ? e->npresets : 1u;
+                    uint32_t pos = ((uint32_t)cat_pos[tr] + (dir > 0 ? 1u : np - 1u)) % np;
+                    cat_pos[tr] = (uint8_t)pos;
+                    preset_step(dir);
+                }
+                ui.force = 1;
+            }
+        }
+
                     tt_start_ms = fm1_ms;
                     for (ti = 0; ti < NTRK; ti++)
                         tt_base[ti] = trk[ti].seq_idx;
