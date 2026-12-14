@@ -1674,19 +1674,66 @@ static uint16_t audilune_accent(void)
         {25, 198, 225},  /* 11: CYAN */
         {72, 68, 215},   /* 12: INDIGO */
         {242, 95, 82},   /* 13: CORAL */
-        {70, 175, 250},  /* 14: SKY */
-        {185, 160, 245}  /* 15: LAVENDER */
-    };
-    uint32_t idx = (uint32_t)song.theme % 16u;
-    int32_t r = PAL[idx][0], g = PAL[idx][1], b = PAL[idx][2];
-    if (theme_lshift <= -12) return 0x0000u;
-    if (theme_lshift >= 12) return 0xFFFFu;
-    if (theme_lshift > 0) {
-        r += (255 - r) * theme_lshift / 12;
-        g += (255 - g) * theme_lshift / 12;
-        b += (255 - b) * theme_lshift / 12;
     } else if (theme_lshift < 0) {
         int32_t f = 12 + theme_lshift;
+        r = r * f / 12;
+        g = g * f / 12;
+        b = b * f / 12;
+    }
+    return (uint16_t)((((uint32_t)r >> 3) << 11) | (((uint32_t)g >> 2) << 5) | ((uint32_t)b >> 3));
+}
+
+static uint32_t timer_end_ms;
+static uint8_t timer_done;
+
+static void audilune_timer_sync(void)
+{
+    uint32_t mins = song.bright % 75u;
+    if (!mins) {
+        timer_end_ms = 0u;
+        timer_done = 0u;
+    } else {
+        timer_end_ms = (fm1_ms + mins * 60000u) | 1u;
+        timer_done = 0u;
+
+    }
+}
+
+static uint8_t trk_pat_slot[NTRK];
+static void audilune_header(const char *title, uint16_t acc)
+{
+    const uint16_t bg = 0x0000u, white = 0xFFFFu;
+    char hdr[16], tcap[24];
+    if (timer_end_ms && !timer_done && (int32_t)(fm1_ms - timer_end_ms) >= 0)
+        timer_done = 1u;
+
+    cv_begin(240, 24, bg);
+    str_cpy(hdr, "PROJECT 1", sizeof hdr);
+    hdr[8] = (char)('1' + (song.load_slot % 5u));
+    cv_text(6, 4, &AF_M, hdr, white);
+    str_cpy(hdr, "PATTERN A", sizeof hdr);
+    hdr[8] = (char)('A' + (trk_pat_slot[song.sel % NTRK] % 5u));
+    cv_text_r(234, 4, &AF_M, hdr, white, bg);
+    cv_blit(0, 0);
+    if (title && title[0]) {
+        int32_t ox, ty = CAP_IN(M, 26);
+        uint32_t lum = (((acc >> 11) & 31u) * 3u) + (((acc >> 5) & 63u) * 3u) + (acc & 31u);
+        uint16_t tfg = lum > 205u ? bg : white;
+        const char *shown = (timer_done && ((ui.frame >> 5) & 1u)) ? "TIMES UP" : title;
+        str_cpy(tcap, shown, sizeof tcap);
+        for (ox = 0; tcap[ox]; ox++)
+            if (tcap[ox] >= 'a' && tcap[ox] <= 'z')
+                tcap[ox] = (char)(tcap[ox] - 32);
+        cv_begin(232, 26, acc);
+        cv_rect(0, 0, 232, 1, white);
+        cv_rect(0, 25, 232, 1, white);
+        cv_rect(0, 0, 1, 26, white);
+        cv_rect(231, 0, 1, 26, white);
+        cv_text_in(0, ty, 232, &AF_M, tcap, tfg, acc);
+        cv_blit(4, 23);
+    }
+}
+
 static void audilune_caps(char *s)
 {
     for (; *s; s++)
@@ -1708,6 +1755,7 @@ static void audilune_unique_preset(const track_t *t, char *s)
     if (str_eq(tmp, "BASS")) str_cpy(tmp, ei == 0u ? "FATBASS" : ei == 2u ? "PHASEBASS" : "FMBASS", sizeof tmp);
     else if (str_eq(tmp, "SUB")) str_cpy(tmp, ei == 0u ? "DEEPBASS" : ei == 6u ? "TRIOSUB" : "SUBLOW", sizeof tmp);
     else if (str_eq(tmp, "LEAD")) str_cpy(tmp, ei == 0u ? "MONOLEAD" : ei == 6u ? "TRIOLEAD" : "SOLOLEAD", sizeof tmp);
+
     else if (str_eq(tmp, "PAD")) str_cpy(tmp, ei == 2u ? "DRIFTPAD" : ei == 3u ? "TAPEPAD" : ei == 8u ? "CLOUDPAD" : "VELVET", sizeof tmp);
     else if (str_eq(tmp, "BELL")) str_cpy(tmp, ei == 12u ? "FMBELL" : ei == 9u ? "CHIME" : "CARILLON", sizeof tmp);
     else if (str_eq(tmp, "ORGAN")) str_cpy(tmp, ei == 7u ? "DRAWBAR" : ei == 12u ? "PIPEORGAN" : "CATHEDRAL", sizeof tmp);
