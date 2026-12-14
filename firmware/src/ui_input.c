@@ -1730,7 +1730,9 @@ static void audilune_knob4_turn(int32_t s)
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
     uint32_t r = song.row_cur % audilune_page_total(fam);
-    if (song.vis_active) {
+    if (song.rec_src & 0x80u) {
+        song.rec_src ^= 1u;
+    } else if (song.vis_active) {
         song.vis_mode = (uint8_t)((song.vis_mode + (dir > 0 ? 1u : 3u)) % 4u);
     } else if (fam == FAM_HOME) {
         trk_pat_slot[tr] = (uint8_t)((trk_pat_slot[tr] + (dir > 0 ? 1u : 4u)) % 5u);
@@ -1756,13 +1758,19 @@ static void audilune_knob4_turn(int32_t s)
     } else if (fam == FAM_EDIT) {
         step_t *st = &t->step[ui.cursor % NSTEP];
         if (r == 0u) song.page_scope ^= 1u;
-        else if (r == 2u) song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + (dir > 0 ? 1u : 2u)) % 3u);
-        else if (r == 5u) t->p[P_ROOT] = (int16_t)((t->p[P_ROOT] + (dir > 0 ? 1 : 11)) % 12);
-        else if (r == 6u) t->p[P_SCALE] = (int16_t)((t->p[P_SCALE] + (dir > 0 ? 1 : 21)) % 22);
+        else if (r == 2u) {
+            uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+            uint32_t nxt = ((len - 1u + (uint32_t)(dir > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
+            t->p[P_SLEN] = (int16_t)nxt;
+            if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
+        } else if (r == 3u) song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + (dir > 0 ? 1u : 2u)) % 3u);
+        else if (r == 6u) t->p[P_ROOT] = (int16_t)((t->p[P_ROOT] + (dir > 0 ? 1 : 11)) % 12);
+        else if (r == 7u) t->p[P_SCALE] = (int16_t)((t->p[P_SCALE] + (dir > 0 ? 1 : 21)) % 22);
         else if (r == 8u) t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (dir > 0 ? 1 : 9)) % 10);
         else if (r == 9u) t->p[P_QUANT] = (int16_t)((t->p[P_QUANT] + (dir > 0 ? 1 : 4)) % 5);
         else if (r == 11u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
         else if (r == 13u) step_set_chance(st, (uint32_t)clamp((int32_t)step_chance(st) + dir * 10, 0, 100));
+
         else if (r == 14u) step_set_ratchet(st, (uint32_t)clamp((int32_t)step_ratchet(st) + dir, 1, 4));
 
     } else if (fam == FAM_SAVE) {
