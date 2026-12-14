@@ -556,23 +556,19 @@ static __attribute__((noinline)) int32_t rec_nudge(int32_t off, uint32_t period)
     return (off * NUDGE_DIV + (off < 0 ? -(int32_t)period / 2 : (int32_t)period / 2)) / (int32_t)(period ? period : 1u);
 }
 
-/* live recording: the note goes into the nearest step, as swung (the one playing, or
- * the next one when it is past the middle of the playing one). Overdub: a step that
- * holds notes gets this one added (a chord of up to 4; when full, the last note is
- * replaced); MONO / LEGATO / UNISON parts keep one note per step, as step entry does.
- * Held on (synth parts): each further step the sequencer enters while the note is
- * held becomes a TIE (rec_hold), up to the pattern length; a release before the middle
- * of the last one puts that step back (rec_release), so a short note stays one step.
- * A note recorded into another step ends the hold before (the step model ties the
- * notes of one step only). */
+/* live recording: when QUANTIZE is OFF, hits land on the exact playing step with positive sub-step nudge (0..+7)
+ * so timing never morphs onto the next step and never double-triggers; when QUANTIZE is ON, hits snap to the
+ * nearest step with rskip suppression. */
 static void rec_note(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t len = t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 1u, idx = t->seq_idx % len, k;
     uint32_t period = div_samples((uint32_t)t->p[P_SDIV]), cur = step_samples(t, period, t->seq_idx);
-    uint32_t next = t->seq_pos > cur / 2u, sounds;
-    int32_t off = rec_nudge(t->seq_pos >= cur ? 0 : next ? -(int32_t)(cur - t->seq_pos) : (int32_t)t->seq_pos, period);
+    uint32_t qnt = t->p[P_SQNT] != 0;
+    uint32_t next = qnt && (t->seq_pos > cur / 2u), sounds;
+    int32_t off = qnt ? 0 : clamp(rec_nudge(t->seq_pos >= cur ? 0 : (int32_t)t->seq_pos, period), 0, 7);
     step_t *s;
     if (next)
+
         idx = (idx + 1u) % len;
     s = &t->step[idx];
     /* the step's notes play later in this pass (it is the next one, not played early yet, or the one playing whose
