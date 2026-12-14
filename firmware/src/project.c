@@ -1369,6 +1369,15 @@ static uint32_t autosave_sig(void)
         if (i != G_SLOT && i != G_NAME && i != G_LOAD && i != G_SAVE)
             h = as_mix(h, &song.g[i], sizeof song.g[i]);
     h = as_mix(h, song.mch, sizeof song.mch);           /* (1.5.5: MIDI IN TRACK's channels, the project's) */
+    h = as_mix(h, &song.load_slot, sizeof song.load_slot);
+    h = as_mix(h, song.fx_on, sizeof song.fx_on);
+    h = as_mix(h, song.fx_val, sizeof song.fx_val);
+    h = as_mix(h, song.fx_var, sizeof song.fx_var);
+    h = as_mix(h, song.env_on, sizeof song.env_on);
+    h = as_mix(h, song.lfo_on, sizeof song.lfo_on);
+    h = as_mix(h, song.trk_pmode, sizeof song.trk_pmode);
+    h = as_mix(h, song.trk_rev, sizeof song.trk_rev);
+    h = as_mix(h, song.trk_trim, sizeof song.trk_trim);
     h = as_mix(h, &motion, sizeof motion);
     h = as_mix(h, &chain_config, sizeof chain_config);
     return as_mix(h, proj_name, sizeof proj_name);
@@ -1380,16 +1389,11 @@ static uint32_t proj_kept;
 static void proj_kept_now(void) { proj_kept = autosave_sig(); }
 static int proj_changed(void) { return autosave_sig() != proj_kept; }
 
-/* nothing going on that an erase (the audio stopped ~40 ms) would be heard in, or would race */
+/* nothing going on on the panel that would race with a flash write */
 static int autosave_quiet(void)
 {
-    uint32_t k, i;
-    if (transport_busy() || fm1_in.notes || fm1_in.buttons)
+    if (fm1_in.notes || fm1_in.buttons || panel_moved)
         return 0;
-    for (k = 0; k < NTRK; k++)
-        for (i = 0; i < NVOICE; i++)
-            if (trk[k].v[i].active)
-                return 0;
     return 1;
 }
 
@@ -1433,6 +1437,7 @@ static void autosave_poll(void)
 /* power-on, after the defaults (main.c): the autosave becomes the music when `allowed` (no crash, hang or failed boot
  * before) and RESTORE LAST is ON; an autosave that does not load (none, torn, damaged, another format) is ignored.
  * The music now (restored or not) is what is saved: nothing is written until it changes. 1 = restored */
+
 static int autosave_boot(int allowed)
 {
     int rc = 0;
