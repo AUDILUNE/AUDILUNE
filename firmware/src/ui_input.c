@@ -1938,20 +1938,31 @@ static void ui_input(void)
     song.grid = (uint8_t)keys_mode();                 /* (the menu, a dialog: the keys play again; NAME: silent) */
     if (home == BT_HOLD) {
         song.vis_active ^= 1u;
+        song.rec_src &= 1u;
         ui.confirm = 0;
         name_close();
         ui.force = 1;
     } else if (home == BT_TAP) {
         song.vis_active = 0;
+        song.rec_src &= 1u;
         if (ui.menu) {
             menu_close();
             home = BT_NONE;
         }
 
     }
-    if ((song.rec_src & 0x80u) && !((fm1_in.buttons >> panel.btn[B_REC]) & 1u)) {
+    if (rec == BT_HOLD && !ui.menu && !ui.confirm && !name_on()) {
+        song.rec_src |= 0x80u;
+        song.vis_active = 0;
+        ui.force = 1;
+    } else if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {
+        if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))
+            step_rec_toggle();
+        else
+            rec_tap();
+    }
+    if (0) {
         uint32_t ei, tr = song.sel % NTRK;
-        song.rec_src &= 1u;
         for (ei = 0; ei < NENGINES; ei++) {
             if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
                 select_engine(ei);
@@ -1963,6 +1974,7 @@ static void ui_input(void)
         song.vis_active = 0;
         song.page_scope = 0;
         open_family(FAM_EDIT);
+
         ui_message(song.rec_src ? "EXT SAMPLING" : "INT SAMPLING");
         ui.force = 1;
     }
