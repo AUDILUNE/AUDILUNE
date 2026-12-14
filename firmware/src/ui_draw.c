@@ -1780,7 +1780,6 @@ static void audilune_draw_vis(uint16_t acc)
         int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
         ys[i] = clamp(95 - s * 86 / peak, 4, 185);
     }
-    audilune_header("VISUALIZER", acc);
     for (band = 0; band < 2u; band++) {
         int32_t y0 = (int32_t)band * 95;
         cv_begin(240, 95, bg);
@@ -1788,6 +1787,7 @@ static void audilune_draw_vis(uint16_t acc)
             cv_rect(8, 0, 224, 1, mid);
         for (i = 0; i < 224u; i++) {
             int32_t y = ys[i], top = y < 95 ? y : 95, bot = y < 95 ? 95 : y;
+
             int32_t c0 = top > y0 ? top : y0, c1 = bot < y0 + 95 ? bot : y0 + 95;
             if (c1 > c0)
                 cv_rect(8 + (int32_t)i, c0 - y0, 1, c1 - c0, acc);
@@ -1797,7 +1797,8 @@ static void audilune_draw_vis(uint16_t acc)
                     cv_line_t(8 + (int32_t)i - 1, py - y0, 8 + (int32_t)i, y - y0, white, 2);
             }
         }
-        cv_blit(0, 50 + y0);
+        cv_blit(0, 25 + y0);
+
     }
 }
 
