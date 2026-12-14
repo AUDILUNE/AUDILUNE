@@ -1912,15 +1912,17 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
 static void audilune_draw_5row(uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
-    uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, i;
-    const char *title = fam == FAM_HOME ? "HOME" : fam == FAM_SEQ ? "SEQ" : fam == FAM_ARP ? "ARP" :
+    uint32_t sub_pg = (!ui.home && cur_page()->fam == FAM_EDIT) ? (song.vis_mode & 3u) : 0u;
+    uint32_t fam = sub_pg ? (0xF0u + sub_pg) : (ui.home ? FAM_HOME : cur_page()->fam), i;
+    const char *title = sub_pg == 1u ? "TRIM" : sub_pg == 2u ? "LOOP" : sub_pg == 3u ? "CHOP" :
+                        fam == FAM_HOME ? "HOME" : fam == FAM_SEQ ? "SEQ" : fam == FAM_ARP ? "ARP" :
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
                         fam == FAM_EDIT ? "EDIT" :
                         fam == FAM_SAVE ? "SAVE" : "GLO";
     uint32_t total = fam == FAM_FX ? 20u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-                     fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : 5u;
-    uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? (song.sel % 5u) : (song.row_cur % total);
-    uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? 0u : (song.row_top % total);
+                     fam == FAM_EDIT ? 17u : fam == FAM_SAVE ? 3u : 5u;
+    uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? (song.sel % 5u) : (song.row_cur % total);
+    uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? 0u : (song.row_top % total);
 
     if (audilune_last_view != fam) {
         lcd_fill(0, 0, 240, 240, bg);
@@ -1936,12 +1938,67 @@ static void audilune_draw_5row(uint16_t acc)
 
         char lbl[16], sub[12], val[12];
         lbl[0] = sub[0] = val[0] = 0;
-        if ((fam == FAM_SEQ || fam == FAM_ARP) && i > 0u)
+        if ((fam == FAM_SEQ || fam == FAM_ARP || sub_pg) && i > 0u)
             break;
         cv_begin(232, rh, rbg);
         if (i >= total) { cv_blit(4, ry); continue; }
 
-        if (fam == FAM_HOME) {
+        if (sub_pg) {
+            uint32_t tr = song.sel % NTRK;
+            uint32_t st_pct = (uint32_t)(song.fx_var[tr][17u] % 95u);
+            uint32_t en_pct = song.trk_trim[tr] ? song.trk_trim[tr] : 100u;
+            uint32_t chop_n = song.fx_var[tr][18u] == 1u ? 8u : song.fx_var[tr][18u] == 2u ? 16u : 4u;
+            int manual_chop = (song.fx_var[tr][19u] & 1u) != 0u;
+            int edit_end = (song.fx_var[tr][19u] & 2u) != 0u;
+            uint16_t tfg = sel ? bg : white;
+            if (en_pct <= st_pct) en_pct = st_pct + 5u <= 100u ? st_pct + 5u : 100u;
+            lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
+            cv_text(0, 4, &AF_M, lbl, tfg);
+            if (sub_pg == 1u) {
+                str_cpy(sub, edit_end ? "END PT" : "START PT", sizeof sub);
+                fmt_int(val, (int32_t)(edit_end ? en_pct : st_pct));
+                str_cpy(val + str_len(val), "%", 2);
+            } else if (sub_pg == 2u) {
+                str_cpy(sub, (song.env_on[tr] & 0x80u) ? "LOOP ON" : "LOOP OFF", sizeof sub);
+                fmt_int(val, (int32_t)(edit_end ? en_pct : st_pct));
+                str_cpy(val + str_len(val), "%", 2);
+            } else {
+                str_cpy(sub, manual_chop ? "MANUAL" : "AUTO", sizeof sub);
+                fmt_int(val, (int32_t)chop_n);
+                str_cpy(val + str_len(val), " SL", 4);
+            }
+            cv_text_in(63, 4, 106, &AF_M, sub, tfg, rbg);
+            cv_text_r(232, 4, &AF_M, val, tfg, rbg);
+            cv_blit(4, ry);
+            cv_begin(232, 136, bg);
+            cv_rect(4, 24, 224, 68, 0x18E3u);
+            if (sub_pg == 1u || sub_pg == 2u) {
+                int32_t x0 = 4 + (int32_t)(st_pct * 224u / 100u);
+                int32_t x1 = 4 + (int32_t)(en_pct * 224u / 100u);
+                if (x1 <= x0) x1 = x0 + 2;
+                cv_rect(x0, 24, x1 - x0, 68, (sub_pg == 2u && !(song.env_on[tr] & 0x80u)) ? dim : acc);
+                cv_rect(x0, 20, 2, 76, edit_end ? white : acc);
+                cv_rect(x1 - 2, 20, 2, 76, edit_end ? acc : white);
+                {
+                    char b0[8], b1[8];
+                    fmt_int(b0, (int32_t)st_pct); str_cpy(b0 + str_len(b0), "%", 2);
+                    fmt_int(b1, (int32_t)en_pct); str_cpy(b1 + str_len(b1), "%", 2);
+                    cv_text(6, 102, &AF_S, b0, edit_end ? dim : white);
+                    cv_text_r(226, 102, &AF_S, b1, edit_end ? white : dim, bg);
+                }
+            } else {
+                uint32_t s_idx;
+                for (s_idx = 0; s_idx < 16u; s_idx++) {
+                    int32_t sx = 4 + (int32_t)s_idx * 14;
+                    int active = s_idx < chop_n;
+                    int cur_sl = (s_idx == (ui.cursor % chop_n));
+                    cv_rect(sx, 28, 12, 60, active ? (cur_sl ? white : acc) : 0x2104u);
+                }
+                cv_text(6, 102, &AF_S, manual_chop ? "PLAY + KEYS: DROP CHOP" : "SELECT: MODE / CHOP", white);
+            }
+            cv_blit(4, 84);
+            continue;
+        } else if (fam == FAM_HOME) {
             const track_t *t = &trk[idx];
             int muted = t->p[P_MUTE] != 0;
             uint16_t fg = muted ? dim : (sel ? bg : white);
@@ -1953,6 +2010,7 @@ static void audilune_draw_5row(uint16_t acc)
                 sound_name(t, sub);
             audilune_caps(sub);
             {
+
                 char fit[16];
                 text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 102);
                 cv_text_in(54, 4, 104, &AF_M, fit, fg, rbg);
