@@ -1659,26 +1659,39 @@ static uint16_t audilune_hsv565(uint32_t idx)
 
 static uint16_t audilune_accent(void)
 {
-    uint32_t hi = (uint32_t)song.theme % 32u;
-    if (!hi && !theme_lshift)
-        return 0x1EB7u;
-    if (!hi) {
-        int32_t r = 30, g = 214, b = 184;
-        if (theme_lshift <= -12) return 0x0000u;
-        if (theme_lshift >= 12) return 0xFFFFu;
-        if (theme_lshift > 0) {
-            r += (255 - r) * theme_lshift / 12;
-            g += (255 - g) * theme_lshift / 12;
-            b += (255 - b) * theme_lshift / 12;
-        } else {
-            int32_t f = 12 + theme_lshift;
-            r = r * f / 12;
-            g = g * f / 12;
-            b = b * f / 12;
-        }
-        return (uint16_t)((((uint32_t)r >> 3) << 11) | (((uint32_t)g >> 2) << 5) | ((uint32_t)b >> 3));
+    static const uint8_t PAL[16][3] = {
+        {18, 150, 130},  /* 0: TEAL (deep studio teal default) */
+        {242, 110, 18},  /* 1: ORANGE */
+        {235, 24, 24},   /* 2: RED */
+        {150, 22, 54},   /* 3: BURGUNDY */
+        {148, 52, 228},  /* 4: PURPLE */
+        {240, 75, 168},  /* 5: PINK */
+        {35, 120, 245},  /* 6: BLUE */
+        {45, 215, 145},  /* 7: MINT */
+        {135, 142, 150}, /* 8: GREY */
+        {185, 85, 240},  /* 9: VIOLET */
+        {22, 175, 92},   /* 10: EMERALD */
+        {25, 198, 225},  /* 11: CYAN */
+        {72, 68, 215},   /* 12: INDIGO */
+        {242, 95, 82},   /* 13: CORAL */
+        {70, 175, 250},  /* 14: SKY */
+        {185, 160, 245}  /* 15: LAVENDER */
+    };
+    uint32_t idx = (uint32_t)song.theme % 16u;
+    int32_t r = PAL[idx][0], g = PAL[idx][1], b = PAL[idx][2];
+    if (theme_lshift <= -12) return 0x0000u;
+    if (theme_lshift >= 12) return 0xFFFFu;
+    if (theme_lshift > 0) {
+        r += (255 - r) * theme_lshift / 12;
+        g += (255 - g) * theme_lshift / 12;
+        b += (255 - b) * theme_lshift / 12;
+    } else if (theme_lshift < 0) {
+        int32_t f = 12 + theme_lshift;
+        r = r * f / 12;
+        g = g * f / 12;
+        b = b * f / 12;
     }
-    return audilune_hsv565(hi);
+    return (uint16_t)((((uint32_t)r >> 3) << 11) | (((uint32_t)g >> 2) << 5) | ((uint32_t)b >> 3));
 }
 
 static uint32_t timer_end_ms;
@@ -1693,6 +1706,7 @@ static void audilune_timer_sync(void)
     } else {
         timer_end_ms = (fm1_ms + mins * 60000u) | 1u;
         timer_done = 0u;
+
     }
 }
 
@@ -1859,7 +1873,12 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     };
     static const char *const PMODES[3] = {"ONE-SHOT", "CHOP", "CHROMATIC"};
     static const char *const TYPES[3] = {"TRACK", "PATTERN", "PROJECT"};
-    static const char *const THEMES[8] = {"TEAL", "ORANGE", "BURGY", "PURPLE", "PINK", "BLUE", "MINT", "GREY"};
+    static const char *const THEMES[16] = {
+        "TEAL", "ORANGE", "RED", "BURGUNDY",
+        "PURPLE", "PINK", "BLUE", "MINT",
+        "GREY", "VIOLET", "EMERALD", "CYAN",
+        "INDIGO", "CORAL", "SKY", "LAVENDER"
+    };
     static const char *const USBS[3] = {"AUDIO+MIDI", "WEB SYNC", "MIDI ONLY"};
     static const char *const AOUTS[3] = {"SPEAKER", "PHONES", "LINE+LC"};
     uint32_t tr = song.sel % NTRK;
@@ -1896,7 +1915,7 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         static const char *const GLO5[5] = {"THEME", "TIMER", "SYNC", "USB", "AUDIO"};
         uint32_t r = idx % 5u;
         str_cpy(lbl, GLO5[r], 16);
-        if (r == 0u) str_cpy(val, THEMES[song.theme & 7u], 12);
+        if (r == 0u) str_cpy(val, THEMES[song.theme % 16u], 12);
         else if (r == 1u) {
             uint32_t mins = song.bright % 75u;
             if (!mins) str_cpy(val, "OFF", 12);
@@ -1904,6 +1923,8 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         }
         else if (r == 2u) str_cpy(val, N_CLOCK[song.g[G_CLOCK] % 3], 12);
         else if (r == 3u) str_cpy(val, USBS[song.usb_mode % 3u], 12);
+
+
         else str_cpy(val, AOUTS[song.audio_out % 3u], 12);
 
     }
