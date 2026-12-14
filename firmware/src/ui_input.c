@@ -1670,17 +1670,11 @@ static void audilune_knob3_turn(int32_t s)
         t->p[P_ARATE] = (int16_t)((t->p[P_ARATE] + (s > 0 ? 1 : 9)) % 10);
     } else if (fam == FAM_FX) {
         song.fx_val[tr][r] = (uint8_t)clamp((int32_t)song.fx_val[tr][r] + d, 0, 127);
-        if (r == 0u) {
-            int32_t wet = (int32_t)song.fx_val[tr][0u];
-            if (song.fx_on[tr] & (1u << 1u)) t->p[P_REV] = (int16_t)((int32_t)song.fx_val[tr][1u] * wet / 127);
-            if (song.fx_on[tr] & (1u << 2u)) t->p[P_DLY] = (int16_t)((int32_t)song.fx_val[tr][2u] * wet / 127);
-            if (song.fx_on[tr] & (1u << 3u)) t->p[P_CHOR] = (int16_t)((int32_t)song.fx_val[tr][3u] * wet / 127);
-            if (song.fx_on[tr] & (1u << 6u)) t->p[P_DIST] = (int16_t)((int32_t)song.fx_val[tr][6u] * wet / 127);
-        } else if (r == 1u) t->p[P_REV] = song.fx_val[tr][1u];
-        else if (r == 2u) t->p[P_DLY] = song.fx_val[tr][2u];
-        else if (r == 3u) t->p[P_CHOR] = song.fx_val[tr][3u];
-        else if (r == 6u) t->p[P_DIST] = song.fx_val[tr][6u];
-        else if (r == 13u) {
+        if (r == 0u) t->p[P_REV] = song.fx_val[tr][0u];
+        else if (r == 1u) t->p[P_DLY] = song.fx_val[tr][1u];
+        else if (r == 2u) t->p[P_CHOR] = song.fx_val[tr][2u];
+        else if (r == 5u) t->p[P_DIST] = song.fx_val[tr][5u];
+        else if (r == 12u) {
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             if (song.page_scope) {
                 step_t *st = &t->step[ui.cursor % len];
@@ -1702,17 +1696,16 @@ static void audilune_knob3_turn(int32_t s)
                     if (ui.cursor >= nlen) ui.cursor = (uint8_t)(nlen - 1u);
                 }
             }
-        } else if (r == 15u) {
+        } else if (r == 14u) {
             if (!grav_on) {
                 grav_on = 1u;
-
                 grav_trk = (uint8_t)tr;
                 grav_pan0 = t->p[P_PAN];
                 grav_cut0 = t->p[P_ED_FLT];
             }
-
             grav_last_ms = fm1_ms | 1u;
-            if ((song.fx_var[tr][15u] % 5u) == 2u) {
+            if ((song.fx_var[tr][14u] % 5u) == 2u) {
+
                 int32_t amt = (int32_t)song.fx_val[tr][15u];
                 int32_t swirl = (int32_t)((fm1_ms >> 3) & 63u) - 32;
                 int32_t span = (127 - amt) / 2 + 8;
