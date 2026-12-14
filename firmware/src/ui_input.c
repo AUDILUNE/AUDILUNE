@@ -1789,21 +1789,38 @@ static void audilune_knob4_turn(int32_t s)
         else if (r == 7u) t->p[P_LSYNC] = (int16_t)((t->p[P_LSYNC] + (dir > 0 ? 1 : 10)) % 11);
     } else if (fam == FAM_EDIT) {
         step_t *st = &t->step[ui.cursor % NSTEP];
-        if (r == 0u) song.page_scope ^= 1u;
+        uint32_t sub_pg = song.vis_mode & 3u;
+        if (sub_pg == 1u || sub_pg == 2u) {
+            if (song.fx_var[tr][19u] & 2u) {
+                int32_t en = (int32_t)(song.trk_trim[tr] ? song.trk_trim[tr] : 100) + dir * 2;
+                int32_t stp = (int32_t)(song.fx_var[tr][17u] % 95u);
+                song.trk_trim[tr] = (uint8_t)clamp(en, stp + 5, 100);
+            } else {
+                int32_t stp = (int32_t)(song.fx_var[tr][17u] % 95u) + dir * 2;
+                int32_t en = (int32_t)(song.trk_trim[tr] ? song.trk_trim[tr] : 100);
+                song.fx_var[tr][17u] = (uint8_t)clamp(stp, 0, en - 5);
+            }
+        } else if (sub_pg == 3u) {
+            uint32_t chop_n = song.fx_var[tr][18u] == 1u ? 8u : song.fx_var[tr][18u] == 2u ? 16u : 4u;
+            ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : chop_n - 1u)) % chop_n);
+        } else if (r == 0u) song.page_scope ^= 1u;
         else if (r == 2u) {
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             uint32_t nxt = ((len - 1u + (uint32_t)(dir > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
             t->p[P_SLEN] = (int16_t)nxt;
             if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
-        } else if (r == 3u) song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + (dir > 0 ? 1u : 2u)) % 3u);
-        else if (r == 6u) t->p[P_ROOT] = (int16_t)((t->p[P_ROOT] + (dir > 0 ? 1 : 11)) % 12);
-        else if (r == 7u) t->p[P_SCALE] = (int16_t)((t->p[P_SCALE] + (dir > 0 ? 1 : 21)) % 22);
-        else if (r == 8u) t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (dir > 0 ? 1 : 9)) % 10);
-        else if (r == 9u) t->p[P_QUANT] = (int16_t)((t->p[P_QUANT] + (dir > 0 ? 1 : 4)) % 5);
-        else if (r == 11u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
-        else if (r == 13u) step_set_chance(st, (uint32_t)clamp((int32_t)step_chance(st) + dir * 10, 0, 100));
-
-        else if (r == 14u) step_set_ratchet(st, (uint32_t)clamp((int32_t)step_ratchet(st) + dir, 1, 4));
+        } else if (r == 6u) song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + (dir > 0 ? 1u : 2u)) % 3u);
+        else if (r == 8u) {
+            t->p[P_ROOT] = (int16_t)((t->p[P_ROOT] + (dir > 0 ? 1 : 11)) % 12);
+            if (!t->p[P_QUANT]) t->p[P_QUANT] = 1;
+        } else if (r == 9u) {
+            t->p[P_SCALE] = (int16_t)((t->p[P_SCALE] + (dir > 0 ? 1 : 21)) % 22);
+            if (!t->p[P_QUANT]) t->p[P_QUANT] = 1;
+        } else if (r == 10u) t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (dir > 0 ? 1 : 9)) % 10);
+        else if (r == 11u) t->p[P_QUANT] = (int16_t)((t->p[P_QUANT] + (dir > 0 ? 1 : 4)) % 5);
+        else if (r == 13u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
+        else if (r == 15u) step_set_chance(st, (uint32_t)clamp((int32_t)step_chance(st) + dir * 10, 0, 100));
+        else if (r == 16u) step_set_ratchet(st, (uint32_t)clamp((int32_t)step_ratchet(st) + dir, 1, 4));
 
     } else if (fam == FAM_SAVE) {
         if (r == 0u) song.save_type = (uint8_t)((song.save_type + (dir > 0 ? 1u : 2u)) % 3u);
@@ -1811,7 +1828,6 @@ static void audilune_knob4_turn(int32_t s)
     } else if (fam == FAM_GLO) {
         if (r == 0u) song.theme = (uint8_t)((song.theme + (dir > 0 ? 1u : 31u)) % 32u);
         else if (r == 1u) { song.bright = (uint8_t)((song.bright + (dir > 0 ? 15u : 60u)) % 75u); audilune_timer_sync(); }
-
 
         else if (r == 2u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + (dir > 0 ? 1 : 2)) % 3);
         else if (r == 3u) song.usb_mode = (uint8_t)((song.usb_mode + (dir > 0 ? 1u : 2u)) % 3u);
