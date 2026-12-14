@@ -1851,10 +1851,11 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
 }
 static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
-    static const char *const EDIT_N[15] = {
-        "CLEAR", "UNDO", "LENGTH", "PLAY MODE", "TRIM/LOOP",
-        "REVERSE", "KEY", "SCALE", "TIME DIV", "QUANTIZE",
-        "TRANSPOSE", "SWING", "GATE", "PROB", "RATCHET"
+    static const char *const EDIT_N[17] = {
+        "CLEAR", "UNDO", "LENGTH", "TRIM", "LOOP",
+        "CHOP", "PLAY MODE", "REVERSE", "KEY", "SCALE",
+        "TIME DIV", "QUANTIZE", "TRANSPOSE", "SWING", "GATE",
+        "PROB", "RATCHET"
     };
     static const char *const PMODES[3] = {"ONE-SHOT", "CHOP", "CHROMATIC"};
     static const char *const TYPES[3] = {"TRACK", "PATTERN", "PROJECT"};
@@ -1866,23 +1867,24 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     const track_t *t = &trk[tr];
     sub[0] = 0; *on = 1;
     if (fam == FAM_EDIT) {
-
-        uint32_t r = idx % 15u;
+        uint32_t r = idx % 17u;
         str_cpy(lbl, EDIT_N[r], 16);
         if (r == 0u) str_cpy(val, song.page_scope ? "STEP" : "TRACK", 12);
         else if (r == 1u) str_cpy(val, "EXEC", 12);
         else if (r == 2u) fmt_int(val, t->p[P_SLEN]);
-        else if (r == 3u) str_cpy(val, PMODES[song.trk_pmode[tr] % 3u], 12);
-        else if (r == 4u) { fmt_int(val, song.trk_trim[tr] ? song.trk_trim[tr] : 100); str_cpy(val + str_len(val), "%", 2); }
-        else if (r == 5u) str_cpy(val, song.trk_rev[tr] ? "REV" : "FWD", 12);
-        else if (r == 6u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
-        else if (r == 7u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
-        else if (r == 8u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
-        else if (r == 9u) str_cpy(val, N_QUANT[t->p[P_QUANT] % 5], 12);
-        else if (r == 10u) fmt_int(val, t->p[P_TRANS]);
-        else if (r == 11u) fmt_int(val, step_nudge(&t->step[ui.cursor % NSTEP]));
-        else if (r == 12u) fmt_int(val, t->p[P_SGATE]);
-        else if (r == 13u) fmt_int(val, (int32_t)step_chance(&t->step[ui.cursor % NSTEP]));
+        else if (r == 3u) str_cpy(val, "OPEN", 12);
+        else if (r == 4u) str_cpy(val, "OPEN", 12);
+        else if (r == 5u) str_cpy(val, "OPEN", 12);
+        else if (r == 6u) str_cpy(val, PMODES[song.trk_pmode[tr] % 3u], 12);
+        else if (r == 7u) str_cpy(val, song.trk_rev[tr] ? "REV" : "FWD", 12);
+        else if (r == 8u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
+        else if (r == 9u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
+        else if (r == 10u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
+        else if (r == 11u) str_cpy(val, N_QUANT[t->p[P_QUANT] % 5], 12);
+        else if (r == 12u) fmt_int(val, t->p[P_TRANS]);
+        else if (r == 13u) fmt_int(val, step_nudge(&t->step[ui.cursor % NSTEP]));
+        else if (r == 14u) fmt_int(val, t->p[P_SGATE]);
+        else if (r == 15u) fmt_int(val, (int32_t)step_chance(&t->step[ui.cursor % NSTEP]));
         else { val[0] = 'x'; val[1] = (char)('0' + step_ratchet(&t->step[ui.cursor % NSTEP])); val[2] = 0; }
     } else if (fam == FAM_SAVE) {
         uint32_t r = idx % 3u;
@@ -1903,6 +1905,7 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         else if (r == 2u) str_cpy(val, N_CLOCK[song.g[G_CLOCK] % 3], 12);
         else if (r == 3u) str_cpy(val, USBS[song.usb_mode % 3u], 12);
         else str_cpy(val, AOUTS[song.audio_out % 3u], 12);
+
     }
 
 }
