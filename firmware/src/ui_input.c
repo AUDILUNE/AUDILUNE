@@ -1542,7 +1542,7 @@ static uint8_t save_grid_col;
 static uint32_t audilune_page_total(uint32_t fam)
 {
     return fam == FAM_FX ? 20u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-           fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : 5u;
+           fam == FAM_EDIT ? 17u : fam == FAM_SAVE ? 3u : 5u;
 
 }
 
@@ -1553,6 +1553,19 @@ static void audilune_select_exec(void)
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
     uint32_t r = song.row_cur % audilune_page_total(fam);
+    if (song.rec_src & 0x80u) {
+        uint32_t ei;
+        for (ei = 0; ei < NENGINES; ei++) {
+            if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
+                select_engine(ei);
+                break;
+            }
+        }
+        song.trk_pmode[tr] = 0u;
+        ui_message((song.rec_src & 1u) ? "EXTERNAL SET" : "INTERNAL SET");
+        ui.force = 1;
+        return;
+    }
     if (fam == FAM_HOME) {
         t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
         ui_say(t->p[P_MUTE] ? "MUTED T" : "UNMUTED T", (char[]){(char)('1' + tr), 0});
@@ -1582,12 +1595,31 @@ static void audilune_select_exec(void)
     } else if (fam == FAM_LFO) {
         song.lfo_on[tr] ^= (uint8_t)(1u << r);
     } else if (fam == FAM_EDIT) {
-        if (r == 0u) {
+        uint32_t sub_pg = song.vis_mode & 3u;
+        if (sub_pg == 1u) {
+            song.fx_var[tr][19u] ^= 2u;
+            ui_message((song.fx_var[tr][19u] & 2u) ? "START FIXED" : "END FIXED");
+        } else if (sub_pg == 2u) {
+            song.env_on[tr] ^= 0x80u;
+            ui_message((song.env_on[tr] & 0x80u) ? "LOOP ON" : "LOOP OFF");
+        } else if (sub_pg == 3u) {
+            if (!(song.fx_var[tr][19u] & 1u)) {
+                song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + 1u) % 3u);
+                if (song.fx_var[tr][18u] == 0u) song.fx_var[tr][19u] |= 1u;
+            } else {
+                song.fx_var[tr][19u] &= (uint8_t)~1u;
+                song.fx_var[tr][18u] = 0u;
+            }
+        } else if (r == 0u) {
             if (song.page_scope) { step_clear(&t->step[ui.cursor % NSTEP]); ui_message("STEP CLEARED"); }
             else { track_defaults_steps(t); ui_message("TRACK CLEARED"); }
         } else if (r == 1u) { undo_swap(); }
-        else if (r == 3u) { song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 3u); }
-        else if (r == 5u) { song.trk_rev[tr] ^= 1u; }
+        else if (r == 3u || r == 4u || r == 5u) {
+            song.vis_mode = (uint8_t)(r - 2u);
+            song.fx_var[tr][19u] &= (uint8_t)~2u;
+        }
+        else if (r == 6u) { song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 3u); }
+        else if (r == 7u) { song.trk_rev[tr] ^= 1u; }
     } else if (fam == FAM_SAVE) {
         if (r == 0u) song.save_type = (uint8_t)((song.save_type + 1u) % 3u);
         else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + 1u) % 5u);
@@ -1603,6 +1635,7 @@ static void audilune_select_exec(void)
         else if (r == 2u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + 1) % 3);
 
         else if (r == 3u) { song.usb_mode = (uint8_t)((song.usb_mode + 1u) % 3u); }
+
 
         else if (r == 4u) { song.audio_out = (uint8_t)((song.audio_out + 1u) % 3u); }
     }
