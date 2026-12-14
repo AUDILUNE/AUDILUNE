@@ -2314,75 +2314,7 @@ static void ui_input(void)
                     uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 15u)) % 16u;
                     user_idx[tr] = (uint8_t)u;
                     up_ui(0u, u);
-                } else {
-                    const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
-                    uint32_t np = e->npresets ? e->npresets : 1u;
-                    uint32_t pos = ((uint32_t)cat_pos[tr] + (dir > 0 ? 1u : np - 1u)) % np;
-                    cat_pos[tr] = (uint8_t)pos;
-                    preset_step(dir);
-                }
-                ui.force = 1;
-            }
-        }
-
-                    tt_start_ms = fm1_ms;
-                    for (ti = 0; ti < NTRK; ti++)
-                        tt_base[ti] = trk[ti].seq_idx;
-                }
-                tt_last_ms = fm1_ms | 1u;
-                for (ti = 0; ti < NTRK; ti++) {
-                    uint32_t len = (uint32_t)clamp(trk[ti].p[P_SLEN], 1, NSTEP);
-                    trk[ti].seq_idx = (uint8_t)(((int32_t)trk[ti].seq_idx + dir + (int32_t)len) % (int32_t)len);
-                }
-                ui_message(dir < 0 ? "REWIND" : "FAST FWD");
-                ui.force = 1;
-            } else if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
-
-                uint32_t cat = cat_idx[tr] % 7u;
-                pr_ms = fm1_ms | 1u;
-
-                pr_dir = (int8_t)dir;
-                if (cat == 6u) {
-                    uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 14u)) % 15u;
-                            if (TSEL->eng_req != ei)
-
-                                select_engine(ei);
-                            break;
-                        }
-                    }
-                    if (TSEL->preset)
-                        preset_step(-(int32_t)TSEL->preset);
-                }
-                if (ui.home) {
-                    ui_message(CAT_N[cat]);
-                    ui.msg_t = 65u;
-                }
-                ui.force = 1;
-            }
-        }
-
-        if (grav_on && (uint32_t)(fm1_ms - grav_last_ms) >= 220u) {
-            track_t *gt = &trk[grav_trk % NTRK];
-            gt->p[P_PAN] = grav_pan0;
-            gt->p[P_ED_FLT] = grav_cut0;
-            gt->p[P_DIST] = song.fx_val[grav_trk % NTRK][5u];
-            song.fx_val[grav_trk % NTRK][14u] = 0u;
-            grav_on = 0u;
-            ui.force = 1;
-        }
-        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: strictly browse presets in active category */
-            static uint32_t pr_ms;
-            static int8_t pr_dir;
-            int32_t dir = s > 0 ? 1 : -1;
-            if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
-                uint32_t cat = cat_idx[tr] % 7u;
-                pr_ms = fm1_ms | 1u;
-                pr_dir = (int8_t)dir;
-                if (cat == 6u) {
-                    uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 15u)) % 16u;
-                    user_idx[tr] = (uint8_t)u;
-                    up_ui(0u, u);
-                } else {
+                 } else {
                     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
                     uint32_t np = e->npresets ? e->npresets : 1u;
                     uint32_t pos = ((uint32_t)cat_pos[tr] + (dir > 0 ? 1u : np - 1u)) % np;
@@ -2393,6 +2325,7 @@ static void ui_input(void)
             }
         }
     }
+
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
         uint32_t fam = cur_fam(), tr = song.sel % NTRK;
         uint32_t sub_pg = (fam == FAM_EDIT) ? (song.vis_mode & 3u) : 0u;
