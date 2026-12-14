@@ -1412,9 +1412,15 @@ static void autosave_poll(void)
     as.last = fm1_ms;
     as.wrote = 1;
     project_capture(&proj_scratch);
+    proj_scratch.rsv = (uint8_t)(song.load_slot % 5u);
+    proj_scratch.sum = proj_sum(&proj_scratch);
     proj_wire_gen++;
     as.err = !proj_pack(&proj_wire, &proj_scratch) || st_save(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire) != 0;
     if (!as.err) {
+        uint32_t sl = song.load_slot & 3u;
+        (void)st_save(OBJ_PROJECT0 + sl, &proj_wire, sizeof proj_wire);
+        memcpy(&proj_slot[sl], &proj_wire, sizeof proj_wire);
+        proj_cur = (uint8_t)sl;
         as.saved = sig;
         as.writes++;
     }
@@ -1433,8 +1439,13 @@ static int autosave_boot(int allowed)
         proj_wire_gen++;
         n = st_load(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire);
         if (n > 0 && proj_import(&proj_scratch, &proj_wire, n)) {
+            uint8_t saved_slot = (uint8_t)(proj_scratch.rsv % 5u);
             proj_bound(&proj_scratch);
             if (!project_restore_runtime(&proj_scratch)) {
+                song.load_slot = saved_slot;
+                song.save_slot = saved_slot;
+                proj_cur = (uint8_t)(saved_slot & 3u);
+                pat_from_set((saved_slot & 3u) + 1u);
                 ui_message("RESTORED");
                 rc = 1;
             }
