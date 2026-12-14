@@ -2350,8 +2350,23 @@ static void ui_input(void)
             song.fx_var[tr][19u] ^= 2u;
         } else if (sub_pg == 3u) {
             song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + (s > 0 ? 1u : 2u)) % 3u);
-        } else if (fam == FAM_SEQ && drum_track(TSEL)) {
-            ui.lane = (uint8_t)(((int32_t)ui.lane + (s > 0 ? 1 : -1) + (int32_t)DV_NLANE) % (int32_t)DV_NLANE);
+        } else if (fam == FAM_SEQ) {
+            if (drum_track(TSEL)) {
+                if (!song.row_cur) {
+                    song.row_cur = 1u;
+                    ui.lane = (uint8_t)(s > 0 ? 0u : (DV_NLANE - 1u));
+                } else if (s > 0 && (ui.lane % DV_NLANE) == (DV_NLANE - 1u)) {
+                    song.row_cur = 0u;
+                } else if (s < 0 && (ui.lane % DV_NLANE) == 0u) {
+                    song.row_cur = 0u;
+                } else {
+                    ui.lane = (uint8_t)(((int32_t)ui.lane + (s > 0 ? 1 : -1) + (int32_t)DV_NLANE) % (int32_t)DV_NLANE);
+                }
+            } else {
+                song.row_cur ^= 1u;
+            }
+        } else if (fam == FAM_ARP) {
+            song.row_cur ^= 1u;
         } else if (fam == FAM_HOME) {
             int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
             track_select((uint32_t)next);
@@ -2378,6 +2393,7 @@ static void ui_input(void)
             continue;
         if (mom_down())                                 /* (LFO + a knob, MOMENTARY or not: LFO's release opens no page) */
             ui.pg_down &= (uint16_t)~(1u << panel.btn[B_LFO]);
+
         if ((held = lock_held()) != 0u) {               /* a step held on STEP: KNOB k locks (parameter locks) */
             lock_turn(k, s, held);
 
