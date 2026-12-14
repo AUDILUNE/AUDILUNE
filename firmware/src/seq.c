@@ -1259,9 +1259,15 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
 }
 #define TRK_PAT_STEPS 16u
 typedef struct { uint8_t note[4], hit, meta; } trk_pstep_t;
-static trk_pstep_t trk_pat_steps[NTRK][5][TRK_PAT_STEPS];
+static trk_pstep_t trk_pat_p03[4][5][TRK_PAT_STEPS] __attribute__((section(".pool")));
+static trk_pstep_t trk_pat_p4[5][TRK_PAT_STEPS];
 static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
+
+static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
+{
+    return tr < 4u ? trk_pat_p03[tr][s] : trk_pat_p4[s];
+}
 
 static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
 {
@@ -1270,7 +1276,6 @@ static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
     d->hit = s->hit;
     d->meta = (uint8_t)((s->n & 7u) | ((s->time & 3u) << 3) | ((s->flags & 3u) << 5));
 }
-
 
 static void trk_pat_unpack(step_t *d, const trk_pstep_t *s)
 {
@@ -1293,14 +1298,15 @@ static void trk_pat_ensure(uint32_t tr)
     trk_pat_init[tr] = 1u;
     trk_pat_cur[tr] = 0u;
     for (s = 0; s < 5u; s++) {
+        trk_pstep_t *buf = trk_pat_buf(tr, s);
         if (s == 0u) {
-            for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&trk_pat_steps[tr][0][i], &t->step[i]);
+            for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&buf[i], &t->step[i]);
             trk_pat_len[tr][0] = t->p[P_SLEN];
             trk_pat_div[tr][0] = t->p[P_SDIV];
         } else {
             for (i = 0; i < TRK_PAT_STEPS; i++) {
-                memset(&trk_pat_steps[tr][s][i], 0, sizeof(trk_pstep_t));
-                trk_pat_steps[tr][s][i].meta = (uint8_t)(ST_REST << 3);
+                memset(&buf[i], 0, sizeof(trk_pstep_t));
+                buf[i].meta = (uint8_t)(ST_REST << 3);
             }
             trk_pat_len[tr][s] = 16;
             trk_pat_div[tr][s] = t->p[P_SDIV];
@@ -1311,8 +1317,28 @@ static void trk_pat_ensure(uint32_t tr)
 static void trk_pat_apply(uint32_t tr, uint32_t dst)
 {
     track_t *t = &trk[tr % NTRK];
+    trk_pstep_t *cbuf, *dbuf;
     uint32_t cur, i;
     tr %= NTRK;
+    dst %= 5u;
+    trk_pat_ensure(tr);
+    cur = trk_pat_cur[tr] % 5u;
+    cbuf = trk_pat_buf(tr, cur);
+    dbuf = trk_pat_buf(tr, dst);
+    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&cbuf[i], &t->step[i]);
+    trk_pat_len[tr][cur] = t->p[P_SLEN];
+    trk_pat_div[tr][cur] = t->p[P_SDIV];
+    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_unpack(&t->step[i], &dbuf[i]);
+    for (i = TRK_PAT_STEPS; i < NSTEP; i++) {
+        memset(&t->step[i], 0, sizeof(step_t));
+        t->step[i].time = ST_REST;
+    }
+    t->p[P_SLEN] = trk_pat_len[tr][dst];
+    t->p[P_SDIV] = trk_pat_div[tr][dst];
+    trk_pat_cur[tr] = (uint8_t)dst;
+    trk_pat_next[tr] = 0u;
+}
+
     dst %= 5u;
     trk_pat_ensure(tr);
     cur = trk_pat_cur[tr] % 5u;
