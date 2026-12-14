@@ -1920,7 +1920,7 @@ static void audilune_draw_5row(uint16_t acc)
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
                         fam == FAM_EDIT ? "EDIT" :
                         fam == FAM_SAVE ? "SAVE" : "GLO";
-    uint32_t total = fam == FAM_FX ? 19u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
+    uint32_t total = fam == FAM_FX ? 20u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
                      fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : 5u;
     uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? (song.sel % 5u) : (song.row_cur % total);
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP) ? 0u : (song.row_top % total);
@@ -1963,6 +1963,7 @@ static void audilune_draw_5row(uint16_t acc)
             if (muted) cv_text_r(232, 4, &AF_M, "MUTE", dim, rbg);
             else {
                 int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
+
                 uint16_t vfg = sel ? bg : white;
                 int32_t vw;
                 fmt_int(val, pct);
