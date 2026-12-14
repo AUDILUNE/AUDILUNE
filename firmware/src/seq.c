@@ -1259,7 +1259,7 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
 }
 #define TRK_PAT_STEPS 16u
 typedef struct { uint8_t note[4], hit, meta; } trk_pstep_t;
-static trk_pstep_t trk_pat_steps[NTRK][5][TRK_PAT_STEPS] __attribute__((section(".pool")));
+static trk_pstep_t trk_pat_steps[NTRK][5][TRK_PAT_STEPS];
 static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 
@@ -1270,6 +1270,7 @@ static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
     d->hit = s->hit;
     d->meta = (uint8_t)((s->n & 7u) | ((s->time & 3u) << 3) | ((s->flags & 3u) << 5));
 }
+
 
 static void trk_pat_unpack(step_t *d, const trk_pstep_t *s)
 {
