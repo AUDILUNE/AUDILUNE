@@ -1301,7 +1301,6 @@ static void trk_pat_apply(uint32_t tr, uint32_t dst)
     t->p[P_SDIV] = trk_pat_div[tr][dst];
     trk_pat_cur[tr] = (uint8_t)dst;
     trk_pat_next[tr] = 0u;
-    ui.force = 1;
 }
 
 /* step seq_idx starts (seq_tick; top: PLAY's or a SONG section's first): a loop's first counts it (seq_cond_miss), a
@@ -1323,6 +1322,7 @@ static void seq_tick(track_t *t, uint32_t n)
 {
     uint32_t period, len, top;
     if (song.g[G_CLOCK])
+
         n = midi_grid_advance(&midi_seq_grid[trk_index(t)], n, (uint32_t)t->p[P_SDIV]);
     if (t->seq_n && !t->seq_hold) {
         if (t->seq_off <= n)
@@ -1591,47 +1591,3 @@ static void events_block(uint32_t n)
         song.tick++;
 }
 
-static step_t trk_pat_steps[NTRK][5][NSTEP] __attribute__((section(".pool")));
-static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
-static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
-
-static void trk_pat_ensure(uint32_t tr)
-{
-    uint32_t s, i;
-    track_t *t = &trk[tr % NTRK];
-    if (trk_pat_init[tr]) return;
-    trk_pat_init[tr] = 1u;
-    trk_pat_cur[tr] = 0u;
-    for (s = 0; s < 5u; s++) {
-        if (s == 0u) {
-            memcpy(trk_pat_steps[tr][0], t->step, sizeof t->step);
-            trk_pat_len[tr][0] = t->p[P_SLEN];
-            trk_pat_div[tr][0] = t->p[P_SDIV];
-        } else {
-            for (i = 0; i < NSTEP; i++) {
-                memset(&trk_pat_steps[tr][s][i], 0, sizeof(step_t));
-                trk_pat_steps[tr][s][i].time = ST_REST;
-            }
-            trk_pat_len[tr][s] = 16;
-            trk_pat_div[tr][s] = t->p[P_SDIV];
-        }
-    }
-}
-
-static void trk_pat_apply(uint32_t tr, uint32_t dst)
-{
-    track_t *t = &trk[tr % NTRK];
-    uint32_t cur;
-    tr %= NTRK;
-    dst %= 5u;
-    trk_pat_ensure(tr);
-    cur = trk_pat_cur[tr] % 5u;
-    memcpy(trk_pat_steps[tr][cur], t->step, sizeof t->step);
-    trk_pat_len[tr][cur] = t->p[P_SLEN];
-    trk_pat_div[tr][cur] = t->p[P_SDIV];
-    memcpy(t->step, trk_pat_steps[tr][dst], sizeof t->step);
-    t->p[P_SLEN] = trk_pat_len[tr][dst];
-    t->p[P_SDIV] = trk_pat_div[tr][dst];
-    trk_pat_cur[tr] = (uint8_t)dst;
-    trk_pat_next[tr] = 0u;
-}
