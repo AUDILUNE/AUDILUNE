@@ -1585,8 +1585,8 @@ static void audilune_select_exec(void)
             if (song.page_scope) { step_clear(&t->step[ui.cursor % NSTEP]); ui_message("STEP CLEARED"); }
             else { track_defaults_steps(t); ui_message("TRACK CLEARED"); }
         } else if (r == 1u) { undo_swap(); }
-        else if (r == 2u) { song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 3u); }
-        else if (r == 4u) { song.trk_rev[tr] ^= 1u; }
+        else if (r == 3u) { song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 3u); }
+        else if (r == 5u) { song.trk_rev[tr] ^= 1u; }
     } else if (fam == FAM_SAVE) {
         if (r == 0u) song.save_type = (uint8_t)((song.save_type + 1u) % 3u);
         else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + 1u) % 5u);
