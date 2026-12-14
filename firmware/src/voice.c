@@ -766,6 +766,22 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         SPREAD_SUM(out, t);                /* out: every voice; spread_buf: the left ones */
     if (e->post)                                        /* the engine's own effect over the part (ADPCM: its echo) */
         nr += e->post(t, out, n);
+    if (nr && e != &ENG_DRUM) {
+        static int32_t low_lp[NTRK];
+        int32_t pk = 0, gain, lp = low_lp[ti % NTRK];
+        for (i = 0; i < n; i++) {
+            int32_t a = out[i] < 0 ? -out[i] : out[i];
+            if (a > pk) pk = a;
+        }
+        gain = pk < 4096 ? 680 : pk < 10240 ? (680 - ((pk - 4096) * 296) / 6144) : pk < 18000 ? (384 - ((pk - 10240) * 128) / 7760) : 256;
+        for (i = 0; i < n; i++) {
+            int32_t s = out[i];
+            lp += (s - lp) >> 5;
+            s = ((s + (lp >> 1)) * gain) >> 8;
+            out[i] = clamp(s, -30000, 30000);
+        }
+        low_lp[ti % NTRK] = lp;
+    }
     if (fade) {
         for (i = 0; i < 8u; i++)
             t->p[P_E0 + i] = pe_new[i];
