@@ -1257,8 +1257,8 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
         t->nd_early = at < t->nd_late ? t->nd_late : at;   /* (never before this step's own late play) */
     }
 }
-#define TRK_PAT_STEPS 24u
-static step_t trk_pat_steps[NTRK][5][TRK_PAT_STEPS] __attribute__((section(".pool")));
+#define TRK_PAT_STEPS 16u
+static step_t trk_pat_steps[NTRK][5][TRK_PAT_STEPS];
 static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 
@@ -1308,6 +1308,7 @@ static void trk_pat_apply(uint32_t tr, uint32_t dst)
 }
 
 /* step seq_idx starts (seq_tick; top: PLAY's or a SONG section's first): a loop's first counts it (seq_cond_miss), a
+
  * recorded note held ties into it (not inlined: once a step, off the audio ISR's loop) */
 static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32_t len)
 {
