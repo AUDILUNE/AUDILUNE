@@ -2180,6 +2180,28 @@ static void ui_draw_page(uint32_t counting)
                 }
                 cv_blit(9, 9 + r * 14u);
             }
+        } else if (song.rec_src & 0x80u) {
+            const uint16_t bg = 0x0000u, white = 0xFFFFu;
+            uint32_t sel_src = song.rec_src & 1u, r;
+            if (audilune_last_view != 0xFDu) {
+                lcd_fill(0, 0, 240, 240, bg);
+                audilune_last_view = 0xFDu;
+            }
+            audilune_header("SAMPLE", acc);
+            for (r = 0; r < 2u; r++) {
+                int sel = (r == sel_src);
+                uint16_t rbg = sel ? white : bg, fg = sel ? bg : white;
+                cv_begin(232, 36, rbg);
+                cv_text(10, 8, &AF_M, r == 0u ? "INTERNAL" : "EXTERNAL", fg);
+                cv_text_r(222, 8, &AF_M, r == 0u ? "RESAMPLE" : "AUDIO IN", sel ? bg : acc, rbg);
+                if (!sel) {
+                    cv_rect(0, 0, 232, 1, acc);
+                    cv_rect(0, 35, 232, 1, acc);
+                    cv_rect(0, 0, 1, 36, acc);
+                    cv_rect(231, 0, 1, 36, acc);
+                }
+                cv_blit(4, 72 + (int32_t)r * 44);
+            }
         } else if (song.vis_active) audilune_draw_vis(acc);
         else audilune_draw_5row(acc);
         if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
@@ -2198,6 +2220,7 @@ static void ui_draw_page(uint32_t counting)
         const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu, teal = 0x073Au;
         char hdr[16];
         uint32_t i;
+
         if (ui.force)
             lcd_fill(0, 0, 240, 240, bg);
         cv_begin(240, 24, bg);
