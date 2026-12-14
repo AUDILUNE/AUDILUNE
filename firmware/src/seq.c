@@ -1258,7 +1258,7 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
     }
 }
 
-static step_t trk_pat_steps[NTRK][5][NSTEP] __attribute__((section(".pool")));
+static step_t trk_pat_steps[NTRK][5][NSTEP];
 static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 
@@ -1283,6 +1283,7 @@ static void trk_pat_ensure(uint32_t tr)
             trk_pat_div[tr][s] = t->p[P_SDIV];
         }
     }
+
 }
 
 static void trk_pat_apply(uint32_t tr, uint32_t dst)
