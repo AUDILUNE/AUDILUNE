@@ -284,7 +284,7 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     k.extra = (uint8_t)clamp(k.extra + p[P_E4] - 64, 0, 127);
     k.accent = (uint8_t)clamp(acc >> 9, 0, 127);         /* (Q16 -> 0..127) */
     k.tune = (int16_t)(L->st * 16 + (p[P_E1] - 64) * 3);   /* +-12 semitones */
-    if (r == DV_HATO || r == DV_RIDE || r == DV_COWB) {
+    if (r == DV_HATO || r == DV_BELL) {
         if (k.tone > 46u) k.tone = 46u;
         if (k.decay > 54u) k.decay = 54u;
         if (k.extra > 48u) k.extra = 48u;
@@ -298,6 +298,7 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     }
     if (dv_uses_metal(L->c.type) && (L->v.live || L->v.trig))
         dv_metal_run(&L->mb, mb, n);
+
 
     dv_run(&L->c, &L->v, mb, y, n);
     if ((drum_mute[(uint32_t)(t - trk) % NPART] >> ((uint32_t)v->s[0] & (DV_NLANE - 1u))) & 1u)
@@ -350,6 +351,7 @@ static const preset_t DRUM_PRESETS[] = {
     {"GLASS", {DK_PERC, 76, 62, 82, 52, 100, 1, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 26, 42), PAT(12)},
     {"BRUSHED", {DK_STD, 62, 48, 58, 44, 102, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 26), PAT(12)},
     {"WOODSHOP", {DK_77, 68, 54, 44, 72, 112, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 12, 24), PAT(12)},
+    {"MACHSHOP", {DK_PERC, 54, 48, 62, 92, 124, 1, 28}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 10, 32), PAT(12)},
     {"TABLA", {DK_66, 66, 56, 74, 62, 110, 1, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 14, 28), PAT(12)},
     {"LIQUID", {DK_DEEP, 70, 44, 88, 38, 100, 1, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 30, 44), PAT(12)},
 };
@@ -367,6 +369,7 @@ static const engine_t ENG_DRUM = {
 
         {"KICK", F_ENUM, 0, 1, 0, N_DRUM_KICK, 0},
         {"DRV", F_PCT, 0, 127, 0, 0, 0},
+
     },
 
     .presets = DRUM_PRESETS,
