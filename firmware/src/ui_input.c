@@ -2230,25 +2230,25 @@ static void ui_input(void)
 
         }
     }
-    song.grid = (uint8_t)((!ui.menu && !ui.confirm && !name_on() && cur_fam() == FAM_ARP) ? 4u : keys_mode());
-#if FELUCCA_SLICE
-    if (notes && slice_page_on())                       /* SLICES: a key picks the slice it plays */
-        slice_keys_pick(notes);
-#endif
-    lock_keys();                                        /* (a grid key on a hit let go: the hit goes) */
-    if (song.grid == 3u) {
-        song_keys(notes);
-    } else if (song.grid && song.grid < 4u) {
-        grid_keys(notes);
-    } else if (song.seq_mode && cur_page()->graph == GR_ROLL) {   /* STEP */
-        if (seq_counting() || live_rec_sel() || !((song.rec >> song.sel) & 1u)) /* LIVE REC uses the playhead;
-                                                         * unarmed keys only play */
+    song.grid = (uint8_t)((!ui.menu && !ui.confirm && !name_on() && cur_fam() == FAM_ARP) ? 4u : 0u);
+    if (!ui.menu && !ui.confirm && !name_on() && cur_fam() == FAM_SEQ) {
+        uint32_t tr = song.sel % NTRK;
+        track_t *t = &trk[tr];
+        if (!((song.rec >> tr) & 1u) || song.playing || seq_counting()) {
             ui.entry_open = 0;
-        else if (!chain_busy())
-            seq_entry(notes);                           /* STEP REC uses the cursor even during playback */
-
-        else if (notes)
-            ui_message("STOP TO EDIT");
+        } else if (!chain_busy() && notes) {
+            if (drum_track(t)) {
+                uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+                uint32_t si = ui.cursor % len, k;
+                for (k = 0; k < 27u; k++) {
+                    if (!((notes >> k) & 1u) || key_black(k)) continue;
+                    grid_hit(t, si, key_place(k) % DV_NLANE, 1);
+                }
+                ui.force = 1;
+            } else {
+                seq_entry(notes);
+            }
+        }
     }
 
     /* #102: the knobs a layer took above are not read again here. The TIMER5 scan (10 kHz) counts detents while this
@@ -2278,6 +2278,7 @@ static void ui_input(void)
                     for (ei = 0; ei < NENGINES; ei++) {
                         if (str_eq(ENGINES[ei]->name, CAT_E[cat])) {
                             if (TSEL->eng_req != ei)
+
                                 select_engine(ei);
                             break;
                         }
