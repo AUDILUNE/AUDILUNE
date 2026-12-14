@@ -372,20 +372,22 @@ typedef struct {
     uint8_t row_cur, row_top;    /* 5-row page list cursor & top scroll index */
     uint8_t save_type, save_slot;/* SAVE page: type (TRACK/PATTERN/SONG), slot (0..4) */
     uint8_t load_type, load_slot;/* GLOBAL -> LOAD: type (TRACK/PATTERN/SONG), slot (0..4) */
-    uint32_t fx_on[NTRK];        /* bitmask of active FX rows 0..18 (14 FX + 5 USER FX .alfx) */
-    uint8_t fx_var[NTRK][19];    /* inline KNOB 4 variant 0..4 per FX row */
-    uint8_t fx_val[NTRK][19];    /* stored intensity 0..127 per FX row */
+    uint32_t fx_on[NTRK];        /* bitmask of active FX rows 0..19 (WET/DRY + 14 FX + 5 USER FX .alfx) */
+    uint8_t fx_var[NTRK][20];    /* inline KNOB 4 variant 0..4 per FX row */
+    uint8_t fx_val[NTRK][20];    /* stored intensity 0..127 per FX row */
     uint8_t env_on[NTRK];        /* bitmask of active ENV rows 0..5 */
     uint8_t lfo_on[NTRK];        /* bitmask of active LFO rows 0..7 */
     uint8_t trk_pmode[NTRK];     /* 0: ONE-SHOT, 1: CHOP, 2: CHROMATIC */
     uint8_t trk_rev[NTRK];       /* 0: FWD, 1: REVERSE */
     uint8_t trk_trim[NTRK];      /* 0..100% trim/loop window */
+    uint8_t rec_src;             /* 0: INTERNAL, 1: EXTERNAL (Hold REC sampling source) */
 } song_t;
 
 #define ROUTE_SEL 1
 #define ROUTE_TRACK 5                /* G_ROUTE: TRACK, each track on its own channel (song.mch) */
 #define MCH_OMNI 16u
 #define MCH_OFF 17u
+
 #define MCH_N 18u                    /* channels 1..16, OMNI, OFF */
 
 static track_t trk[NTRK] __attribute__((section(".pool")));   /* the instrument: five parts */
