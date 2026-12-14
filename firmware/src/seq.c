@@ -1339,23 +1339,6 @@ static void trk_pat_apply(uint32_t tr, uint32_t dst)
     trk_pat_next[tr] = 0u;
 }
 
-    dst %= 5u;
-    trk_pat_ensure(tr);
-    cur = trk_pat_cur[tr] % 5u;
-    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&trk_pat_steps[tr][cur][i], &t->step[i]);
-    trk_pat_len[tr][cur] = t->p[P_SLEN];
-    trk_pat_div[tr][cur] = t->p[P_SDIV];
-    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_unpack(&t->step[i], &trk_pat_steps[tr][dst][i]);
-    for (i = TRK_PAT_STEPS; i < NSTEP; i++) {
-        memset(&t->step[i], 0, sizeof(step_t));
-        t->step[i].time = ST_REST;
-    }
-    t->p[P_SLEN] = trk_pat_len[tr][dst];
-    t->p[P_SDIV] = trk_pat_div[tr][dst];
-    trk_pat_cur[tr] = (uint8_t)dst;
-    trk_pat_next[tr] = 0u;
-}
-
 /* step seq_idx starts (seq_tick; top: PLAY's or a SONG section's first): a loop's first counts it (seq_cond_miss), a
 
  * recorded note held ties into it (not inlined: once a step, off the audio ISR's loop) */
@@ -1363,6 +1346,7 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
 {
 
     uint32_t tr = trk_index(t);
+
     if (!t->seq_idx) {
         if (tr < NTRK && trk_pat_next[tr]) {
             trk_pat_apply(tr, (uint32_t)trk_pat_next[tr] - 1u);
