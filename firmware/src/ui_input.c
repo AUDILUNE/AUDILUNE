@@ -2170,6 +2170,8 @@ static void ui_input(void)
             uint32_t prev_fam = cur_fam();
 
             song.vis_active = 0;
+            song.vis_mode = 0;
+            song.rec_src &= 1u;
             if (pb == B_EDIT)
                 song.page_scope = (uint8_t)(prev_fam == FAM_SEQ ? 1u : 0u);
             if (pb == B_SEQ && drum_track(TSEL)) {
@@ -2186,6 +2188,8 @@ static void ui_input(void)
         }
     if (save == BT_TAP) {
         song.vis_active = 0;
+        song.vis_mode = 0;
+        song.rec_src &= 1u;
         song.row_cur = 0;
         song.row_top = 0;
         ui.force = 1;
@@ -2211,18 +2215,19 @@ static void ui_input(void)
                 uint32_t tr = song.sel % NTRK, r = song.row_cur % 20u;
                 fx_hold_t0 |= 2u;
                 ui.pg_down &= (uint16_t)~(1u << fx_id);
-                song.fx_val[tr][r] = (r == 0u) ? 127u : (r == 8u) ? 64u : 0u;
+                song.fx_val[tr][r] = (r == 7u) ? 64u : 0u;
                 song.fx_on[tr] &= ~(1u << r);
-                if (r == 1u) trk[tr].p[P_REV] = 0;
-                else if (r == 2u) trk[tr].p[P_DLY] = 0;
-                else if (r == 3u) trk[tr].p[P_CHOR] = 0;
-                else if (r == 6u) trk[tr].p[P_DIST] = 0;
+                if (r == 0u) trk[tr].p[P_REV] = 0;
+                else if (r == 1u) trk[tr].p[P_DLY] = 0;
+                else if (r == 2u) trk[tr].p[P_CHOR] = 0;
+                else if (r == 5u) trk[tr].p[P_DIST] = 0;
                 ui_message("FX RESET");
                 ui.force = 1;
             }
         } else {
 
             fx_hold_t0 = 0;
+
         }
     }
     song.grid = (uint8_t)((!ui.menu && !ui.confirm && !name_on() && cur_fam() == FAM_ARP) ? 4u : keys_mode());
