@@ -1697,7 +1697,6 @@ static void audilune_timer_sync(void)
 }
 
 static uint8_t trk_pat_slot[NTRK];
-
 static void audilune_header(const char *title, uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu;
@@ -1709,17 +1708,15 @@ static void audilune_header(const char *title, uint16_t acc)
     str_cpy(hdr, "PROJECT 1", sizeof hdr);
     hdr[8] = (char)('1' + (song.load_slot % 5u));
     cv_text(6, 4, &AF_M, hdr, white);
-    str_cpy(hdr, "PATTERN 1", sizeof hdr);
-    hdr[8] = (char)('1' + (trk_pat_slot[song.sel % NTRK] % 5u));
+    str_cpy(hdr, "PATTERN A", sizeof hdr);
+    hdr[8] = (char)('A' + (trk_pat_slot[song.sel % NTRK] % 5u));
     cv_text_r(234, 4, &AF_M, hdr, white, bg);
     cv_blit(0, 0);
     if (title && title[0]) {
-        int32_t ox, oy, ty = CAP_IN(M, 26);
-        uint32_t lum = (((acc >> 11) & 31u) * 2u) + (((acc >> 5) & 63u) * 3u) + (acc & 31u);
-        uint16_t tfg = lum > 170u ? bg : white;
-        uint16_t tout = lum > 170u ? white : bg;
-        const char *shown = ui.msg_t && ui.msg[0] ? ui.msg :
-                            (timer_done && ((ui.frame >> 5) & 1u)) ? "TIMES UP" : title;
+        int32_t ox, ty = CAP_IN(M, 26);
+        uint32_t lum = (((acc >> 11) & 31u) * 3u) + (((acc >> 5) & 63u) * 3u) + (acc & 31u);
+        uint16_t tfg = lum > 205u ? bg : white;
+        const char *shown = (timer_done && ((ui.frame >> 5) & 1u)) ? "TIMES UP" : title;
         str_cpy(tcap, shown, sizeof tcap);
         for (ox = 0; tcap[ox]; ox++)
             if (tcap[ox] >= 'a' && tcap[ox] <= 'z')
@@ -1729,23 +1726,16 @@ static void audilune_header(const char *title, uint16_t acc)
         cv_rect(0, 25, 232, 1, white);
         cv_rect(0, 0, 1, 26, white);
         cv_rect(231, 0, 1, 26, white);
-        for (oy = -1; oy <= 1; oy++)
-            for (ox = -1; ox <= 1; ox++)
-                if (ox || oy)
-                    cv_text_in(ox, ty + oy, 232, &AF_M, tcap, tout, acc);
         cv_text_in(0, ty, 232, &AF_M, tcap, tfg, acc);
         cv_blit(4, 23);
     }
 }
 
 static void audilune_caps(char *s)
-
 {
     for (; *s; s++)
         if (*s >= 'a' && *s <= 'z')
-
             *s = (char)(*s - 32);
-
 }
 
 static void audilune_row_frame(uint16_t acc)
@@ -1760,39 +1750,45 @@ static uint32_t audilune_last_view = 0xFFu;
 
 static void audilune_draw_vis(uint16_t acc)
 {
-    const uint16_t bg = 0x0000u;
-    uint32_t w = scope_w, i;
-    int32_t peak = 1500;
+    const uint16_t bg = 0x0000u, white = 0xFFFFu, mid = 0x18E3u;
+    uint32_t w = scope_w, i, band;
+    int32_t peak = 1200, ys[224];
     if (audilune_last_view != 0xFEu) {
         lcd_fill(0, 0, 240, 240, bg);
         audilune_last_view = 0xFEu;
     }
-    for (i = 0; i < 240u; i++) {
+    for (i = 0; i < 224u; i++) {
         int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
         if (s > peak) peak = s;
         else if (-s > peak) peak = -s;
     }
-    audilune_header("VISUALIZER", acc);
-    cv_begin(240, 216, bg);
-    {
-        int32_t py = 96;
-        cv_rect(8, 96, 224, 1, 0x18E3u);
-        for (i = 0; i < 224u; i++) {
-            int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
-            int32_t y = clamp(96 - s * 82 / peak, 10, 182);
-            int32_t top = y < 96 ? y : 96;
-            int32_t span = y < 96 ? 96 - y : y - 96;
-            if (span > 1)
-                cv_rect(8 + (int32_t)i, top, 1, span, acc);
-            if (i)
-                cv_line_t(8 + (int32_t)i - 1, py, 8 + (int32_t)i, y, acc, 2);
-            py = y;
-        }
+    for (i = 0; i < 224u; i++) {
+        int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
+        ys[i] = clamp(95 - s * 86 / peak, 4, 185);
     }
-    cv_blit(0, 24);
+    audilune_header("VISUALIZER", acc);
+    for (band = 0; band < 2u; band++) {
+        int32_t y0 = (int32_t)band * 95;
+        cv_begin(240, 95, bg);
+        if (band == 1u)
+            cv_rect(8, 0, 224, 1, mid);
+        for (i = 0; i < 224u; i++) {
+            int32_t y = ys[i], top = y < 95 ? y : 95, bot = y < 95 ? 95 : y;
+            int32_t c0 = top > y0 ? top : y0, c1 = bot < y0 + 95 ? bot : y0 + 95;
+            if (c1 > c0)
+                cv_rect(8 + (int32_t)i, c0 - y0, 1, c1 - c0, acc);
+            if (i) {
+                int32_t py = ys[i - 1u];
+                if ((py >= y0 - 2 && py < y0 + 97) || (y >= y0 - 2 && y < y0 + 97))
+                    cv_line_t(8 + (int32_t)i - 1, py - y0, 8 + (int32_t)i, y - y0, white, 2);
+            }
+        }
+        cv_blit(0, 50 + y0);
+    }
 }
 
 static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
+
 {
     static const char *const FX_N[20] = {
         "WET/DRY", "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
