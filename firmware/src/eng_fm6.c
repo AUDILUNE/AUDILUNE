@@ -415,7 +415,21 @@ static void fm6_render(track_t *t, voice_t *v, int32_t *out, uint32_t len, const
     }
 }
 
+/* --------------------------------------------------------- the engine --- */
+static const char *const N_FM6_ALG[] = {"PAT", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13",
+                                        "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25",
+                                        "26", "27", "28", "29", "30", "31", "32", 0};
+static const char *const N_FM6_PATCH[] = {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "OWN",
+                                          "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12",
+                                          "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "B22", "B23",
+                                          "B24", "B25", "B26", "B27", "B28", "B29", "B30", "B31", "B32", 0};
+_Static_assert(NELEM(N_FM6_PATCH) == FM6_OWN + FM6_NBANK + 2u, "a SLOT name per value");
+
+/* {ALG, FB, MLVL, MRAT, MEG, VMOD, DTUN, SLOT}: AUDILUNE Classic Synths, Artist Profiles, Basses & Drones */
+static const preset_t FM6_PRESETS[] = {
+    /* Harmony & Chords */
     {"VANGELIS", {5, 2, 10, 0, 22, 2, 54, 3}, {0, 0, 127, 0}, 0, 0, FX(0, 68, 42, 92), PAT(5)},
+
     {"JARRE", {14, 1, 12, 0, 18, 0, 58, 3}, {0, 0, 127, 0}, 0, 0, FX(0, 84, 38, 86), PAT(5)},
     {"ENYA", {32, 0, 4, 0, 28, 0, 62, 3}, {0, 0, 127, 0}, 0, 0, FX(0, 88, 36, 98), PAT(5)},
     {"REZNOR", {5, 2, 6, 0, 8, 2, 38, 2}, {0, 0, 127, 0}, 0, 0, FX(0, 46, 32, 74), PAT(5)},
