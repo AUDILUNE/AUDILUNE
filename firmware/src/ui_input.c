@@ -1542,7 +1542,8 @@ static uint8_t save_grid_col;
 static uint32_t audilune_page_total(uint32_t fam)
 {
     return fam == FAM_FX ? 19u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-           fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 6u : 5u;
+           fam == FAM_EDIT ? 15u : fam == FAM_SAVE ? 3u : 5u;
+
 }
 
 static void audilune_select_exec(void)
