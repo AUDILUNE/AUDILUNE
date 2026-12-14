@@ -1993,24 +1993,6 @@ static void ui_input(void)
                 break;
             }
         }
-        song.trk_pmode[tr] = 0u;
-        song.rec |= (uint8_t)(1u << tr);
-        song.vis_active = 0;
-        song.page_scope = 0;
-        open_family(FAM_EDIT);
-
-        ui_message(song.rec_src ? "EXT SAMPLING" : "INT SAMPLING");
-        ui.force = 1;
-    }
-    if (rec == BT_HOLD && !ui.menu && !ui.confirm && !name_on()) {
-        song.rec_src |= 0x80u;
-        ui.force = 1;
-    } else if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {
-        if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))
-            step_rec_toggle();
-        else
-
-            rec_tap();
     }
     if ((ui.menu || ui.confirm || name_on()) && ((pressed >> panel.btn[B_PLAY]) & 1u) &&
         (song.playing || chain_busy() || seq_counting()))
@@ -2023,6 +2005,7 @@ static void ui_input(void)
 
         ui.pg_down = 0;
         if (!ui.home_t0)
+
             menu_input(oct);
         return;
     }
