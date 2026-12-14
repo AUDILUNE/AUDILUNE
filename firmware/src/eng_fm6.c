@@ -398,36 +398,23 @@ static void fm6_render(track_t *t, voice_t *v, int32_t *out, uint32_t len, const
     p = fm6_eff[tr].p;
     if (!v->gate && n->down)
         fm6_note_key(n, p, 0);
-    lf = fm6_note_logfreq(m->pitch16 + (p[FP_TRNSP] - 24) * 16, m->fine);
+    lf = fm6_note_logfreq(m->pitch16 + (p[FP_TRNSP] - 36) * 16, m->fine);
     fb = clamp(fm6_eff[tr].fb + ((m->shape - (64 << 8)) >> 11), 0, 7);
     lvl = clamp(t->p[P_E2], -64, 63) * 24 + clamp(m->cutoff >> 8, -150, 150) * 16;   /* microsteps */
     if (!fm6_note_compute(n, p, bus, fm6_lfo_v[tr], fm6_lfo_d[tr], lf, fm6_eff[tr].alg, fb, fm6_eff[tr].dt, lvl << 16))
         return;                                         /* every carrier below the threshold */
-    /* the voice's amplitude ramp x VOICE_FS (one carrier at full: VOICE_FS / 2), six voices in unison ~ one */
-    k = t->p[P_VOICE] == V_UNISON ? VOICE_FS * 2 / 5 : VOICE_FS;
+    /* the voice's amplitude ramp x VOICE_FS (normalized +50% headroom so quiet voices sit even) */
+    k = t->p[P_VOICE] == V_UNISON ? VOICE_FS * 3 / 5 : VOICE_FS * 3 / 2;
     a = mulq15(m->amp0, k);
     da = (mulq15(m->amp1, k) - a) >> FM6_LG_N;
     for (i = 0; i < FM6_N; i++) {
         int32_t x = bus[i] - n->dc;
         n->dc += x >> 10;                                 /* a one-pole high-pass, ~7 Hz: FM puts sidebands at 0 Hz */
         a += da;
-        out[i] += (int32_t)(((int64_t)x * a) >> 26);
+        out[i] += clamp((int32_t)(((int64_t)x * a) >> 26), -32767, 32767);
     }
 }
 
-/* --------------------------------------------------------- the engine --- */
-static const char *const N_FM6_ALG[] = {"PAT", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13",
-                                        "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25",
-                                        "26", "27", "28", "29", "30", "31", "32", 0};
-static const char *const N_FM6_PATCH[] = {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "OWN",
-                                          "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12",
-                                          "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "B22", "B23",
-                                          "B24", "B25", "B26", "B27", "B28", "B29", "B30", "B31", "B32", 0};
-_Static_assert(NELEM(N_FM6_PATCH) == FM6_OWN + FM6_NBANK + 2u, "a SLOT name per value");
-
-/* {ALG, FB, MLVL, MRAT, MEG, VMOD, DTUN, SLOT}: AUDILUNE Classic Synths, Artist Profiles, Basses & Drones */
-static const preset_t FM6_PRESETS[] = {
-    /* Harmony & Chords */
     {"VANGELIS", {5, 2, 10, 0, 22, 2, 54, 3}, {0, 0, 127, 0}, 0, 0, FX(0, 68, 42, 92), PAT(5)},
     {"JARRE", {14, 1, 12, 0, 18, 0, 58, 3}, {0, 0, 127, 0}, 0, 0, FX(0, 84, 38, 86), PAT(5)},
     {"ENYA", {32, 0, 4, 0, 28, 0, 62, 3}, {0, 0, 127, 0}, 0, 0, FX(0, 88, 36, 98), PAT(5)},
