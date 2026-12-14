@@ -1762,6 +1762,36 @@ static void audilune_draw_vis(uint16_t acc)
 {
     const uint16_t bg = 0x0000u;
     uint32_t w = scope_w, i;
+    int32_t peak = 1500;
+    if (audilune_last_view != 0xFEu) {
+        lcd_fill(0, 0, 240, 240, bg);
+        audilune_last_view = 0xFEu;
+    }
+    for (i = 0; i < 240u; i++) {
+        int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
+        if (s > peak) peak = s;
+        else if (-s > peak) peak = -s;
+    }
+    audilune_header("VISUALIZER", acc);
+    cv_begin(240, 216, bg);
+    {
+        int32_t py = 96;
+        cv_rect(8, 96, 224, 1, 0x18E3u);
+        for (i = 0; i < 224u; i++) {
+            int32_t s = scope_buf[(w + i) & (SCOPE_N - 1u)];
+            int32_t y = clamp(96 - s * 82 / peak, 10, 182);
+            int32_t top = y < 96 ? y : 96;
+            int32_t span = y < 96 ? 96 - y : y - 96;
+            if (span > 1)
+                cv_rect(8 + (int32_t)i, top, 1, span, acc);
+            if (i)
+                cv_line_t(8 + (int32_t)i - 1, py, 8 + (int32_t)i, y, acc, 2);
+            py = y;
+        }
+    }
+    cv_blit(0, 24);
+}
+
 static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
     static const char *const FX_N[20] = {
@@ -1773,6 +1803,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         {"LINEAR", "EQUAL PWR", "DRY LOCK", "WET DUCK", "PARALLEL"},
         {"ROOM", "HALL", "PLATE", "SPACE", "CATHEDRAL"},
         {"MONO", "STEREO", "PINGPONG", "TAPE", "SLAP"},
+
         {"CLASSIC", "ENSEMBLE", "WIDE", "WARM", "DRIFT"},
         {"JET", "SUBTLE", "METALLIC", "SLOW", "STEREO"},
         {"4-STAGE", "6-STAGE", "VINTAGE", "DEEP", "SWEEP"},
