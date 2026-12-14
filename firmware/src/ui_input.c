@@ -2275,7 +2275,6 @@ static void ui_input(void)
                     song.load_type = (uint8_t)ut;
                     song.load_slot = (uint8_t)us;
                     str_cpy(ulbl, ut == 0u ? "PATTERN " : ut == 1u ? "TRACK " : "PROJECT ", sizeof ulbl);
-
                     ulbl[str_len(ulbl) + 1u] = 0;
                     ulbl[str_len(ulbl)] = (char)('1' + us);
                     if (ui.home)
@@ -2295,7 +2294,9 @@ static void ui_input(void)
     }
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
         uint32_t fam = cur_fam();
-        if (theme_picker) {
+        if (song.rec_src & 0x80u) {
+            song.rec_src ^= 1u;
+        } else if (theme_picker) {
             uint32_t row = (((uint32_t)(song.theme >> 4) + (s > 0 ? 1u : 15u)) & 0x0Fu) << 4;
             song.theme = (uint8_t)(row | (song.theme & 0x0Fu));
 
@@ -2304,6 +2305,7 @@ static void ui_input(void)
         } else if (fam == FAM_HOME) {
             int32_t next = ((int32_t)song.sel + (s > 0 ? 1 : -1) + (int32_t)NTRK) % (int32_t)NTRK;
             track_select((uint32_t)next);
+
         } else {
 
             uint32_t tot = audilune_page_total(fam);
