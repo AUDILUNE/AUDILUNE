@@ -1257,8 +1257,8 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
         t->nd_early = at < t->nd_late ? t->nd_late : at;   /* (never before this step's own late play) */
     }
 }
-
-static step_t trk_pat_steps[NTRK][5][NSTEP];
+#define TRK_PAT_STEPS 24u
+static step_t trk_pat_steps[NTRK][5][TRK_PAT_STEPS] __attribute__((section(".pool")));
 static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 
@@ -1271,11 +1271,11 @@ static void trk_pat_ensure(uint32_t tr)
     trk_pat_cur[tr] = 0u;
     for (s = 0; s < 5u; s++) {
         if (s == 0u) {
-            memcpy(trk_pat_steps[tr][0], t->step, sizeof t->step);
+            memcpy(trk_pat_steps[tr][0], t->step, sizeof trk_pat_steps[tr][0]);
             trk_pat_len[tr][0] = t->p[P_SLEN];
             trk_pat_div[tr][0] = t->p[P_SDIV];
         } else {
-            for (i = 0; i < NSTEP; i++) {
+            for (i = 0; i < TRK_PAT_STEPS; i++) {
                 memset(&trk_pat_steps[tr][s][i], 0, sizeof(step_t));
                 trk_pat_steps[tr][s][i].time = ST_REST;
             }
@@ -1283,21 +1283,24 @@ static void trk_pat_ensure(uint32_t tr)
             trk_pat_div[tr][s] = t->p[P_SDIV];
         }
     }
-
 }
 
 static void trk_pat_apply(uint32_t tr, uint32_t dst)
 {
     track_t *t = &trk[tr % NTRK];
-    uint32_t cur;
+    uint32_t cur, i;
     tr %= NTRK;
     dst %= 5u;
     trk_pat_ensure(tr);
     cur = trk_pat_cur[tr] % 5u;
-    memcpy(trk_pat_steps[tr][cur], t->step, sizeof t->step);
+    memcpy(trk_pat_steps[tr][cur], t->step, sizeof trk_pat_steps[tr][cur]);
     trk_pat_len[tr][cur] = t->p[P_SLEN];
     trk_pat_div[tr][cur] = t->p[P_SDIV];
-    memcpy(t->step, trk_pat_steps[tr][dst], sizeof t->step);
+    memcpy(t->step, trk_pat_steps[tr][dst], sizeof trk_pat_steps[tr][dst]);
+    for (i = TRK_PAT_STEPS; i < NSTEP; i++) {
+        memset(&t->step[i], 0, sizeof(step_t));
+        t->step[i].time = ST_REST;
+    }
     t->p[P_SLEN] = trk_pat_len[tr][dst];
     t->p[P_SDIV] = trk_pat_div[tr][dst];
     trk_pat_cur[tr] = (uint8_t)dst;
@@ -1308,6 +1311,7 @@ static void trk_pat_apply(uint32_t tr, uint32_t dst)
  * recorded note held ties into it (not inlined: once a step, off the audio ISR's loop) */
 static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32_t len)
 {
+
     uint32_t tr = trk_index(t);
     if (!t->seq_idx) {
         if (tr < NTRK && trk_pat_next[tr]) {
