@@ -1674,6 +1674,17 @@ static uint16_t audilune_accent(void)
         {25, 198, 225},  /* 11: CYAN */
         {72, 68, 215},   /* 12: INDIGO */
         {242, 95, 82},   /* 13: CORAL */
+        {70, 175, 250},  /* 14: SKY */
+        {185, 160, 245}  /* 15: LAVENDER */
+    };
+    uint32_t idx = (uint32_t)song.theme % 16u;
+    int32_t r = PAL[idx][0], g = PAL[idx][1], b = PAL[idx][2];
+    if (theme_lshift <= -12) return 0x0000u;
+    if (theme_lshift >= 12) return 0xFFFFu;
+    if (theme_lshift > 0) {
+        r += (255 - r) * theme_lshift / 12;
+        g += (255 - g) * theme_lshift / 12;
+        b += (255 - b) * theme_lshift / 12;
     } else if (theme_lshift < 0) {
         int32_t f = 12 + theme_lshift;
         r = r * f / 12;
@@ -1688,6 +1699,7 @@ static uint8_t timer_done;
 
 static void audilune_timer_sync(void)
 {
+
     uint32_t mins = song.bright % 75u;
     if (!mins) {
         timer_end_ms = 0u;
