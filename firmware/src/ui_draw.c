@@ -1983,7 +1983,11 @@ static void audilune_draw_5row(uint16_t acc)
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
             cv_text(0, 4, &AF_M, lbl, tfg);
 
-            str_cpy(sub, N_DIV[(fam == FAM_SEQ ? t->p[P_SDIV] : t->p[P_ARATE]) % 10], sizeof sub);
+            if (sel && ui.msg_t && ui.msg[0]) {
+                str_cpy(sub, ui.msg, sizeof sub);
+            } else {
+                str_cpy(sub, N_DIV[(fam == FAM_SEQ ? t->p[P_SDIV] : t->p[P_ARATE]) % 10], sizeof sub);
+            }
             audilune_caps(sub);
             cv_text_in(63, 4, 106, &AF_M, sub, tfg, rbg);
             if (fam == FAM_SEQ) {
@@ -1996,32 +2000,51 @@ static void audilune_draw_5row(uint16_t acc)
             }
             cv_text_r(232, 4, &AF_M, val, tfg, rbg);
             cv_blit(4, ry);
-            {
-
-                uint32_t rows = (fam == FAM_SEQ && drum_track(t)) ? 6u : ((len + 15u) / 16u);
-
-                uint32_t base_bar = (fam == FAM_SEQ && drum_track(t)) ? ((ui.cursor / 16u) * 16u) : 0u;
-                uint32_t lane0 = ((ui.lane % DV_NLANE) / 6u) * 6u;
+            if (fam == FAM_SEQ && drum_track(t)) {
+                uint32_t active_step = song.playing ? (t->seq_idx % len) : (ui.cursor % len);
+                uint32_t base_bar = (active_step / 16u) * 16u;
                 uint32_t r_idx, c_idx;
+                cv_begin(232, 136, bg);
+                for (r_idx = 0; r_idx < DV_NLANE; r_idx++) {
+                    int32_t gy = 2 + (int32_t)r_idx * 16;
+                    int lane_sel = (r_idx == (ui.lane % DV_NLANE));
+                    cv_text(0, gy - 1, &AF_S, drum_lane_abbr(t, r_idx), lane_sel ? acc : white);
+                    for (c_idx = 0; c_idx < 16u; c_idx++) {
+                        uint32_t si = base_bar + c_idx;
+                        int32_t gx = 22 + (int32_t)c_idx * 13;
+                        int hit = 0, is_cur = 0, is_play = 0;
+                        if (si < len) {
+                            const step_t *st = &seq_steps(t)[si];
+                            hit = ((step_lanes(st) >> r_idx) & 1u) != 0u;
+                            is_cur = lane_sel && (si == (ui.cursor % len));
+                            is_play = song.playing && (si == (t->seq_idx % len));
+                        }
+                        cv_rect(gx, gy, 10, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
+                        if (is_play)
+                            cv_rect(gx + 3, gy + 3, 4, 5, white);
+                        if (is_cur) {
+                            cv_rect(gx, gy, 10, 1, white);
+                            cv_rect(gx, gy + 10, 10, 1, white);
+                            cv_rect(gx, gy, 1, 11, white);
+                            cv_rect(gx + 9, gy, 1, 11, white);
+                        }
+                    }
+                }
+                cv_blit(4, 84);
+            } else {
+                uint32_t rows = (len + 15u) / 16u, r_idx, c_idx;
                 if (rows > 8u) rows = 8u;
                 cv_begin(232, 136, bg);
                 for (r_idx = 0; r_idx < rows; r_idx++) {
                     int32_t gy = 4 + (int32_t)r_idx * 16;
                     for (c_idx = 0; c_idx < 16u; c_idx++) {
-                        uint32_t si = base_bar + ((fam == FAM_SEQ && drum_track(t)) ? c_idx : (r_idx * 16u + c_idx));
+                        uint32_t si = r_idx * 16u + c_idx;
                         int32_t gx = (int32_t)c_idx * 14 + (int32_t)(c_idx / 2u);
                         int hit = 0, is_cur = 0, is_play = 0;
                         if (si < len) {
                             const step_t *st = &seq_steps(t)[si];
-                            if (fam == FAM_SEQ && drum_track(t)) {
-                                uint32_t ln = (lane0 + r_idx) % DV_NLANE;
-                                hit = ((step_lanes(st) >> ln) & 1u) != 0u;
-                                is_cur = (ln == (ui.lane % DV_NLANE)) && (si == (ui.cursor % len));
-                            } else {
-                                hit = step_on(st) || (fam == FAM_ARP && t->arp_note && si == (t->seq_idx % len));
-                                is_cur = (si == (ui.cursor % len));
-                            }
-
+                            hit = step_on(st) || (fam == FAM_ARP && t->arp_note && si == (t->seq_idx % len));
+                            is_cur = (si == (ui.cursor % len));
                             is_play = song.playing && (si == (t->seq_idx % len));
                         }
                         cv_rect(gx, gy, 11, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
@@ -2038,6 +2061,7 @@ static void audilune_draw_5row(uint16_t acc)
                 cv_blit(4, 84);
             }
             continue;
+
         } else {
             uint16_t fg = on ? (sel ? bg : white) : dim;
             char left[28];
