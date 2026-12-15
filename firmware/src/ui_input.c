@@ -2277,25 +2277,24 @@ static void ui_input(void)
      * and the page under it (HOME's sound, motion recorded), PRESETS could load a sound. They stay for the next pass */
     kq |= lay;
     {
-        static const char *const CAT_N[7] = {"DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES", "DRONES", "USER"};
-        static const char *const CAT_E[7] = {"DRUM", "FM6", "FM6", "FM6", "NOISE", "FM6", "USER"};
-        static uint8_t cat_idx[NTRK], user_idx[NTRK], cat_pos[NTRK];
+        static const char *const CAT_N[10] = {
+            "DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES",
+            "DRONES", "PATTERNS", "TRACKS", "PROJECTS", "SAMPLES"
+        };
+        static const char *const CAT_E[6] = {"DRUM", "ANALOG", "FM6", "LOFI", "GRAIN", "PHYS"};
+        static uint8_t cat_idx[NTRK], user_idx[NTRK];
         uint32_t tr = song.sel % NTRK;
-        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 7-category quick-jump + ~1s name flash */
+        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 10-category quick-jump + name flash */
             static uint32_t al_ms[NTRK];
             static int8_t al_dir[NTRK];
             int32_t dir = s > 0 ? 1 : -1;
             if (!(al_ms[tr] && (uint32_t)(fm1_ms - al_ms[tr]) < 20u && (int32_t)al_dir[tr] != dir)) {
-                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 6u)) % 7u, ei;
+                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 9u)) % 10u, ei;
                 al_ms[tr] = fm1_ms | 1u;
                 al_dir[tr] = (int8_t)dir;
                 cat_idx[tr] = (uint8_t)cat;
-                cat_pos[tr] = 0u;
-                if (cat == 6u) {
-                    user_idx[tr] = 0u;
-                    song.load_type = 0u;
-                    song.load_slot = 0u;
-                } else {
+                user_idx[tr] = 0u;
+                if (cat < 6u) {
                     for (ei = 0; ei < NENGINES; ei++) {
                         if (str_eq(ENGINES[ei]->name, CAT_E[cat])) {
                             if (TSEL->eng_req != ei)
@@ -2305,6 +2304,9 @@ static void ui_input(void)
                     }
                     if (TSEL->preset)
                         preset_step(-(int32_t)TSEL->preset);
+                } else {
+                    song.load_type = (uint8_t)(cat - 6u);
+                    song.load_slot = 0u;
                 }
                 if (ui.home) {
                     ui_message(CAT_N[cat]);
@@ -2322,27 +2324,59 @@ static void ui_input(void)
             grav_on = 0u;
             ui.force = 1;
         }
-        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: strictly browse presets in active category */
+        if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: browse active category & keep ALGORITHM synced */
             static uint32_t pr_ms;
             static int8_t pr_dir;
             int32_t dir = s > 0 ? 1 : -1;
             if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
-                uint32_t cat = cat_idx[tr] % 7u;
+                uint32_t cat = cat_idx[tr] % 10u;
                 pr_ms = fm1_ms | 1u;
                 pr_dir = (int8_t)dir;
-                if (cat == 6u) {
-                    uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 15u)) % 16u;
-                    user_idx[tr] = (uint8_t)u;
-                    up_ui(0u, u);
-                } else {
-                    const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
-                    uint32_t np = e->npresets ? e->npresets : 1u;
-                    uint32_t pos = ((uint32_t)cat_pos[tr] + (dir > 0 ? 1u : np - 1u)) % np;
-                    cat_pos[tr] = (uint8_t)pos;
-                    preset_step(dir);
-                }
                 ui.msg_t = 0;
                 ui.msg[0] = 0;
+                if (cat == 6u) {
+                    uint32_t nxt = (trk_pat_slot[tr] + (dir > 0 ? 1u : 4u)) % 5u;
+                    trk_pat_slot[tr] = (uint8_t)nxt;
+                    song.pat_slot = (uint8_t)nxt;
+                    fm1_irq_off();
+                    trk_pat_ensure(tr);
+                    if (!song.playing) trk_pat_apply(tr, nxt);
+                    else trk_pat_next[tr] = (nxt == (trk_pat_cur[tr] % 5u)) ? 0u : (uint8_t)(nxt + 1u);
+                    fm1_irq_on();
+                    ui_say("PAT ", (char[]){(char)('A' + nxt), 0});
+                } else if (cat == 7u) {
+                    uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 7u)) % 8u;
+                    user_idx[tr] = (uint8_t)u;
+                    up_ui(0u, u);
+                    ui_say("TRK ", (char[]){(char)('1' + u), 0});
+                } else if (cat == 8u) {
+                    uint32_t sl = (user_idx[tr] + (dir > 0 ? 1u : 4u)) % 5u;
+                    user_idx[tr] = (uint8_t)sl;
+                    song.load_slot = (uint8_t)sl;
+                    project_load(sl % 4u);
+                    ui_say("PROJ ", (char[]){(char)('1' + sl), 0});
+                } else if (cat == 9u) {
+                    uint32_t smp = (((song.rec_src >> 4) & 7u) + (dir > 0 ? 1u : 7u)) & 7u;
+                    uint32_t ei;
+                    song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | (smp << 4));
+                    for (ei = 0; ei < NENGINES; ei++) {
+                        if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
+                            if (TSEL->eng_req != ei) select_engine(ei);
+                            break;
+                        }
+                    }
+                    ui_say("SMP ", (char[]){(char)('1' + smp), 0});
+                } else {
+                    const char *en;
+                    preset_step(dir);
+                    en = ENGINES[TSEL->eng_req % NENGINES]->name;
+                    if (str_eq(en, "DRUM")) cat_idx[tr] = 0u;
+                    else if (str_eq(en, "ANALOG") || str_eq(en, "DARKANJL")) cat_idx[tr] = 1u;
+                    else if (str_eq(en, "FM6") || str_eq(en, "PHASE") || str_eq(en, "TRIO") || str_eq(en, "WHEEL")) cat_idx[tr] = 2u;
+                    else if (str_eq(en, "LOFI") || str_eq(en, "SAMPLE") || str_eq(en, "VOICE") || str_eq(en, "KIASMOS") || str_eq(en, "LIGHTANJL")) cat_idx[tr] = 3u;
+                    else if (str_eq(en, "GRAIN") || str_eq(en, "NOISE")) cat_idx[tr] = 4u;
+                    else cat_idx[tr] = 5u;
+                }
                 ui.force = 1;
             }
         }
