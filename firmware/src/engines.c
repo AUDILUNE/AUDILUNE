@@ -290,27 +290,27 @@ static const char *snd_missing(const track_t *t, uint32_t *code)
     return smp_set_missing(si) ? SMP_ALL_NAMES[si] : 0;
 }
 
-/* 1-for-1 7-Category PRESETS order: DRUMS -> BASS -> MELODY -> HARMONY -> TEXTURES -> DRONES -> USER */
+/* 1-for-1 Category PRESETS order: DRUMS -> BASS -> MELODY -> HARMONY -> TEXTURES -> DRONES -> USER */
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
-    10,                          /* 1. DRUMS: DRUM */
-    0,                           /* 2. BASS: ANALOG */
-    12,                          /* 3. MELODY: FM6 */
+    10,                                  /* 1. DRUMS: DRUM */
+    0,                                   /* 2. BASS: ANALOG */
+    15 + FELUCCA_SLICE + FELUCCA_ADPCM,  /* 2. BASS: DARKANJL */
+    12,                                  /* 3. MELODY: FM6 */
 #if FELUCCA_FM4
-    1,                           /* DIGITAL */
+    1,                                   /* DIGITAL */
 #endif
-    2, 6, 7,                     /* PHASE TRIO WHEEL */
-    3, 4, 5,                     /* 4. HARMONY: LOFI SAMPLE VOICE */
-    8, 11,                       /* 5. TEXTURES: GRAIN NOISE */
-    9,                           /* 6. DRONES: PHYS */
+    2, 6, 7,                             /* PHASE TRIO WHEEL */
+    3, 4, 5,                             /* 4. HARMONY: LOFI SAMPLE VOICE */
+    13 + FELUCCA_SLICE + FELUCCA_ADPCM,  /* 4. HARMONY: KIASMOS */
+    14 + FELUCCA_SLICE + FELUCCA_ADPCM,  /* 4. HARMONY: LIGHTANJL */
+    8, 11,                               /* 5. TEXTURES: GRAIN NOISE */
+    9,                                   /* 6. DRONES: PHYS */
 #if FELUCCA_SLICE
-    13,                          /* SLICE */
+    13,                                  /* SLICE */
 #endif
 #if FELUCCA_ADPCM
-    14,                          /* ADPCM */
+    14,                                  /* ADPCM */
 #endif
-    13 + FELUCCA_SLICE + FELUCCA_ADPCM,
-    14 + FELUCCA_SLICE + FELUCCA_ADPCM,
-    15 + FELUCCA_SLICE + FELUCCA_ADPCM,
 };
 
 /* the engines one can pick (engine 1 only with FELUCCA_FM4), in ENGINE_ORDER: eng_ok(e), the n-th of them
@@ -323,6 +323,7 @@ static uint32_t eng_rank(uint32_t e)
     uint32_t n;
     if (!eng_ok(e))
         e = ENGI_FM6;                            /* (DIGITAL without FELUCCA_FM4: its sounds play as FM6) */
+
     for (n = 0; n < NENG_SHOWN && ENGINE_ORDER[n] != e; n++)
         ;
     return n < NENG_SHOWN ? n : 0u;
