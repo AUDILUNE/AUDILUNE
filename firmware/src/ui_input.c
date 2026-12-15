@@ -2232,7 +2232,7 @@ static void ui_input(void)
             if (!fx_hold_t0)
                 fx_hold_t0 = (now | 1u) & ~2u;
             else if (!(fx_hold_t0 & 2u) && now - (fx_hold_t0 & ~3u) > 450u * 1000u * FM1_TICKS_PER_US) {
-                uint32_t tr = song.sel % NTRK, r = song.row_cur % 20u;
+                uint32_t tr = song.sel % NTRK, r = song.row_cur % 22u;
                 fx_hold_t0 |= 2u;
                 ui.pg_down &= (uint16_t)~(1u << fx_id);
                 song.fx_val[tr][r] = (r == 7u) ? 64u : 0u;
@@ -2253,6 +2253,7 @@ static void ui_input(void)
     song.grid = (uint8_t)((!ui.menu && !ui.confirm && !name_on() && cur_fam() == FAM_ARP) ? 4u : 0u);
     if (!ui.menu && !ui.confirm && !name_on() && cur_fam() == FAM_SEQ) {
         uint32_t tr = song.sel % NTRK;
+
         track_t *t = &trk[tr];
         if (!((song.rec >> tr) & 1u) || song.playing || seq_counting()) {
             ui.entry_open = 0;
