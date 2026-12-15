@@ -47,13 +47,16 @@ static void fm1_fault(const fm1_crash_t *c)
         ;
     fm1_reboot();
 }
-/* power-on fallback: 5-role starter layout (DRUMS, BASS, MELODY, HARMONY, TEXTURES) when no
- * autosaved project is restored on boot (or after clearing all tracks/projects) */
+/* power-on fallback: all 5 tracks start on DRUM preset 0 (808) — the first item on the preset menu */
 static void felucca_init(void)
 {
-    static const char *const DEF_ENG[5] = {"DRUM", "FM6", "FM6", "FM6", "NOISE"};
-    static const uint8_t DEF_PRESET[5] = {0u, 0u, 13u, 22u, 0u};
-    uint32_t i, ei;
+    uint32_t i, ei, drum_ei = 0u;
+    for (ei = 0; ei < NENGINES; ei++) {
+        if (str_eq(ENGINES[ei]->name, "DRUM")) {
+            drum_ei = ei;
+            break;
+        }
+    }
     chain_defaults(&chain_config);
     for (i = 0; i < G_COUNT; i++)
         song.g[i] = GP[i].def;
@@ -63,15 +66,8 @@ static void felucca_init(void)
         track_t *t = &trk[i];
         track_defaults(t);
         clean_engine_of(t);
-        if (i < 5u) {
-            for (ei = 0; ei < NENGINES; ei++) {
-                if (str_eq(ENGINES[ei]->name, DEF_ENG[i])) {
-                    t->eng_req = (uint8_t)ei;
-                    break;
-                }
-            }
-            t->preset = DEF_PRESET[i];
-        }
+        t->eng_req = (uint8_t)drum_ei;
+        t->preset = 0u;
         t->engine = t->eng_req;
         eng_mem_claim(t);
         track_defaults_steps(t);
@@ -82,6 +78,7 @@ static void felucca_init(void)
     }
     undo_depth--;
     song.sel = 0;
+
     song.master_q12 = 2048;
     ui.home = 1;
     ui.force = 1;
