@@ -1016,7 +1016,7 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
     }
     if (!T_SPREAD(t)) {                                /* (the mix's values read after the calls: none is held over
                                                          * them, no spill in the loop: the ISR's cost as before 1.5) */
-        int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127], pan = t->p[P_PAN];
+        int32_t lvl = (LEVEL_Q12[t->p[P_LEVEL] & 127] * 3) >> 2, pan = t->p[P_PAN];
         int32_t c = t->p[P_CHOR] * 258, d = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak;
         int32_t max_s = (c > d ? c : d) > r ? (c > d ? c : d) : r;
         int32_t dry_q12 = 4096 - ((max_s * 3) >> 5);
@@ -1043,6 +1043,7 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
     if (pf.thr)
 
         perf_throw(t, b, SM(d), SM(v), n);              /* perform.c: REV / ECHO THROW (1.5.1), the sends towards full */
+
     if (MOD(t).on)
         mod_end(t);                                     /* the stored values back */
 }
