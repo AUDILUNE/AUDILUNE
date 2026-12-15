@@ -896,7 +896,7 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
     t->p[P_DLY]  = (int16_t)((mask & (1u << 1)) ? v[1] : 0);
     t->p[P_CHOR] = (int16_t)((mask & (1u << 2)) ? v[2] : 0);
     t->p[P_DIST] = (int16_t)((mask & (1u << 5)) ? v[5] : 0);
-    if (!(mask & 0x7FD8u))
+    if (!(mask & 0x37FD8u))
         return;
     for (i = 0; i < n; i++) {
         int32_t x = b[i], y = x, env = x < 0 ? -x : x;
@@ -913,6 +913,7 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
             s->ph += rate;
             if (mask & (1u << 10)) { s->lp += (tap - s->lp) >> 2; y = pf_mix(y, softclip(s->lp), v[10] * 258); }
             else y = pf_mix(y, (y + tap) >> 1, dep * 258);
+
         }
         if (mask & ((1u << 7) | (1u << 8) | (1u << 9) | (1u << 12))) { /* PITCH / SHIMMER / GRANULAR / STRETCH */
             int32_t st = (mask & (1u << 7)) ? ((int32_t)v[7] * 24 / 127 - 12) : (mask & (1u << 8)) ? 12 : -5;
@@ -933,10 +934,14 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
             s->lp += (gy - s->lp) >> 2;
             y = pf_mix(y, vr[14] == 2u ? softclip(s->lp * 2) : s->lp, v[14] * 258);
         }
-        if (mask & (1u << 11)) { /* STUTTER */
-            uint32_t per = vr[11] == 0u ? 11025u : vr[11] == 2u ? 2756u : 5512u;
+        if (mask & (1u << 11)) { /* STUTTER: crisp full-impact sync-locked gate/repeat */
+            uint32_t bs = beat_samples();
+            uint32_t base = vr[11] == 0u ? (bs >> 1) : vr[11] == 2u ? (bs >> 3) : vr[11] == 3u ? (bs / 3u) : (bs >> 2);
+            uint32_t mult = 1u + ((uint32_t)v[11] >> 5);
+            uint32_t per = base / mult;
+            if (per < 64u) per = 64u;
             if (++s->stut >= per) s->stut = 0;
-            if (s->stut > (per >> 1) && v[11] > 20) y = (int32_t)s->buf[(s->wp - (per >> 1)) & (AL_FX_LEN - 1u)] << 2;
+            if (s->stut >= (per >> 1)) y = 0;
         }
         if (mask & (1u << 13)) { /* BITCRUSH */
             uint32_t dec = 1u + ((uint32_t)v[13] >> 3), sh = 1u + ((uint32_t)v[13] >> 4);
@@ -947,27 +952,31 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
         s->wp++;
         b[i] = y;
     }
+    {
+        static uint32_t fade_q[NTRK];
+        static uint8_t fade_prev[NTRK];
+        uint8_t cur_f = (uint8_t)((mask >> 16) & 3u);
+        uint32_t fq = fade_q[tr];
+        if ((cur_f & 1u) && !(fade_prev[tr] & 1u)) fq = 0u;
+        if ((cur_f & 2u) && !(fade_prev[tr] & 2u)) fq = 65536u;
+        fade_prev[tr] = cur_f;
+        if (cur_f & 1u) {
+            uint32_t spd = 256u >> ((uint32_t)v[16] >> 4);
+            if (spd < 4u) spd = 4u;
+            if (fq < 65536u) fq = fq + spd > 65536u ? 65536u : fq + spd;
+            for (i = 0; i < n; i++) b[i] = mulq16(b[i], fq);
+        } else if (cur_f & 2u) {
+            uint32_t spd = 256u >> ((uint32_t)v[17] >> 4);
+            if (spd < 4u) spd = 4u;
+            fq = fq > spd ? fq - spd : 0u;
+            for (i = 0; i < n; i++) b[i] = mulq16(b[i], fq);
+        } else {
+            fq = 65536u;
+        }
+        fade_q[tr] = fq;
+    }
 }
 
-static void mix_part(track_t *t, uint32_t n SM_DECL)
-{
-    int32_t *b = SM(b);
-    uint32_t i;
-#if FELUCCA_CPU2
-    uint32_t nr;
-#endif
-    mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */
-    T_SPREAD(t) = t->p[P_SPRD] > 0 && (trk_vmode(t) == V_POLY || trk_vmode(t) == V_UNISON);   /* (SPREAD, mix_spread) */
-#if FELUCCA_CPU2
-    nr = track_render(t, b, n);
-    part_cost[(uint32_t)(t - trk) % NTRK] = (uint16_t)(nr * ENG_VCOST[t->engine % NENGINES] + (nr || t->tail ? 60u : 0u));
-    if (nr)
-#else
-    if (track_render(t, b, n))
-#endif
-        t->tail = (t->p[P_ITYPE] || song.fx_on[(uint32_t)(t - trk) % NTRK]) ? 64 : 16;
-    else if ((!t->tail || !(t->p[P_DIST] | t->p[P_ITYPE] | (int16_t)(song.fx_on[(uint32_t)(t - trk) % NTRK] != 0u)) || !--t->tail) && !slicer_busy(t)) {
-        slicer_track(t, 0, n);                          /* (the SLICER's step clock runs on) */
         if (t->ins_run && !t->p[P_ITYPE])
             ins_rest(t);                                /* TYPE OFF while silent: no fade-out left for the next note */
         if (MOD(t).on)
