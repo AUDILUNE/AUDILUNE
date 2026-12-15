@@ -977,6 +977,25 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
     }
 }
 
+static void mix_part(track_t *t, uint32_t n SM_DECL)
+{
+    int32_t *b = SM(b);
+    uint32_t i;
+#if FELUCCA_CPU2
+    uint32_t nr;
+#endif
+    mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */
+    T_SPREAD(t) = t->p[P_SPRD] > 0 && (trk_vmode(t) == V_POLY || trk_vmode(t) == V_UNISON);   /* (SPREAD, mix_spread) */
+#if FELUCCA_CPU2
+    nr = track_render(t, b, n);
+    part_cost[(uint32_t)(t - trk) % NTRK] = (uint16_t)(nr * ENG_VCOST[t->engine % NENGINES] + (nr || t->tail ? 60u : 0u));
+    if (nr)
+#else
+    if (track_render(t, b, n))
+#endif
+        t->tail = (t->p[P_ITYPE] || song.fx_on[(uint32_t)(t - trk) % NTRK]) ? 64 : 16;
+    else if ((!t->tail || !(t->p[P_DIST] | t->p[P_ITYPE] | (int16_t)(song.fx_on[(uint32_t)(t - trk) % NTRK] != 0u)) || !--t->tail) && !slicer_busy(t)) {
+        slicer_track(t, 0, n);                          /* (the SLICER's step clock runs on) */
         if (t->ins_run && !t->p[P_ITYPE])
             ins_rest(t);                                /* TYPE OFF while silent: no fade-out left for the next note */
         if (MOD(t).on)
@@ -988,6 +1007,7 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
         mix_spread(t, b, n SM_ARG(sm));
     else {
         track_dist(t, b, n);
+
         if (t->p[P_ITYPE] | t->ins_run)
             track_insert(t, b, n);                      /* the INSERT (1.5): off, nothing */
         slicer_track(t, b, n);                          /* slicer.c: before the level, pan and sends */
