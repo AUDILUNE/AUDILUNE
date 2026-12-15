@@ -48,6 +48,174 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #include "eng_adpcm.c"           /* ADPCM: BRR waves and an FIR echo, its DSP ported from snes_spc (adpcm_dsp.c, LGPL-2.1+) */
 #endif
 
+static void kiasmos_note_on(track_t *t, voice_t *v)
+{
+    (void)t;
+    if (!v->env && !v->env_out) {
+        v->ph[0] = v->ph[1] = v->ph[2] = 0;
+        v->s[0] = v->s[1] = v->s[2] = 0;
+    }
+}
+
+static void kiasmos_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    uint32_t inc = m->inc, i, p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2];
+    int32_t lp = v->s[0], bow = v->s[1];
+    int32_t felt = 1200 + clamp((p[P_E0] << 7) + (m->cutoff >> 1), 0, 16384);
+    int32_t bow_amt = p[P_E1] * 258, drift = (uint32_t)(p[P_E2] * 3600u);
+    int32_t fifth = p[P_E3] * 180;
+    for (i = 0; i < n; i++) {
+        int32_t d = (sine_i(p2) * (int32_t)drift) >> 15;
+        int32_t f_osc = sine_i(p0) + (sine_i(p0 << 1) >> 2);
+        int32_t b_osc = (sine_i(p1) >> 1) + (sine_i((p1 * 3u) >> 1) >> 2);
+        int32_t raw;
+        bow += (bow_amt - bow) >> 9;
+        raw = ((f_osc * (32768 - (bow >> 1))) >> 15) + ((b_osc * bow) >> 15) + ((sine_i((p0 * 3u) >> 1) * fifth) >> 15);
+        lp += ((raw - lp) * felt) >> 15;
+        p0 += inc + (uint32_t)d;
+        p1 += (inc << 1) - (uint32_t)(d >> 1);
+        p2 += 14000u;
+        out[i] += voice_amp(soft_knee(lp, 26000), m, i);
+    }
+    v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2;
+    v->s[0] = lp; v->s[1] = bow;
+}
+
+static const preset_t KIASMOS_PRESETS[] = {
+    {"REYKJAVIK", {42, 74, 38, 44, 64, 30, 50, 0}, {18, 92, 108, 96}, 0, 0, FX(0, 48, 36, 78), PAT(4)},
+    {"FELT",      {28, 32, 24, 20, 48, 20, 40, 0}, {4, 78, 96, 72}, 0, 0, FX(0, 34, 24, 64), PAT(4)},
+    {"GLACIER",   {58, 96, 52, 68, 72, 42, 60, 0}, {56, 104, 116, 110}, 0, 0, FX(0, 56, 44, 88), PAT(5)},
+    {"AURORA",    {72, 88, 64, 82, 80, 54, 70, 0}, {44, 100, 112, 104}, 0, 0, FX(0, 62, 52, 92), PAT(5)},
+};
+
+static const engine_t ENG_KIASMOS = {
+    .name = "KIASMOS",
+    .page_title = {"FELT", "BOW"},
+    .edit = {
+        {"FELT", F_PCT, 0, 127, 48, 0, 0},
+        {"BOW", F_PCT, 0, 127, 64, 0, 0},
+        {"DRIFT", F_PCT, 0, 127, 36, 0, 0},
+        {"FIFTH", F_PCT, 0, 127, 40, 0, 0},
+        {"WARM", F_PCT, 0, 127, 64, 0, 0},
+        {"AIR", F_PCT, 0, 127, 32, 0, 0},
+        {"SPACE", F_PCT, 0, 127, 50, 0, 0},
+        {"RAND", F_PCT, 0, 127, 0, 0, 0},
+    },
+    .presets = KIASMOS_PRESETS,
+    .npresets = NELEM(KIASMOS_PRESETS),
+    .note_on = kiasmos_note_on,
+    .render = kiasmos_render,
+    .knob = {P_E0, P_E1, P_E2, P_E3},
+    .poly = 6,
+};
+
+static void lightanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    uint32_t inc = m->inc, i, p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2];
+    int32_t casc = (uint32_t)(p[P_E0] * 18000000u);
+    int32_t fold = 4096 + p[P_E1] * 96, shim = p[P_E2] * 240, air = p[P_E3] * 200;
+    for (i = 0; i < n; i++) {
+        int32_t h1 = sine_i(p0);
+        int32_t h2 = sine_i((p0 << 1) + p1);
+        int32_t h3 = sine_i((p0 * 3u) + (p1 << 1));
+        int32_t h4 = sine_i((p0 << 2) + p2);
+        int32_t s = h1 + ((h2 * shim) >> 15) + ((h3 * air) >> 15) + ((h4 * (air >> 1)) >> 15);
+        int32_t wf = ((s * fold) >> 12);
+        wf = sine_i((uint32_t)(wf << 16));
+        p0 += inc;
+        p1 += (inc << 1) + casc;
+        p2 += (inc * 3u) - (casc >> 1);
+        out[i] += voice_amp(soft_knee((s >> 1) + (wf >> 1), 26000), m, i);
+    }
+    v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2;
+}
+
+static const preset_t LIGHTANJL_PRESETS[] = {
+    {"SERAPH",   {52, 68, 92, 84, 72, 64, 56, 0}, {24, 96, 112, 102}, 0, 0, FX(0, 58, 64, 90), PAT(5)},
+    {"HALO",     {36, 48, 86, 76, 64, 58, 48, 0}, {42, 104, 118, 112}, 0, 0, FX(0, 64, 58, 94), PAT(5)},
+    {"CRYSTAL",  {78, 88, 104, 96, 84, 76, 64, 0}, {4, 74, 82, 86}, 0, 0, FX(0, 52, 68, 84), PAT(4)},
+    {"CELESTIA", {64, 76, 98, 90, 78, 70, 60, 0}, {60, 108, 120, 116}, 0, 0, FX(0, 68, 62, 96), PAT(5)},
+};
+
+static const engine_t ENG_LIGHTANJL = {
+    .name = "LIGHTANJL",
+    .page_title = {"CASC", "SHIM"},
+    .edit = {
+        {"CASC", F_PCT, 0, 127, 56, 0, 0},
+        {"FOLD", F_PCT, 0, 127, 64, 0, 0},
+        {"SHIM", F_PCT, 0, 127, 88, 0, 0},
+        {"AIR", F_PCT, 0, 127, 80, 0, 0},
+        {"BELL", F_PCT, 0, 127, 64, 0, 0},
+        {"HALO", F_PCT, 0, 127, 64, 0, 0},
+        {"GLOW", F_PCT, 0, 127, 56, 0, 0},
+        {"RAND", F_PCT, 0, 127, 0, 0, 0},
+    },
+    .presets = LIGHTANJL_PRESETS,
+    .npresets = NELEM(LIGHTANJL_PRESETS),
+    .note_on = kiasmos_note_on,
+    .render = lightanjl_render,
+    .knob = {P_E0, P_E1, P_E2, P_E3},
+    .poly = 6,
+};
+
+static void darkanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    uint32_t inc = m->inc, i, p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2];
+    int32_t lp = v->s[0], bp = v->s[1];
+    uint32_t det = (uint32_t)(p[P_E0] * 14500u);
+    int32_t sub_amt = p[P_E1] * 258, grime = 4096 + p[P_E2] * 160;
+    int32_t cut = 2400 + clamp((p[P_E3] << 7) + (m->cutoff >> 1), 0, 18000);
+    for (i = 0; i < n; i++) {
+        int32_t saw1 = (int32_t)(p0 >> 16) - 32768;
+        int32_t saw2 = (int32_t)(p1 >> 16) - 32768;
+        int32_t reese = ((saw1 + saw2) * grime) >> 13;
+        int32_t sub = (sine_i(p2) * 3 + ((int32_t)(p2 >> 16) - 32768)) >> 2;
+        int32_t mid, mix;
+        reese = soft_knee(reese, 22000);
+        lp += ((reese - lp) * cut) >> 15;
+        bp += ((lp - bp) * (cut >> 1)) >> 15;
+        mid = reese - bp + (lp >> 1);
+        mix = soft_knee(mid, 24000) + ((sub * sub_amt) >> 15);
+        p0 += inc + det;
+        p1 += inc - det;
+        p2 += inc >> 1;
+        out[i] += voice_amp(soft_knee(mix, 28000), m, i);
+    }
+    v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2;
+    v->s[0] = lp; v->s[1] = bp;
+}
+
+static const preset_t DARKANJL_PRESETS[] = {
+    {"TECHSTEP", {68, 118, 108, 76, 96, 84, 64, 0}, {2, 68, 120, 26}, 0, 1, FX(48, 22, 18, 28), PAT(4)},
+    {"REESE",    {84, 124, 116, 88, 104, 92, 72, 0}, {6, 76, 124, 34}, 0, 1, FX(56, 28, 22, 32), PAT(4)},
+    {"JUNGLE",   {54, 127, 94, 62, 88, 76, 56, 0}, {0, 62, 118, 20}, 0, 1, FX(40, 18, 14, 24), PAT(4)},
+    {"SUBZERO",  {42, 127, 82, 48, 80, 68, 48, 0}, {4, 72, 122, 30}, 0, 1, FX(34, 14, 12, 22), PAT(4)},
+};
+
+static const engine_t ENG_DARKANJL = {
+    .name = "DARKANJL",
+    .page_title = {"GRIME", "SUB"},
+    .edit = {
+        {"DETUNE", F_PCT, 0, 127, 68, 0, 0},
+        {"SUB", F_PCT, 0, 127, 118, 0, 0},
+        {"GRIME", F_PCT, 0, 127, 104, 0, 0},
+        {"SWEEP", F_PCT, 0, 127, 74, 0, 0},
+        {"TUBE", F_PCT, 0, 127, 88, 0, 0},
+        {"NEURO", F_PCT, 0, 127, 76, 0, 0},
+        {"WEIGHT", F_PCT, 0, 127, 64, 0, 0},
+        {"RAND", F_PCT, 0, 127, 0, 0, 0},
+    },
+    .presets = DARKANJL_PRESETS,
+    .npresets = NELEM(DARKANJL_PRESETS),
+    .note_on = kiasmos_note_on,
+    .render = darkanjl_render,
+    .knob = {P_E0, P_E1, P_E2, P_E3},
+    .poly = 4,
+};
+
 /* the editor protocol, user presets and projects store these indices: append, never reorder */
 static const engine_t *const ENGINES[NENGINES] = {
     &ENG_ANALOG,                 /* 0 */
@@ -73,6 +241,10 @@ static const engine_t *const ENGINES[NENGINES] = {
 #if FELUCCA_ADPCM
     &ENG_ADPCM,                  /* 14 (ENGI_ADPCM; FELUCCA_ADPCM=0 builds without it) */
 #endif
+    &ENG_KIASMOS,                /* 15 */
+    &ENG_LIGHTANJL,              /* 16 */
+    &ENG_DARKANJL,               /* 17 */
+
 };
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
