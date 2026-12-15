@@ -1833,12 +1833,13 @@ static void audilune_draw_vis(uint16_t acc)
 
 static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
-    static const char *const FX_N[20] = {
+    static const char *const FX_N[22] = {
         "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
         "PITCH", "SHIMMER", "GRANULAR", "TAPE", "STUTTER", "STRETCH", "BITCRUSH",
-        "GRAVITY", "TIME TRAVEL", "SWING", "USER FX 01", "USER FX 02", "USER FX 03"
+        "GRAVITY", "TIME TRAVEL", "FADE IN", "FADE OUT", "SWING", "USER FX 01",
+        "USER FX 02", "USER FX 03"
     };
-    static const char *const FX_V[16][5] = {
+    static const char *const FX_V[18][5] = {
         {"ROOM", "HALL", "PLATE", "SPACE", "CATHEDRAL"},
         {"MONO", "STEREO", "PINGPONG", "TAPE", "SLAP"},
         {"CLASSIC", "ENSEMBLE", "WIDE", "WARM", "DRIFT"},
@@ -1854,7 +1855,9 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         {"HALF", "QUARTER", "SMEAR", "DRIFT", "SLOW"},
         {"12-BIT", "8-BIT", "4-BIT", "SMPL RATE", "LO-FI"},
         {"PULL DOWN", "ORBIT", "BLACK HOLE", "ANTI-GRAV", "SINGULARITY"},
-        {"REWIND", "FAST FWD", "SLIP", "GLITCH", "LOOP JUMP"}
+        {"REWIND", "FAST FWD", "SLIP", "GLITCH", "LOOP JUMP"},
+        {"FAST", "MEDIUM", "SLOW", "CURVE", "SWELL"},
+        {"FAST", "MEDIUM", "SLOW", "TAIL", "DROP"}
     };
     static const char *const ENV_N[6] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE", "FILTER ENV", "PITCH ENV"};
     static const char *const LFO_N[8] = {"RATE", "SHAPE", "TARGET", "DEPTH", "GATE", "FADE IN", "TRIGGER", "SYNC"};
@@ -1862,11 +1865,11 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     const track_t *t = &trk[tr];
     sub[0] = 0;
     if (fam == FAM_FX) {
-        uint32_t r = idx % 20u, v = song.fx_var[tr][r] % 5u;
+        uint32_t r = idx % 22u, v = song.fx_var[tr][r] % 5u;
         int32_t amt = song.fx_val[tr][r];
         str_cpy(lbl, FX_N[r], 16);
-        if (r < 16u) str_cpy(sub, FX_V[r][v], 12);
-        else if (r >= 17u) str_cpy(sub, ".ALFX", 12);
+        if (r < 18u) str_cpy(sub, FX_V[r][v], 12);
+        else if (r >= 19u) str_cpy(sub, ".ALFX", 12);
         *on = (int)((song.fx_on[tr] >> r) & 1u);
         if (r == 7u) {
             int32_t st = (amt * 24 / 127) - 12;
@@ -1895,11 +1898,10 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
 }
 static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
-    static const char *const EDIT_N[17] = {
-        "CLEAR", "UNDO", "LENGTH", "TRIM", "LOOP",
-        "CHOP", "PLAY MODE", "REVERSE", "KEY", "SCALE",
-        "TIME DIV", "QUANTIZE", "TRANSPOSE", "SWING", "GATE",
-        "PROB", "RATCHET"
+    static const char *const EDIT_N[13] = {
+        "CLEAR", "UNDO", "LENGTH", "PLAY MODE", "REVERSE",
+        "KEY", "SCALE", "TIME DIV", "QUANTIZE", "TRANSPOSE",
+        "SWING", "GATE", "PROB"
     };
     static const char *const PMODES[3] = {"ONE-SHOT", "CHOP", "CHROMATIC"};
     static const char *const TYPES[3] = {"TRACK", "PATTERN", "PROJECT"};
@@ -1916,25 +1918,21 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     const track_t *t = &trk[tr];
     sub[0] = 0; *on = 1;
     if (fam == FAM_EDIT) {
-        uint32_t r = idx % 17u;
+        uint32_t r = idx % 13u;
         str_cpy(lbl, EDIT_N[r], 16);
         if (r == 0u) str_cpy(val, song.page_scope ? "STEP" : "TRACK", 12);
         else if (r == 1u) str_cpy(val, "EXEC", 12);
         else if (r == 2u) fmt_int(val, t->p[P_SLEN]);
-        else if (r == 3u) str_cpy(val, "OPEN", 12);
-        else if (r == 4u) str_cpy(val, "OPEN", 12);
-        else if (r == 5u) str_cpy(val, "OPEN", 12);
-        else if (r == 6u) str_cpy(val, PMODES[song.trk_pmode[tr] % 3u], 12);
-        else if (r == 7u) str_cpy(val, song.trk_rev[tr] ? "REV" : "FWD", 12);
-        else if (r == 8u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
-        else if (r == 9u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
-        else if (r == 10u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
-        else if (r == 11u) str_cpy(val, N_QUANT[t->p[P_QUANT] % 5], 12);
-        else if (r == 12u) fmt_int(val, t->p[P_TRANS]);
-        else if (r == 13u) fmt_int(val, step_nudge(&t->step[ui.cursor % NSTEP]));
-        else if (r == 14u) fmt_int(val, t->p[P_SGATE]);
-        else if (r == 15u) fmt_int(val, (int32_t)step_chance(&t->step[ui.cursor % NSTEP]));
-        else { val[0] = 'x'; val[1] = (char)('0' + step_ratchet(&t->step[ui.cursor % NSTEP])); val[2] = 0; }
+        else if (r == 3u) str_cpy(val, PMODES[song.trk_pmode[tr] % 3u], 12);
+        else if (r == 4u) str_cpy(val, song.trk_rev[tr] ? "REV" : "FWD", 12);
+        else if (r == 5u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
+        else if (r == 6u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
+        else if (r == 7u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
+        else if (r == 8u) str_cpy(val, N_QUANT[t->p[P_QUANT] % 5], 12);
+        else if (r == 9u) fmt_int(val, t->p[P_TRANS]);
+        else if (r == 10u) fmt_int(val, step_nudge(&t->step[ui.cursor % NSTEP]));
+        else if (r == 11u) fmt_int(val, t->p[P_SGATE]);
+        else fmt_int(val, (int32_t)step_chance(&t->step[ui.cursor % NSTEP]));
     } else if (fam == FAM_SAVE) {
         uint32_t r = idx % 3u;
         if (r == 0u) { str_cpy(lbl, "TYPE", 16); str_cpy(val, TYPES[song.save_type % 3u], 12); }
@@ -1970,9 +1968,10 @@ static void audilune_draw_5row(uint16_t acc)
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
                         fam == FAM_EDIT ? "EDIT" :
                         fam == FAM_SAVE ? "SAVE" : "GLO";
-    uint32_t total = fam == FAM_FX ? 20u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-                     fam == FAM_EDIT ? 17u : fam == FAM_SAVE ? 3u : 5u;
+    uint32_t total = fam == FAM_FX ? 22u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
+                     fam == FAM_EDIT ? 13u : fam == FAM_SAVE ? 3u : 5u;
     uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? (song.sel % 5u) : (song.row_cur % total);
+
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? 0u : (song.row_top % total);
 
     if (audilune_last_view != fam) {
