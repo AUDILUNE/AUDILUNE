@@ -1573,7 +1573,6 @@ static void audilune_select_exec(void)
     }
     if (fam == FAM_HOME) {
         t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
-        ui_say(t->p[P_MUTE] ? "MUTED T" : "UNMUTED T", (char[]){(char)('1' + tr), 0});
     } else if (fam == FAM_SEQ) {
         if (drum_track(t)) {
             uint32_t ln = ui.lane % DV_NLANE, si = ui.cursor % NSTEP;
@@ -1583,6 +1582,7 @@ static void audilune_select_exec(void)
             if (st->time == ST_NOTE && (st->n || st->hit)) step_clear(st);
             else { st->time = ST_NOTE; if (!st->n && !st->hit) { st->note[0] = last_note ? last_note : 60; st->n = 1; } }
         }
+
     } else if (fam == FAM_ARP) {
         if (t->p[P_AMODE]) {
             last_arp[tr] = (uint8_t)(t->p[P_AMODE] <= 6 ? t->p[P_AMODE] : 1);
