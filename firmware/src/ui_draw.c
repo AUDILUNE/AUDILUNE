@@ -2319,26 +2319,88 @@ static void ui_draw_page(uint32_t counting)
                 cv_blit(9, 9 + r * 14u);
             }
         } else if (song.rec_src & 0x80u) {
-            const uint16_t bg = 0x0000u, white = 0xFFFFu;
-            uint32_t sel_src = song.rec_src & 1u, r;
+            const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
+            uint32_t tr = song.sel % NTRK;
+            uint32_t is_ext = song.rec_src & 1u;
+            uint32_t is_chop = (song.rec_src >> 1) & 1u;
+            uint32_t smp_slot = ((song.rec_src >> 4) & 7u) + 1u;
+            int bar_sel = (song.row_cur == 0u);
+            uint16_t bar_bg = bar_sel ? white : bg, tfg = bar_sel ? bg : white;
+            char s_mid[10];
             if (audilune_last_view != 0xFDu) {
                 lcd_fill(0, 0, 240, 240, bg);
                 audilune_last_view = 0xFDu;
             }
             audilune_header("SAMPLE", acc);
-            for (r = 0; r < 2u; r++) {
-                int sel = (r == sel_src);
-                uint16_t rbg = sel ? white : bg, fg = sel ? bg : white;
-                cv_begin(232, 36, rbg);
-                cv_text(10, 8, &AF_M, r == 0u ? "INTERNAL" : "EXTERNAL", fg);
-                cv_text_r(222, 8, &AF_M, r == 0u ? "RESAMPLE" : "AUDIO IN", sel ? bg : acc, rbg);
-                if (!sel) {
-                    cv_rect(0, 0, 232, 1, acc);
-                    cv_rect(0, 35, 232, 1, acc);
-                    cv_rect(0, 0, 1, 36, acc);
-                    cv_rect(231, 0, 1, 36, acc);
+            cv_begin(232, 34, bar_bg);
+            cv_text(4, 8, &AF_M, is_ext ? "EXTERNAL" : "INTERNAL", tfg);
+            str_cpy(s_mid, "SMP 1", sizeof s_mid);
+            s_mid[4] = (char)('0' + smp_slot);
+            cv_text_in(88, 8, 56, &AF_M, s_mid, bar_sel ? bg : acc, bar_bg);
+            cv_text_r(228, 8, &AF_M, is_chop ? "CHOP" : "TRIM", tfg, bar_bg);
+            if (!bar_sel) {
+                cv_rect(0, 0, 232, 1, acc);
+                cv_rect(0, 33, 232, 1, acc);
+                cv_rect(0, 0, 1, 34, acc);
+                cv_rect(231, 0, 1, 34, acc);
+            }
+            cv_blit(4, 50);
+            cv_begin(232, 130, bg);
+            if (!is_chop) {
+                uint32_t st_pct = (uint32_t)(song.fx_var[tr][17u] % 95u);
+                uint32_t en_pct = song.trk_trim[tr] ? song.trk_trim[tr] : 100u;
+                int edit_end = (song.fx_var[tr][19u] & 2u) != 0u;
+                int32_t x0, x1;
+                char b0[8], b1[8];
+                if (en_pct <= st_pct) en_pct = st_pct + 5u <= 100u ? st_pct + 5u : 100u;
+                x0 = 4 + (int32_t)(st_pct * 224u / 100u);
+                x1 = 4 + (int32_t)(en_pct * 224u / 100u);
+                if (x1 <= x0) x1 = x0 + 2;
+                cv_rect(4, 16, 224, 72, 0x18E3u);
+                cv_rect(x0, 16, x1 - x0, 72, acc);
+                cv_rect(x0, 12, 2, 80, (!bar_sel && !edit_end) ? white : acc);
+                cv_rect(x1 - 2, 12, 2, 80, (!bar_sel && edit_end) ? white : acc);
+                fmt_int(b0, (int32_t)st_pct); str_cpy(b0 + str_len(b0), "%", 2);
+                fmt_int(b1, (int32_t)en_pct); str_cpy(b1 + str_len(b1), "%", 2);
+                cv_text(6, 98, &AF_S, b0, (!bar_sel && !edit_end) ? white : dim);
+                cv_text_r(226, 98, &AF_S, b1, (!bar_sel && edit_end) ? white : dim, bg);
+            } else {
+                uint32_t chop_n = song.fx_var[tr][18u] == 1u ? 8u : song.fx_var[tr][18u] == 2u ? 16u : 4u;
+                int manual_chop = (song.fx_var[tr][19u] & 1u) != 0u;
+                uint32_t s_idx;
+                for (s_idx = 0; s_idx < 16u; s_idx++) {
+                    int32_t sx = 4 + (int32_t)s_idx * 14;
+                    int active = s_idx < chop_n;
+                    int cur_sl = !bar_sel && (s_idx == (ui.cursor % chop_n));
+                    cv_rect(sx, 20, 12, 64, active ? (cur_sl ? white : acc) : 0x2104u);
                 }
-                cv_blit(4, 72 + (int32_t)r * 44);
+                cv_text(6, 98, &AF_S, manual_chop ? "KEYS: DROP CHOP" : "SELECT: CHOP COUNT", white);
+            }
+            cv_blit(4, 88);
+            {
+                int32_t pct = clamp(((int32_t)song.batt_raw - 500) * 100 / 120, 0, 100);
+                char bpml[16];
+                const int32_t bx = 208, by = 4, bw = 24, bh = 12, iw = 20, ih = 8;
+                int32_t fw = (iw * pct + 50) / 100, row;
+                uint16_t fill = pct <= 10 ? (((ui.frame >> 4) & 1u) ? white : bg) : acc;
+                str_cpy(bpml, "BPM ", sizeof bpml);
+                fmt_int(bpml + 4, song.g[G_BPM]);
+                cv_begin(240, 20, bg);
+                cv_text(6, 0, &AF_M, bpml, white);
+                cv_rect(bx, by, bw, 1, white);
+                cv_rect(bx, by + bh - 1, bw, 1, white);
+                cv_rect(bx, by, 1, bh, white);
+                cv_rect(bx + bw - 1, by, 1, bh, white);
+                cv_rect(bx + bw, by + 3, 2, 6, white);
+                if (fw > 0 && fill != bg) {
+                    for (row = 0; row < ih; row++) {
+                        int32_t slant = (ih - 1 - row) / 3;
+                        int32_t rw = fw + slant;
+                        if (rw > iw) rw = iw;
+                        cv_rect(bx + 2, by + 2 + row, rw, 1, fill);
+                    }
+                }
+                cv_blit(0, 220);
             }
         } else if (song.vis_active) audilune_draw_vis(acc);
         else audilune_draw_5row(acc);
@@ -2348,6 +2410,7 @@ static void ui_draw_page(uint32_t counting)
             ui.msg_t = 60;
         }
         if (ui.bpm_t) ui.bpm_t--;
+
         if (ui.hot_t) ui.hot_t--;
         if (ui.help_t) ui.help_t--;
         ui.force = 0;
