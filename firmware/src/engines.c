@@ -306,8 +306,11 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     13,                          /* SLICE */
 #endif
 #if FELUCCA_ADPCM
-    14,                          /* ADPCM (7. USER presets follow automatically in preset_step) */
+    14,                          /* ADPCM */
 #endif
+    13 + FELUCCA_SLICE + FELUCCA_ADPCM,
+    14 + FELUCCA_SLICE + FELUCCA_ADPCM,
+    15 + FELUCCA_SLICE + FELUCCA_ADPCM,
 };
 
 /* the engines one can pick (engine 1 only with FELUCCA_FM4), in ENGINE_ORDER: eng_ok(e), the n-th of them
@@ -323,6 +326,7 @@ static uint32_t eng_rank(uint32_t e)
     for (n = 0; n < NENG_SHOWN && ENGINE_ORDER[n] != e; n++)
         ;
     return n < NENG_SHOWN ? n : 0u;
+
 }
 static uint32_t eng_step(uint32_t e, int32_t dir)
 {
