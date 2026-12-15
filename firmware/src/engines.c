@@ -47,13 +47,13 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #if FELUCCA_ADPCM
 #include "eng_adpcm.c"           /* ADPCM: BRR waves and an FIR echo, its DSP ported from snes_spc (adpcm_dsp.c, LGPL-2.1+) */
 #endif
-
 static void kiasmos_note_on(track_t *t, voice_t *v)
 {
     (void)t;
+    v->s[2] = 16384;
     if (!v->env && !v->env_out) {
         v->ph[0] = v->ph[1] = v->ph[2] = 0;
-        v->s[0] = v->s[1] = v->s[2] = 0;
+        v->s[0] = v->s[1] = 0;
     }
 }
 
@@ -61,16 +61,17 @@ static void kiasmos_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
 {
     const int16_t *p = t->p;
     uint32_t inc = m->inc, i, p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2];
-    int32_t lp = v->s[0], bow = v->s[1];
+    int32_t lp = v->s[0], bow = v->s[1], hammer = v->s[2];
     int32_t felt = 1200 + clamp((p[P_E0] << 7) + (m->cutoff >> 1), 0, 16384);
     int32_t bow_amt = p[P_E1] * 258, drift = (uint32_t)(p[P_E2] * 3600u);
     int32_t fifth = p[P_E3] * 180;
     for (i = 0; i < n; i++) {
         int32_t d = (sine_i(p2) * (int32_t)drift) >> 15;
-        int32_t f_osc = sine_i(p0) + (sine_i(p0 << 1) >> 2);
+        int32_t f_osc = sine_i(p0) + (sine_i(p0 << 1) >> 2) + ((sine_i(p0 * 3u) * hammer) >> 17);
         int32_t b_osc = (sine_i(p1) >> 1) + (sine_i((p1 * 3u) >> 1) >> 2);
         int32_t raw;
         bow += (bow_amt - bow) >> 9;
+        hammer -= hammer >> 8;
         raw = ((f_osc * (32768 - (bow >> 1))) >> 15) + ((b_osc * bow) >> 15) + ((sine_i((p0 * 3u) >> 1) * fifth) >> 15);
         lp += ((raw - lp) * felt) >> 15;
         p0 += inc + (uint32_t)d;
@@ -79,7 +80,7 @@ static void kiasmos_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
         out[i] += voice_amp(soft_knee(lp, 26000), m, i);
     }
     v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2;
-    v->s[0] = lp; v->s[1] = bow;
+    v->s[0] = lp; v->s[1] = bow; v->s[2] = hammer;
 }
 
 static const preset_t KIASMOS_PRESETS[] = {
@@ -114,22 +115,28 @@ static void lightanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, c
 {
     const int16_t *p = t->p;
     uint32_t inc = m->inc, i, p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2];
-    int32_t casc = (uint32_t)(p[P_E0] * 18000000u);
-    int32_t fold = 4096 + p[P_E1] * 96, shim = p[P_E2] * 240, air = p[P_E3] * 200;
+    int32_t env_c = v->s[0];
+    int32_t casc_spd = 2 + (p[P_E0] >> 3);
+    int32_t fold = 4096 + p[P_E1] * 48, shim = p[P_E2] * 240, air = p[P_E3] * 200;
     for (i = 0; i < n; i++) {
-        int32_t h1 = sine_i(p0);
-        int32_t h2 = sine_i((p0 << 1) + p1);
-        int32_t h3 = sine_i((p0 * 3u) + (p1 << 1));
-        int32_t h4 = sine_i((p0 << 2) + p2);
-        int32_t s = h1 + ((h2 * shim) >> 15) + ((h3 * air) >> 15) + ((h4 * (air >> 1)) >> 15);
-        int32_t wf = ((s * fold) >> 12);
-        wf = sine_i((uint32_t)(wf << 16));
+        int32_t c2, c3, c4, h1, h2, h3, h4, s, wf;
+        if (env_c < 32768) env_c = clamp(env_c + casc_spd, 0, 32768);
+        c2 = clamp((env_c - 4096) << 1, 0, 32768);
+        c3 = clamp((env_c - 12288) << 1, 0, 32768);
+        c4 = clamp((env_c - 20480) << 1, 0, 32768);
+        h1 = sine_i(p0);
+        h2 = (sine_i((p0 << 1) + (p1 >> 3)) * c2) >> 15;
+        h3 = (sine_i((p0 * 3u) + (p1 >> 2)) * c3) >> 15;
+        h4 = (sine_i((p0 << 2) + (p2 >> 2)) * c4) >> 15;
+        s = h1 + ((h2 * shim) >> 15) + ((h3 * air) >> 15) + ((h4 * (air >> 1)) >> 15);
+        wf = soft_knee((s * fold) >> 12, 22000);
         p0 += inc;
-        p1 += (inc << 1) + casc;
-        p2 += (inc * 3u) - (casc >> 1);
-        out[i] += voice_amp(soft_knee((s >> 1) + (wf >> 1), 26000), m, i);
+        p1 += 18000u + (uint32_t)(p[P_E0] * 400u);
+        p2 += 27000u + (uint32_t)(p[P_E0] * 600u);
+        out[i] += voice_amp(soft_knee((s + wf) >> 1, 26000), m, i);
     }
     v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2;
+    v->s[0] = env_c;
 }
 
 static const preset_t LIGHTANJL_PRESETS[] = {
@@ -166,19 +173,19 @@ static void darkanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
     uint32_t inc = m->inc, i, p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2];
     int32_t lp = v->s[0], bp = v->s[1];
     uint32_t det = (uint32_t)(p[P_E0] * 14500u);
-    int32_t sub_amt = p[P_E1] * 258, grime = 4096 + p[P_E2] * 160;
+    int32_t sub_amt = p[P_E1] * 258, grime = 4096 + p[P_E2] * 140;
     int32_t cut = 2400 + clamp((p[P_E3] << 7) + (m->cutoff >> 1), 0, 18000);
     for (i = 0; i < n; i++) {
         int32_t saw1 = (int32_t)(p0 >> 16) - 32768;
         int32_t saw2 = (int32_t)(p1 >> 16) - 32768;
         int32_t reese = ((saw1 + saw2) * grime) >> 13;
-        int32_t sub = (sine_i(p2) * 3 + ((int32_t)(p2 >> 16) - 32768)) >> 2;
+        int32_t sub = sine_i(p2);
         int32_t mid, mix;
-        reese = soft_knee(reese, 22000);
+        reese = soft_knee(reese, 20000);
         lp += ((reese - lp) * cut) >> 15;
         bp += ((lp - bp) * (cut >> 1)) >> 15;
-        mid = reese - bp + (lp >> 1);
-        mix = soft_knee(mid, 24000) + ((sub * sub_amt) >> 15);
+        mid = soft_knee((reese - bp + lp) >> 1, 22000);
+        mix = mid + ((sub * sub_amt) >> 15);
         p0 += inc + det;
         p1 += inc - det;
         p2 += inc >> 1;
@@ -189,10 +196,11 @@ static void darkanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
 }
 
 static const preset_t DARKANJL_PRESETS[] = {
-    {"TECHSTEP", {68, 118, 108, 76, 96, 84, 64, 0}, {2, 68, 120, 26}, 0, 1, FX(48, 22, 18, 28), PAT(4)},
-    {"REESE",    {84, 124, 116, 88, 104, 92, 72, 0}, {6, 76, 124, 34}, 0, 1, FX(56, 28, 22, 32), PAT(4)},
-    {"JUNGLE",   {54, 127, 94, 62, 88, 76, 56, 0}, {0, 62, 118, 20}, 0, 1, FX(40, 18, 14, 24), PAT(4)},
-    {"SUBZERO",  {42, 127, 82, 48, 80, 68, 48, 0}, {4, 72, 122, 30}, 0, 1, FX(34, 14, 12, 22), PAT(4)},
+    {"TECHSTEP", {68, 124, 108, 76, 96, 84, 64, 0}, {2, 68, 120, 26}, 0, 1, FX(0, 22, 18, 28), PAT(4)},
+    {"REESE",    {84, 127, 116, 88, 104, 92, 72, 0}, {6, 76, 124, 34}, 0, 1, FX(0, 28, 22, 32), PAT(4)},
+    {"JUNGLE",   {54, 127, 94, 62, 88, 76, 56, 0}, {0, 62, 118, 20}, 0, 1, FX(0, 18, 14, 24), PAT(4)},
+    {"SUBZERO",  {42, 127, 82, 48, 80, 68, 48, 0}, {4, 72, 122, 30}, 0, 1, FX(0, 14, 12, 22), PAT(4)},
+
 };
 
 static const engine_t ENG_DARKANJL = {
