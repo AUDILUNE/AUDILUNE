@@ -1957,13 +1957,13 @@ static void ui_input(void)
     song.grid = (uint8_t)keys_mode();                 /* (the menu, a dialog: the keys play again; NAME: silent) */
     if (home == BT_HOLD) {
         song.vis_active ^= 1u;
-        song.rec_src &= 1u;
+        song.rec_src &= 0x7Fu;
         ui.confirm = 0;
         name_close();
         ui.force = 1;
     } else if (home == BT_TAP) {
         song.vis_active = 0;
-        song.rec_src &= 1u;
+        song.rec_src &= 0x7Fu;
         if (ui.menu) {
             menu_close();
             home = BT_NONE;
@@ -1972,6 +1972,7 @@ static void ui_input(void)
     }
     if (rec == BT_HOLD && !ui.menu && !ui.confirm && !name_on()) {
         song.rec_src |= 0x80u;
+        song.row_cur = 0u;
         song.vis_active = 0;
         ui.force = 1;
     } else if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {
