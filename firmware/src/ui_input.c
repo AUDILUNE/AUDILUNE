@@ -2194,12 +2194,19 @@ static void ui_input(void)
         if (b & 1u) {
             uint32_t pb = panel_btn_of(id);
             uint32_t prev_fam = cur_fam();
+            uint8_t was_sample = (song.rec_src & 0x80u) != 0u;
 
             song.vis_active = 0;
             song.vis_mode = 0;
             song.rec_src &= 1u;
-            if (pb == B_EDIT)
-                song.page_scope = (uint8_t)(prev_fam == FAM_SEQ ? 1u : 0u);
+            if (pb == B_EDIT || pb == B_FX || pb == B_ENV || pb == B_LFO) {
+                if (was_sample)
+                    song.page_scope = 2u;
+                else if (prev_fam == FAM_SEQ || prev_fam == FAM_ARP)
+                    song.page_scope = 1u;
+                else if (ui.home || prev_fam == FAM_HOME)
+                    song.page_scope = 0u;
+            }
             if (pb == B_SEQ && drum_track(TSEL)) {
                 song.seq_mode = 1u;
                 ui.lane = 0;
@@ -2253,6 +2260,7 @@ static void ui_input(void)
         } else {
 
             fx_hold_t0 = 0;
+
 
         }
     }
