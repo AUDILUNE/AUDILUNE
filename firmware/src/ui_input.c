@@ -1542,8 +1542,27 @@ static uint8_t save_grid_col;
 static uint32_t audilune_page_total(uint32_t fam)
 {
     return fam == FAM_FX ? 22u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-           fam == FAM_EDIT ? 13u : fam == FAM_SAVE ? 3u : 5u;
+           fam == FAM_EDIT ? (song.page_scope == 2u ? 8u : song.page_scope == 1u ? 9u : 11u) :
+           fam == FAM_SAVE ? 3u : 5u;
+}
 
+static step_t edit_hist[4][NSTEP];
+static uint8_t edit_hist_cnt, edit_hist_idx;
+
+static void edit_hist_push(const track_t *t)
+{
+    uint32_t i;
+    if (edit_hist_idx < 3u)
+        edit_hist_idx++;
+    else {
+        uint32_t k;
+        for (k = 0; k < 3u; k++)
+            for (i = 0; i < NSTEP; i++)
+                edit_hist[k][i] = edit_hist[k + 1u][i];
+    }
+    for (i = 0; i < NSTEP; i++)
+        edit_hist[edit_hist_idx][i] = t->step[i];
+    edit_hist_cnt = edit_hist_idx;
 }
 
 static void audilune_select_exec(void)
@@ -1574,6 +1593,7 @@ static void audilune_select_exec(void)
     if (fam == FAM_HOME) {
         t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
     } else if (fam == FAM_SEQ) {
+        edit_hist_push(t);
         if (drum_track(t)) {
             uint32_t ln = ui.lane % DV_NLANE, si = ui.cursor % NSTEP;
             grid_hit(t, si, ln, !((step_lanes(&t->step[si]) >> ln) & 1u));
@@ -1582,14 +1602,12 @@ static void audilune_select_exec(void)
             if (st->time == ST_NOTE && (st->n || st->hit)) step_clear(st);
             else { st->time = ST_NOTE; if (!st->n && !st->hit) { st->note[0] = last_note ? last_note : 60; st->n = 1; } }
         }
-
     } else if (fam == FAM_ARP) {
         if (t->p[P_AMODE]) {
             last_arp[tr] = (uint8_t)(t->p[P_AMODE] <= 6 ? t->p[P_AMODE] : 1);
             t->p[P_AMODE] = 0;
             ui_message("ARP OFF");
         } else {
-
             t->p[P_AMODE] = (int16_t)(last_arp[tr] ? last_arp[tr] : 1u);
             ui_message("ARP ON");
         }
@@ -1600,12 +1618,45 @@ static void audilune_select_exec(void)
     } else if (fam == FAM_LFO) {
         song.lfo_on[tr] ^= (uint8_t)(1u << r);
     } else if (fam == FAM_EDIT) {
+        uint8_t sc = song.page_scope % 3u;
         if (r == 0u) {
-            if (song.page_scope) { step_clear(&t->step[ui.cursor % NSTEP]); ui_message("STEP CLEARED"); }
-            else { track_defaults_steps(t); ui_message("TRACK CLEARED"); }
-        } else if (r == 1u) { undo_swap(); }
-        else if (r == 3u) { song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 3u); }
-        else if (r == 4u) { song.trk_rev[tr] ^= 1u; }
+            edit_hist_push(t);
+            if (sc == 2u) {
+                song.trk_trim[tr] = 100u;
+                song.trk_pmode[tr] = 0u;
+                song.fx_var[tr][17u] = 0u;
+                song.fx_var[tr][18u] = 0u;
+                ui_message("SAMPLE CLEARED");
+            } else if (sc == 1u) {
+                step_clear(&t->step[ui.cursor % NSTEP]);
+                ui_message("STEP CLEARED");
+            } else {
+                track_defaults_steps(t);
+                ui_message("PATTERN CLEARED");
+            }
+            edit_hist_push(t);
+        } else if (r == 1u) {
+            uint32_t i;
+            if (song.vis_mode & 4u) {
+                if (edit_hist_idx < edit_hist_cnt) {
+                    edit_hist_idx++;
+                    for (i = 0; i < NSTEP; i++) t->step[i] = edit_hist[edit_hist_idx][i];
+                    ui_message("REDO OK");
+                } else ui_message("NO REDO");
+            } else {
+                if (edit_hist_idx > 0u) {
+                    edit_hist_idx--;
+                    for (i = 0; i < NSTEP; i++) t->step[i] = edit_hist[edit_hist_idx][i];
+                    ui_message("UNDO OK");
+                } else ui_message("NO UNDO");
+            }
+        } else if (sc == 2u && r == 3u) {
+            song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 4u);
+        } else if (sc == 1u && r == 8u) {
+            t->step[ui.cursor % NSTEP].flags ^= SF_SLIDE;
+        } else if (sc == 0u && r == 10u) {
+            t->p[P_GLIDE] = t->p[P_GLIDE] ? 0 : 48;
+        }
     } else if (fam == FAM_SAVE) {
         if (r == 0u) song.save_type = (uint8_t)((song.save_type + 1u) % 3u);
         else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + 1u) % 5u);
