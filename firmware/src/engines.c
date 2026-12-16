@@ -174,17 +174,19 @@ static void darkanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
     int32_t lp = v->s[0], bp = v->s[1];
     uint32_t det = (uint32_t)(p[P_E0] * 14500u);
     int32_t sub_amt = p[P_E1] * 258, grime = 4096 + p[P_E2] * 140;
-    int32_t cut = 2400 + clamp((p[P_E3] << 7) + (m->cutoff >> 1), 0, 18000);
+    int32_t cut = 2400 + clamp((p[P_E3] << 7) + (m->cutoff >> 1), 0, 19500);
+    int32_t res = p[P_E4] > 96 ? (p[P_E4] - 96) * 820 : 0;
     for (i = 0; i < n; i++) {
         int32_t saw1 = (int32_t)(p0 >> 16) - 32768;
         int32_t saw2 = (int32_t)(p1 >> 16) - 32768;
         int32_t reese = ((saw1 + saw2) * grime) >> 13;
         int32_t sub = sine_i(p2);
-        int32_t mid, mix;
+        int32_t mid, mix, fb;
         reese = soft_knee(reese, 20000);
-        lp += ((reese - lp) * cut) >> 15;
+        fb = res ? (((lp - bp) * res) >> 15) : 0;
+        lp += (((reese + fb) - lp) * cut) >> 15;
         bp += ((lp - bp) * (cut >> 1)) >> 15;
-        mid = soft_knee((reese - bp + lp) >> 1, 22000);
+        mid = soft_knee(res ? (lp + (bp >> 1)) : ((reese - bp + lp) >> 1), 22000);
         mix = mid + ((sub * sub_amt) >> 15);
         p0 += inc + det;
         p1 += inc - det;
@@ -196,11 +198,11 @@ static void darkanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
 }
 
 static const preset_t DARKANJL_PRESETS[] = {
-    {"TECHSTEP", {68, 124, 108, 76, 96, 84, 64, 0}, {2, 68, 120, 26}, 0, 1, FX(0, 22, 18, 28), PAT(4)},
-    {"REESE",    {84, 127, 116, 88, 104, 92, 72, 0}, {6, 76, 124, 34}, 0, 1, FX(0, 28, 22, 32), PAT(4)},
-    {"JUNGLE",   {54, 127, 94, 62, 88, 76, 56, 0}, {0, 62, 118, 20}, 0, 1, FX(0, 18, 14, 24), PAT(4)},
-    {"SUBZERO",  {42, 127, 82, 48, 80, 68, 48, 0}, {4, 72, 122, 30}, 0, 1, FX(0, 14, 12, 22), PAT(4)},
-
+    {"TECHSTEP", {68, 124, 108, 76, 84, 84, 64, 0}, {2, 68, 120, 26}, 0, 1, FX(0, 22, 18, 28), PAT(4)},
+    {"REESE",    {84, 127, 116, 88, 92, 92, 72, 0}, {6, 76, 124, 34}, 0, 1, FX(0, 28, 22, 32), PAT(4)},
+    {"JUNGLE",   {54, 127, 94, 62, 76, 76, 56, 0}, {0, 62, 118, 20}, 0, 1, FX(0, 18, 14, 24), PAT(4)},
+    {"SUBZERO",  {42, 127, 82, 48, 68, 68, 48, 0}, {4, 72, 122, 30}, 0, 1, FX(0, 14, 12, 22), PAT(4)},
+    {"SQUELCH",  {6, 94, 92, 34, 124, 112, 64, 0}, {0, 36, 38, 16}, 58, 1, FX(0, 16, 14, 24), PAT(1)},
 };
 
 static const engine_t ENG_DARKANJL = {
@@ -213,6 +215,7 @@ static const engine_t ENG_DARKANJL = {
         {"SWEEP", F_PCT, 0, 127, 74, 0, 0},
         {"TUBE", F_PCT, 0, 127, 88, 0, 0},
         {"NEURO", F_PCT, 0, 127, 76, 0, 0},
+
         {"WEIGHT", F_PCT, 0, 127, 64, 0, 0},
         {"RAND", F_PCT, 0, 127, 0, 0, 0},
     },
