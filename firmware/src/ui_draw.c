@@ -1832,7 +1832,6 @@ static void audilune_draw_vis(uint16_t acc)
             }
         }
         cv_blit(0, 25 + y0);
-
     }
 }
 
@@ -1841,10 +1840,10 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     static const char *const FX_N[22] = {
         "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
         "PITCH", "SHIMMER", "GRANULAR", "TAPE", "STUTTER", "STRETCH", "BITCRUSH",
-        "GRAVITY", "TIME TRAVEL", "FADE IN", "FADE OUT", "SWING", "USER FX 01",
+        "GRAVITY", "TIME TRAVEL", "FADE IN", "FADE OUT", "CHORD", "USER FX 01",
         "USER FX 02", "USER FX 03"
     };
-    static const char *const FX_V[18][5] = {
+    static const char *const FX_V[19][5] = {
         {"ROOM", "HALL", "PLATE", "SPACE", "CATHEDRAL"},
         {"MONO", "STEREO", "PINGPONG", "TAPE", "SLAP"},
         {"CLASSIC", "ENSEMBLE", "WIDE", "WARM", "DRIFT"},
@@ -1860,9 +1859,10 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         {"HALF", "QUARTER", "SMEAR", "DRIFT", "SLOW"},
         {"12-BIT", "8-BIT", "4-BIT", "SMPL RATE", "LO-FI"},
         {"PULL DOWN", "ORBIT", "BLACK HOLE", "ANTI-GRAV", "SINGULARITY"},
-        {"REWIND", "FAST FWD", "SLIP", "GLITCH", "LOOP JUMP"},
+        {"BEAT SYNC", "FREE", "REV 1X", "REV 2X", "FWD 2X"},
         {"FAST", "MEDIUM", "SLOW", "CURVE", "SWELL"},
-        {"FAST", "MEDIUM", "SLOW", "TAIL", "DROP"}
+        {"FAST", "MEDIUM", "SLOW", "TAIL", "DROP"},
+        {"TRIAD", "7TH", "9TH", "SUS4", "POWER"}
     };
     static const char *const ENV_N[6] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE", "FILTER ENV", "PITCH ENV"};
     static const char *const LFO_N[8] = {"RATE", "SHAPE", "TARGET", "DEPTH", "GATE", "FADE IN", "TRIGGER", "SYNC"};
@@ -1873,13 +1873,21 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         uint32_t r = idx % 22u, v = song.fx_var[tr][r] % 5u;
         int32_t amt = song.fx_val[tr][r];
         str_cpy(lbl, FX_N[r], 16);
-        if (r < 18u) str_cpy(sub, FX_V[r][v], 12);
-        else if (r >= 19u) str_cpy(sub, ".ALFX", 12);
+        if (r < 19u) str_cpy(sub, FX_V[r][v], 12);
+        else str_cpy(sub, ".ALFX", 12);
         *on = (int)((song.fx_on[tr] >> r) & 1u);
         if (r == 7u) {
             int32_t st = (amt * 24 / 127) - 12;
             fmt_int(val, st);
             str_cpy(val + str_len(val), " ST", 4);
+        } else if (r == 15u) {
+            int32_t sh = amt - 64;
+            if (sh <= -40) str_cpy(val, "REV 2X", 12);
+            else if (sh < -6) str_cpy(val, "REV 1X", 12);
+            else if (sh >= 40) str_cpy(val, "FWD 2X", 12);
+            else str_cpy(val, "FWD", 12);
+        } else if (r == 18u) {
+            str_cpy(val, *on ? FX_V[18][v] : "OFF", 12);
         } else {
             fmt_int(val, amt * 100 / 127);
             str_cpy(val + str_len(val), "%", 2);
@@ -1898,6 +1906,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         if (r == 1u) str_cpy(val, N_LWAVE[t->p[P_LWAVE] % 5], 12);
         else if (r == 6u) str_cpy(val, N_LTRIG[t->p[P_LTRIG] & 1], 12);
         else if (r == 7u) str_cpy(val, N_LSYNC[t->p[P_LSYNC] % 11], 12);
+
         else fmt_int(val, r == 0u ? t->p[P_LRATE] : r == 3u ? t->p[P_LD_FLT] : r == 5u ? t->p[P_LFADE] : t->p[P_LPHASE]);
     }
 }
