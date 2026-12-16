@@ -2149,12 +2149,17 @@ static void ui_input(void)
             break;
         case B_OCTDN:
         case B_OCTUP: {
-            song.octave += b == B_OCTDN ? (song.octave > -3 ? -1 : 0) : (song.octave < 3 ? 1 : 0);
-            ui_say("OCTAVE ", (char[]){song.octave < 0 ? '-' : '+', (char)('0' + (song.octave < 0 ? -song.octave : song.octave)), 0});
-
+            if (drum_track(TSEL)) {
+                int32_t tr_oct = clamp((int32_t)TSEL->p[P_TRANS] / 7 + (b == B_OCTDN ? -1 : 1), -3, 3);
+                TSEL->p[P_TRANS] = (int16_t)(tr_oct * 7);
+                song.octave = 0;
+                ui_say("OCTAVE ", (char[]){tr_oct < 0 ? '-' : '+', (char)('0' + (tr_oct < 0 ? -tr_oct : tr_oct)), 0});
+            } else {
+                song.octave += b == B_OCTDN ? (song.octave > -3 ? -1 : 0) : (song.octave < 3 ? 1 : 0);
+                ui_say("OCTAVE ", (char[]){song.octave < 0 ? '-' : '+', (char)('0' + (song.octave < 0 ? -song.octave : song.octave)), 0});
+            }
             ui.force = 1;
             break;
-
         }
         default:                                        /* page buttons (FX ENV LFO EDIT SEQ ARP GLO): 1-tap open */
             ui.pg_down |= (uint16_t)(1u << id);
@@ -2173,6 +2178,7 @@ static void ui_input(void)
                     song.seq_mode ^= 1u;
                     ui.lane = 0;
                     ui_message(song.seq_mode ? "DRUM LANES" : "TRACK VIEW");
+
                     ui.force = 1;
                 }
             }
