@@ -1903,12 +1903,19 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
 }
 static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
-    static const char *const EDIT_N[13] = {
-        "CLEAR", "UNDO", "LENGTH", "PLAY MODE", "REVERSE",
-        "KEY", "SCALE", "TIME DIV", "QUANTIZE", "TRANSPOSE",
-        "SWING", "GATE", "PROB"
+    static const char *const EDIT_PAT_N[11] = {
+        "CLEAR", "UNDO", "LENGTH", "QUANTIZE", "SWING",
+        "GATE", "DIVISION", "KEY", "SCALE", "TRANSPOSE", "GLIDE"
     };
-    static const char *const PMODES[3] = {"ONE-SHOT", "CHOP", "CHROMATIC"};
+    static const char *const EDIT_STP_N[9] = {
+        "CLEAR", "UNDO", "LENGTH", "QUANTIZE", "SWING",
+        "GATE", "DIVISION", "PROBABILITY", "GLIDE"
+    };
+    static const char *const EDIT_SMP_N[8] = {
+        "CLEAR", "UNDO", "LENGTH", "PLAY MODE", "SLICE",
+        "TUNE", "BITS", "CUTOFF"
+    };
+    static const char *const PMODES[4] = {"ONE-SHOT", "LOOP", "PING-PONG", "GATE"};
     static const char *const TYPES[3] = {"TRACK", "PATTERN", "PROJECT"};
     static const char *const THEMES[16] = {
         "TEAL", "ORANGE", "RED", "BURGUNDY",
@@ -1919,25 +1926,56 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     static const char *const USBS[3] = {"AUDIO+MIDI", "WEB SYNC", "MIDI ONLY"};
     static const char *const AOUTS[3] = {"SPEAKER", "PHONES", "LINE+LC"};
     uint32_t tr = song.sel % NTRK;
-
     const track_t *t = &trk[tr];
     sub[0] = 0; *on = 1;
     if (fam == FAM_EDIT) {
-        uint32_t r = idx % 13u;
-        str_cpy(lbl, EDIT_N[r], 16);
-        if (r == 0u) str_cpy(val, song.page_scope ? "STEP" : "TRACK", 12);
-        else if (r == 1u) str_cpy(val, "EXEC", 12);
-        else if (r == 2u) fmt_int(val, t->p[P_SLEN]);
-        else if (r == 3u) str_cpy(val, PMODES[song.trk_pmode[tr] % 3u], 12);
-        else if (r == 4u) str_cpy(val, song.trk_rev[tr] ? "REV" : "FWD", 12);
-        else if (r == 5u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
-        else if (r == 6u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
-        else if (r == 7u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
-        else if (r == 8u) str_cpy(val, N_QUANT[t->p[P_QUANT] % 5], 12);
-        else if (r == 9u) fmt_int(val, t->p[P_TRANS]);
-        else if (r == 10u) fmt_int(val, step_nudge(&t->step[ui.cursor % NSTEP]));
-        else if (r == 11u) fmt_int(val, t->p[P_SGATE]);
-        else fmt_int(val, (int32_t)step_chance(&t->step[ui.cursor % NSTEP]));
+        uint8_t sc = song.page_scope % 3u;
+        if (sc == 2u) {
+            uint32_t r = idx % 8u;
+            str_cpy(lbl, EDIT_SMP_N[r], 16);
+            if (r == 0u) str_cpy(val, "SELECT", 12);
+            else if (r == 1u) str_cpy(val, (song.vis_mode & 4u) ? "REDO" : "UNDO", 12);
+            else if (r == 2u) { fmt_int(val, song.trk_trim[tr] ? song.trk_trim[tr] : 100); str_cpy(val + str_len(val), "%", 2); }
+            else if (r == 3u) str_cpy(val, PMODES[song.trk_pmode[tr] % 4u], 12);
+            else if (r == 4u) {
+                uint32_t sl = song.fx_var[tr][18u] % 17u;
+                if (!sl) str_cpy(val, "ALL", 12);
+                else fmt_int(val, (int32_t)sl);
+            }
+            else if (r == 5u) fmt_int(val, t->p[P_TRANS]);
+            else if (r == 6u) { fmt_int(val, 16 - (t->p[P_E2] * 12 / 127)); str_cpy(val + str_len(val), "B", 2); }
+            else fmt_int(val, t->p[P_E4] * 100 / 127);
+        } else if (sc == 1u) {
+            uint32_t r = idx % 9u;
+            const step_t *st = &t->step[ui.cursor % NSTEP];
+            str_cpy(lbl, EDIT_STP_N[r], 16);
+            if (r == 0u) str_cpy(val, "SELECT", 12);
+            else if (r == 1u) str_cpy(val, (song.vis_mode & 4u) ? "REDO" : "UNDO", 12);
+            else if (r == 2u) fmt_int(val, (int32_t)step_len(st));
+            else if (r == 3u) str_cpy(val, step_nudge(st) == 0 ? "GRID" : "SNAP", 12);
+            else if (r == 4u) fmt_int(val, step_nudge(st));
+            else if (r == 5u) { fmt_int(val, t->p[P_SGATE]); str_cpy(val + str_len(val), "%", 2); }
+            else if (r == 6u) { str_cpy(val, "X", 2); fmt_int(val + 1, (int32_t)step_ratchet(st)); }
+            else if (r == 7u) { fmt_int(val, (int32_t)step_chance(st)); str_cpy(val + str_len(val), "%", 2); }
+            else str_cpy(val, step_slide(st) ? "ON" : "OFF", 12);
+        } else {
+            uint32_t r = idx % 11u;
+            str_cpy(lbl, EDIT_PAT_N[r], 16);
+            if (r == 0u) str_cpy(val, "SELECT", 12);
+            else if (r == 1u) str_cpy(val, (song.vis_mode & 4u) ? "REDO" : "UNDO", 12);
+            else if (r == 2u) fmt_int(val, t->p[P_SLEN]);
+            else if (r == 3u) str_cpy(val, N_QUANT[t->p[P_QUANT] % 5], 12);
+            else if (r == 4u) fmt_int(val, t->p[P_SSWING]);
+            else if (r == 5u) { fmt_int(val, t->p[P_SGATE]); str_cpy(val + str_len(val), "%", 2); }
+            else if (r == 6u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
+            else if (r == 7u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
+            else if (r == 8u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
+            else if (r == 9u) fmt_int(val, t->p[P_TRANS]);
+            else {
+                if (!t->p[P_GLIDE]) str_cpy(val, "OFF", 12);
+                else { str_cpy(val, "ON ", 4); fmt_int(val + 3, t->p[P_GLIDE]); }
+            }
+        }
     } else if (fam == FAM_SAVE) {
         uint32_t r = idx % 3u;
         if (r == 0u) { str_cpy(lbl, "TYPE", 16); str_cpy(val, TYPES[song.save_type % 3u], 12); }
@@ -1956,12 +1994,8 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         }
         else if (r == 2u) str_cpy(val, N_CLOCK[song.g[G_CLOCK] % 3], 12);
         else if (r == 3u) str_cpy(val, USBS[song.usb_mode % 3u], 12);
-
-
         else str_cpy(val, AOUTS[song.audio_out % 3u], 12);
-
     }
-
 }
 static void audilune_draw_5row(uint16_t acc)
 {
@@ -1973,11 +2007,13 @@ static void audilune_draw_5row(uint16_t acc)
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
                         fam == FAM_EDIT ? "EDIT" :
                         fam == FAM_SAVE ? "SAVE" : "GLO";
+    uint32_t edit_tot = song.page_scope == 2u ? 8u : song.page_scope == 1u ? 9u : 11u;
     uint32_t total = fam == FAM_FX ? 22u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-                     fam == FAM_EDIT ? 13u : fam == FAM_SAVE ? 3u : 5u;
+                     fam == FAM_EDIT ? edit_tot : fam == FAM_SAVE ? 3u : 5u;
     uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? (song.sel % 5u) : (song.row_cur % total);
 
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? 0u : (song.row_top % total);
+
 
     if (audilune_last_view != fam) {
         lcd_fill(0, 0, 240, 240, bg);
