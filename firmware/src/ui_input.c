@@ -2310,6 +2310,7 @@ static void ui_input(void)
                     }
                     if (TSEL->preset)
                         preset_step(-(int32_t)TSEL->preset);
+                    song.octave = (cat == 1u) ? -1 : 0;
                 } else {
                     song.load_type = (uint8_t)(cat - 6u);
                     song.load_slot = 0u;
@@ -2374,6 +2375,7 @@ static void ui_input(void)
                     ui_say("SMP ", (char[]){(char)('1' + smp), 0});
                 } else {
                     const char *en;
+                    uint8_t prev_cat = cat_idx[tr];
                     preset_step(dir);
                     en = ENGINES[TSEL->eng_req % NENGINES]->name;
                     if (str_eq(en, "DRUM")) cat_idx[tr] = 0u;
@@ -2382,7 +2384,10 @@ static void ui_input(void)
                     else if (str_eq(en, "LOFI") || str_eq(en, "SAMPLE") || str_eq(en, "VOICE") || str_eq(en, "KIASMOS") || str_eq(en, "LIGHTANJL")) cat_idx[tr] = 3u;
                     else if (str_eq(en, "GRAIN") || str_eq(en, "NOISE")) cat_idx[tr] = 4u;
                     else cat_idx[tr] = 5u;
+                    if (cat_idx[tr] != prev_cat)
+                        song.octave = (cat_idx[tr] == 1u) ? -1 : 0;
                 }
+
                 ui.force = 1;
             }
         }
