@@ -1736,6 +1736,10 @@ static void audilune_header(const char *title, uint16_t acc)
         for (ox = 0; tcap[ox]; ox++)
             if (tcap[ox] >= 'a' && tcap[ox] <= 'z')
                 tcap[ox] = (char)(tcap[ox] - 32);
+        if (!timer_done && (str_eq(tcap, "FX") || str_eq(tcap, "ENV") || str_eq(tcap, "LFO") || str_eq(tcap, "EDIT"))) {
+            static const char *const CTX_TAG[3] = {" PATTERN", " STEP", " SAMPLE"};
+            str_cpy(tcap + str_len(tcap), CTX_TAG[song.page_scope % 3u], sizeof tcap - str_len(tcap));
+        }
         cv_begin(232, 26, acc);
         cv_rect(0, 0, 232, 1, white);
         cv_rect(0, 25, 232, 1, white);
@@ -1783,6 +1787,7 @@ static void audilune_unique_preset(const track_t *t, char *s)
 static void audilune_row_frame(uint16_t acc)
 {
     cv_rect(0, 0, 232, 1, acc);
+
     cv_rect(0, 38, 232, 1, acc);
     cv_rect(0, 0, 1, 39, acc);
     cv_rect(231, 0, 1, 39, acc);
