@@ -1546,24 +1546,23 @@ static uint32_t audilune_page_total(uint32_t fam)
            fam == FAM_SAVE ? 3u : 5u;
 }
 
-static step_t edit_hist[4][NSTEP] __attribute__((section(".pool")));
+static step_t edit_hist[3][32];
 static uint8_t edit_hist_cnt, edit_hist_idx;
 
 static void edit_hist_push(const track_t *t)
 {
     uint32_t i;
-    if (edit_hist_idx < 3u)
+    if (edit_hist_idx < 2u)
         edit_hist_idx++;
     else {
         uint32_t k;
-        for (k = 0; k < 3u; k++)
-            for (i = 0; i < NSTEP; i++)
+        for (k = 0; k < 2u; k++)
+            for (i = 0; i < 32u; i++)
                 edit_hist[k][i] = edit_hist[k + 1u][i];
     }
-    for (i = 0; i < NSTEP; i++)
+    for (i = 0; i < 32u; i++)
         edit_hist[edit_hist_idx][i] = t->step[i];
     edit_hist_cnt = edit_hist_idx;
-
 }
 
 static void audilune_select_exec(void)
@@ -1641,13 +1640,13 @@ static void audilune_select_exec(void)
             if (song.vis_mode & 4u) {
                 if (edit_hist_idx < edit_hist_cnt) {
                     edit_hist_idx++;
-                    for (i = 0; i < NSTEP; i++) t->step[i] = edit_hist[edit_hist_idx][i];
+                    for (i = 0; i < 32u; i++) t->step[i] = edit_hist[edit_hist_idx][i];
                     ui_message("REDO OK");
                 } else ui_message("NO REDO");
             } else {
                 if (edit_hist_idx > 0u) {
                     edit_hist_idx--;
-                    for (i = 0; i < NSTEP; i++) t->step[i] = edit_hist[edit_hist_idx][i];
+                    for (i = 0; i < 32u; i++) t->step[i] = edit_hist[edit_hist_idx][i];
                     ui_message("UNDO OK");
                 } else ui_message("NO UNDO");
             }
@@ -1663,6 +1662,7 @@ static void audilune_select_exec(void)
         else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + 1u) % 5u);
 
         else {
+
             uint32_t sl = song.save_slot % 5u;
             song.load_slot = (uint8_t)sl;
             project_save(sl % 4u);
