@@ -2298,10 +2298,15 @@ static void ui_input(void)
                     trk_lock ^= (uint8_t)(1u << tr);
                     ui_message((trk_lock & (1u << tr)) ? "TRK LOCKED" : "TRK UNLOCKED");
                     ui.force = 1;
-                } else if (cur_fam() == FAM_SEQ && drum_track(TSEL)) {
-                    song.seq_mode ^= 1u;
+                } else if (cur_fam() == FAM_SEQ && drum_track(TSEL) && !song.seq_mode) {
+                    song.seq_mode = 1u;
                     ui.lane = 0;
-                    ui_message(song.seq_mode ? "DRUM LANES" : "TRACK VIEW");
+                    ui_message("DRUM LANES");
+                    ui.force = 1;
+                } else if (cur_fam() == FAM_SEQ || cur_fam() == FAM_ARP) {
+                    uint32_t si = ui.cursor % 32u;
+                    save_grid_mask ^= (1u << si);
+                    ui_message((save_grid_mask & (1u << si)) ? "STEP LOCKED" : "STEP UNLOCKED");
                     ui.force = 1;
                 }
             }
@@ -2323,6 +2328,7 @@ static void ui_input(void)
                         trk_chain_slot[k][0] = trk_pat_cur[k] % 5u;
                         trk_chain_bars[k][0] = 1u;
                         trk_chain_slot[k][1] = trk_pat_slot[k] % 5u;
+
                         trk_chain_bars[k][1] = 1u;
                         trk_chain_len[k] = 2u;
                         trk_chain_pos[k] = 1u;
