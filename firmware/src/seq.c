@@ -1400,7 +1400,6 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
                     trk_chain_cnt[tr] = 0u;
                     if (dst != (trk_pat_cur[tr] % 5u)) {
                         trk_pat_apply(tr, dst);
-                        trk_pat_slot[tr] = (uint8_t)dst;
                         len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
                     }
                 }
@@ -1418,6 +1417,7 @@ static void seq_tick(track_t *t, uint32_t n)
 {
     uint32_t period, len, top;
     if (song.g[G_CLOCK])
+
 
         n = midi_grid_advance(&midi_seq_grid[trk_index(t)], n, (uint32_t)t->p[P_SDIV]);
     if (t->seq_n && !t->seq_hold) {
