@@ -1820,6 +1820,21 @@ static void audilune_knob3_turn(int32_t s)
                 song.fx_on[tr] &= ~(1u << 18u);
                 if (t->p[P_AMODE] == AM_CHORD) t->p[P_AMODE] = 0;
             }
+        } else if (r == 19u) {
+            uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
+            uint8_t val = song.fx_val[tr][19u];
+            for (k = 0; k < NTRK; k++) {
+                if (!((mask >> k) & 1u)) continue;
+                song.fx_val[k][19u] = val;
+                if (val > 0u) {
+                    song.fx_on[k] |= (1u << 19u);
+                    audilune_mutate_apply(k, val);
+                    if (song.playing && (song.rec & (1u << k))) mut_snap_ok[k] = 0u;
+                } else {
+                    song.fx_on[k] &= ~(1u << 19u);
+                    if (!song.playing) audilune_mutate_apply(k, 0u);
+                }
+            }
         }
     } else if (fam == FAM_ENV) {
         static const uint8_t EP[6] = {P_ATK, P_DEC, P_SUS, P_REL, P_ED_FLT, P_ED_PIT};
@@ -1828,6 +1843,7 @@ static void audilune_knob3_turn(int32_t s)
     } else if (fam == FAM_LFO) {
         static const uint8_t LT_STD[5] = {P_LD_FLT, P_LD_PIT, P_LD_AMP, P_LD_SHP, P_LD_SHP};
         static const uint8_t LT_SMP[5] = {P_LD_SHP, P_LD_SHP, P_LD_PIT, P_LD_FLT, P_LD_AMP};
+
         uint32_t ti = (uint32_t)t->p[P_LPHASE] % 5u;
         int16_t dep = t->p[P_LD_FLT];
         if (r == 2u) {
