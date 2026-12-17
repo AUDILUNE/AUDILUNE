@@ -1941,7 +1941,21 @@ static void audilune_knob4_turn(int32_t s)
     } else if (fam == FAM_ARP) {
         t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (dir > 0 ? 1 : 14)) % 15);
     } else if (fam == FAM_FX) {
-        song.fx_var[tr][r] = (uint8_t)((song.fx_var[tr][r] + (dir > 0 ? 1u : 4u)) % 5u);
+        if (r == 19u) {
+            uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
+            int32_t st = (int32_t)((song.fx_var[tr][19u] + 2u) % 5u);
+            st = clamp(st + dir, 0, 4);
+            for (k = 0; k < NTRK; k++) {
+                if (!((mask >> k) & 1u)) continue;
+                song.fx_var[k][19u] = (uint8_t)((st + 3) % 5);
+                if (song.fx_val[k][19u] == 0u) song.fx_val[k][19u] = 44u;
+                song.fx_on[k] |= (1u << 19u);
+                audilune_mutate_apply(k, song.fx_val[k][19u]);
+                if (song.playing && (song.rec & (1u << k))) mut_snap_ok[k] = 0u;
+            }
+        } else {
+            song.fx_var[tr][r] = (uint8_t)((song.fx_var[tr][r] + (dir > 0 ? 1u : 4u)) % 5u);
+        }
     } else if (fam == FAM_LFO) {
 
         if (r == 1u) t->p[P_LWAVE] = (int16_t)((t->p[P_LWAVE] + (dir > 0 ? 1 : 4)) % 5);
@@ -1963,6 +1977,7 @@ static void audilune_knob4_turn(int32_t s)
             if (r == 2u) st->time = (uint8_t)(st->time == ST_TIE ? ST_NOTE : ST_TIE);
             else if (r == 3u) step_set_nudge(st, 0);
             else if (r == 4u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
+
             else if (r == 5u) t->p[P_SGATE] = (int16_t)clamp((int32_t)t->p[P_SGATE] + dir * 5, 10, 100);
             else if (r == 6u) step_set_ratchet(st, (uint32_t)clamp((int32_t)step_ratchet(st) + dir, 1, 4));
             else if (r == 7u) step_set_chance(st, (uint32_t)clamp((int32_t)step_chance(st) + dir * 25, 25, 100));
