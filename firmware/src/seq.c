@@ -1334,6 +1334,129 @@ static uint8_t trk_pchain_pos[NTRK];
 static uint8_t trk_pchain_cnt[NTRK];
 static uint8_t trk_pchain_req[NTRK];
 
+static trk_pstep_t mut_base[NTRK][32] __attribute__((section(".pool")));
+static uint8_t mut_snap_ok[NTRK];
+static uint8_t mut_cur_amt[NTRK];
+static uint8_t mut_bars[NTRK];
+static uint8_t mut_epoch[NTRK];
+
+static uint8_t mut_snap_scale(const track_t *t, int32_t note)
+{
+    uint16_t mask = SCALE_MASK[(uint32_t)t->p[P_SCALE] % 22u];
+    int32_t root = t->p[P_ROOT] % 12, d;
+    note = clamp(note, 24, 108);
+    for (d = 0; d < 12; d++) {
+        int32_t up = note + d, dn = note - d;
+        if (up <= 108 && ((mask >> ((up - root + 120) % 12)) & 1u)) return (uint8_t)up;
+        if (dn >= 24 && ((mask >> ((dn - root + 120) % 12)) & 1u)) return (uint8_t)dn;
+    }
+    return (uint8_t)note;
+}
+
+static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
+{
+    track_t *t = &trk[tr % NTRK];
+    uint32_t style = (song.fx_var[tr % NTRK][19u] + 2u) % 5u;
+    uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, 32);
+    uint32_t i, has_hits = 0u, epoch = mut_epoch[tr % NTRK];
+    int is_drum = drum_track(t);
+    tr %= NTRK;
+    if (!mut_snap_ok[tr]) {
+        for (i = 0; i < 32u; i++) trk_pat_pack(&mut_base[tr][i], &t->step[i]);
+        mut_snap_ok[tr] = 1u;
+        mut_epoch[tr] = 0u;
+        mut_bars[tr] = 0u;
+    }
+    if (amt == 0u) {
+        for (i = 0; i < 32u; i++) trk_pat_unpack(&t->step[i], &mut_base[tr][i]);
+        mut_snap_ok[tr] = 0u;
+        mut_cur_amt[tr] = 0u;
+        mut_epoch[tr] = 0u;
+        mut_bars[tr] = 0u;
+        return;
+    }
+    mut_cur_amt[tr] = (uint8_t)amt;
+    for (i = 0; i < len; i++) {
+        trk_pat_unpack(&t->step[i], &mut_base[tr][i]);
+        if (step_on(&t->step[i])) has_hits = 1u;
+    }
+    if (!has_hits) {
+        uint8_t root = (uint8_t)(48 + (t->p[P_ROOT] % 12));
+        for (i = 0; i < len; i++) {
+            step_clear(&t->step[i]);
+            if (is_drum) {
+                uint8_t lm = 0u;
+                if ((i % 4u) == 0u) lm |= 1u;
+                if ((i % 8u) == 4u) lm |= 2u;
+                if ((i % 2u) == 1u) lm |= 4u;
+                if (lm) {
+                    t->step[i].time = ST_NOTE;
+                    t->step[i].n = lm;
+                    t->step[i].vel = (lm & 3u) ? 105 : 74;
+                }
+            } else if (i == 0u || i == 6u || i == 10u || i == 14u) {
+                static const int8_t MOTIF[4] = {0, 7, 5, 10};
+                t->step[i].time = ST_NOTE;
+                t->step[i].n = mut_snap_scale(t, (int32_t)root + MOTIF[(i / 4u) & 3u]);
+                t->step[i].vel = 96;
+            }
+        }
+    }
+    for (i = 0; i < len; i++) {
+        uint32_t h = (i * 73u + (epoch + 1u) * 137u + tr * 29u + style * 53u) & 0xFFu;
+        uint32_t thresh = (amt * 2u);
+        int is_anchor = (i % 4u) == 0u;
+        int is_fill = (i + 4u) >= len;
+        if (is_anchor && style >= 1u && style <= 3u) thresh = thresh * 35u / 100u;
+        if (is_fill && style >= 3u) thresh += 48u;
+        if (h >= thresh) continue;
+        if (style <= 1u) {
+            if (!is_anchor && (h & 3u) != 0u) {
+                step_clear(&t->step[i]);
+            } else if (step_on(&t->step[i])) {
+                t->step[i].vel = (uint8_t)clamp(45 + (int32_t)(h & 31u), 35, 76);
+                if (!is_drum) {
+                    int32_t lift = (style == 0u) ? 12 : -12;
+                    t->step[i].n = mut_snap_scale(t, (int32_t)t->step[i].n + ((h & 4u) ? lift : 0));
+                }
+            }
+        } else if (style == 2u) {
+            static const int8_t IVL[8] = {-2, -1, 1, 2, 4, 5, 7, 12};
+            if (step_on(&t->step[i])) {
+                if (is_drum) {
+                    if (is_fill) t->step[i].n |= (uint8_t)(1u << ((h >> 2) & 7u));
+                    t->step[i].vel = (uint8_t)clamp((int32_t)t->step[i].vel + ((int32_t)(h & 31u) - 16), 55, 118);
+                } else {
+                    t->step[i].n = mut_snap_scale(t, (int32_t)t->step[i].n + IVL[(h >> 2) & 7u]);
+                }
+            } else if (!is_anchor && (h & 3u) == 0u) {
+                uint32_t ref = (i > 0u) ? i - 1u : 0u;
+                if (step_on(&t->step[ref])) {
+                    t->step[i] = t->step[ref];
+                    t->step[i].vel = 68;
+                    if (!is_drum) t->step[i].n = mut_snap_scale(t, (int32_t)t->step[i].n + ((h & 4u) ? 2 : -2));
+                }
+            }
+        } else {
+            if (!step_on(&t->step[i]) && ((h & 1u) == 0u || style == 4u)) {
+                uint32_t ref = i & ~3u;
+                t->step[i].time = ST_NOTE;
+                if (is_drum) {
+                    t->step[i].n = (uint8_t)(1u << ((i + epoch) & 7u));
+                } else {
+                    uint8_t base_n = step_on(&t->step[ref]) ? t->step[ref].n : (uint8_t)(36 + (t->p[P_ROOT] % 12));
+                    int32_t deg = (style == 4u && (h & 4u)) ? 1 : ((h & 8u) ? 12 : 7);
+                    t->step[i].n = (style == 4u) ? (uint8_t)clamp((int32_t)base_n + deg, 24, 96) : mut_snap_scale(t, (int32_t)base_n + deg);
+                }
+            }
+            if (step_on(&t->step[i])) {
+                t->step[i].vel = (uint8_t)clamp(98 + (int32_t)(h & 31u), 92, 127);
+                if (is_fill && (h & 2u)) t->step[i].flags |= SF_ACCENT;
+            }
+        }
+    }
+}
+
 static void trk_chain_hist_push(void)
 {
     uint32_t tr, i;
@@ -1348,6 +1471,7 @@ static void trk_chain_hist_push(void)
                     trk_chain_hist_bars[k][tr][i] = trk_chain_hist_bars[k + 1u][tr][i];
 
                 }
+
             }
         }
     }
@@ -1428,6 +1552,19 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
             } else if (trk_pchain_len[tr] > 0u && (song.rec & (1u << tr))) {
                 uint32_t pos = (trk_pchain_len[tr] - 1u) % 16u;
                 if (trk_pchain_bars[tr][pos] < 16u) trk_pchain_bars[tr][pos]++;
+            }
+            if (mut_snap_ok[tr] || ((song.fx_on[tr] & (1u << 19u)) && song.fx_val[tr][19u] > 0u)) {
+                uint32_t tgt = (song.fx_on[tr] & (1u << 19u)) ? song.fx_val[tr][19u] : 0u;
+                uint32_t style = (song.fx_var[tr][19u] + 2u) % 5u;
+                uint32_t period = (style <= 1u) ? 8u : (style == 2u) ? 4u : 2u;
+                if (tgt == 0u && mut_cur_amt[tr] > 0u) {
+                    uint32_t next_amt = mut_cur_amt[tr] > 42u ? (uint32_t)mut_cur_amt[tr] - 42u : 0u;
+                    audilune_mutate_apply(tr, next_amt);
+                } else if (tgt > 0u && ++mut_bars[tr] >= period) {
+                    mut_bars[tr] = 0u;
+                    mut_epoch[tr]++;
+                    audilune_mutate_apply(tr, tgt);
+                }
             }
         }
         t->cond_loop = (uint8_t)(top || t->cond_loop + 1u >= COND_LOOPS ? 0u : t->cond_loop + 1u);
