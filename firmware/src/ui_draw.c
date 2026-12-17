@@ -2043,7 +2043,8 @@ static void audilune_draw_5row(uint16_t acc)
         uint32_t idx = (top + i) % total;
         uint32_t ry = 50u + i * 34u;
         uint32_t rh = 32u;
-        int sel = (idx == cur) && (i < total), on = 1;
+        int locked = (fam == FAM_HOME) && ((trk_lock >> idx) & 1u);
+        int sel = ((idx == cur) || locked) && (i < total), on = 1;
         uint16_t rbg = sel ? white : bg;
 
         char lbl[16], sub[12], val[12];
@@ -2114,7 +2115,7 @@ static void audilune_draw_5row(uint16_t acc)
             uint16_t fg = muted ? dim : (sel ? bg : white);
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
             cv_text(0, 4, &AF_M, lbl, fg);
-            if (sel && ui.msg_t && ui.msg[0]) {
+            if ((idx == cur) && ui.msg_t && ui.msg[0]) {
                 str_cpy(sub, ui.msg, sizeof sub);
                 audilune_caps(sub);
             } else {
