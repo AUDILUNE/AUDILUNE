@@ -1612,7 +1612,24 @@ static void audilune_select_exec(void)
             ui_message("ARP ON");
         }
     } else if (fam == FAM_FX) {
-        song.fx_on[tr] ^= (1u << r);
+        if (r == 19u) {
+            uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
+            int turn_on = !(song.fx_on[tr] & (1u << 19u));
+            for (k = 0; k < NTRK; k++) {
+                if (!((mask >> k) & 1u)) continue;
+                if (turn_on) {
+                    song.fx_on[k] |= (1u << 19u);
+                    if (song.fx_val[k][19u] == 0u) song.fx_val[k][19u] = 44u;
+                    mut_epoch[k]++;
+                    audilune_mutate_apply(k, song.fx_val[k][19u]);
+                } else {
+                    song.fx_on[k] &= ~(1u << 19u);
+                    if (!song.playing) audilune_mutate_apply(k, 0u);
+                }
+            }
+        } else {
+            song.fx_on[tr] ^= (1u << r);
+        }
     } else if (fam == FAM_ENV) {
         song.env_on[tr] ^= (uint8_t)(1u << r);
     } else if (fam == FAM_LFO) {
@@ -1628,6 +1645,7 @@ static void audilune_select_exec(void)
                 song.fx_var[tr][18u] = 0u;
                 ui_message("SAMPLE CLEARED");
             } else if (sc == 1u) {
+
                 if (save_grid_mask) {
                     uint32_t s_i;
                     for (s_i = 0; s_i < 32u; s_i++)
