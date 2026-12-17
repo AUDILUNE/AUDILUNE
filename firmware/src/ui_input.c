@@ -1646,6 +1646,10 @@ static void audilune_select_exec(void)
                     trk_chain_len[k] = 0u;
                     trk_chain_pos[k] = 0u;
                     trk_chain_cnt[k] = 0u;
+                    trk_pchain_len[k] = 0u;
+                    trk_pchain_pos[k] = 0u;
+                    trk_pchain_cnt[k] = 0u;
+                    trk_pchain_req[k] = 0u;
                 }
                 ui_message((mask & (mask - 1u)) ? "TRACKS CLEARED" : "TRACK CLEARED");
             }
@@ -1663,6 +1667,7 @@ static void audilune_select_exec(void)
                         }
                     }
                     ui_message("REDO CHAIN");
+
                 } else if (edit_hist_idx < edit_hist_cnt) {
                     edit_hist_idx++;
                     for (i = 0; i < 32u; i++) t->step[i] = edit_hist[edit_hist_idx][i];
