@@ -1404,17 +1404,17 @@ static void autosave_poll(void)
 {
 #if FELUCCA_FLASH
     uint32_t sig;
-    if (!flash_ok || fm1_ms - as.poll < AS_POLL_MS)
+    if (!flash_ok || fm1_ms - as.poll < 100u)
         return;
     as.poll = fm1_ms;
     sig = autosave_sig();
-    if (sig != as.seen || !autosave_quiet()) {
+    if (sig != as.seen || song.rec) {
         as.seen = sig;
         as.t = fm1_ms;
         return;
     }
-    if (sig == as.saved || fm1_ms - as.t < AS_IDLE_MS ||
-        (as.wrote && fm1_ms - as.last < (as.err ? AS_RETRY_MS : AS_GAP_MS)))
+    if (sig == as.saved || fm1_ms - as.t < 400u ||
+        (as.wrote && fm1_ms - as.last < (as.err ? 1000u : 800u)))
         return;
     as.last = fm1_ms;
     as.wrote = 1;
