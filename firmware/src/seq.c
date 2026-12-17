@@ -1321,8 +1321,8 @@ static uint8_t trk_chain_bars[NTRK][16];
 static uint8_t trk_chain_len[NTRK];
 static uint8_t trk_chain_pos[NTRK];
 static uint8_t trk_chain_cnt[NTRK];
-static uint8_t trk_chain_hist_slot[3][NTRK][16];
-static uint8_t trk_chain_hist_bars[3][NTRK][16];
+static uint8_t trk_chain_hist_slot[3][NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_chain_hist_bars[3][NTRK][16] __attribute__((section(".pool")));
 static uint8_t trk_chain_hist_len[3][NTRK];
 static uint8_t trk_chain_hist_idx, trk_chain_hist_cnt;
 
@@ -1338,6 +1338,7 @@ static void trk_chain_hist_push(void)
                 for (i = 0; i < 16u; i++) {
                     trk_chain_hist_slot[k][tr][i] = trk_chain_hist_slot[k + 1u][tr][i];
                     trk_chain_hist_bars[k][tr][i] = trk_chain_hist_bars[k + 1u][tr][i];
+
                 }
             }
         }
