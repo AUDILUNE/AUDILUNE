@@ -2048,7 +2048,11 @@ static void audilune_draw_5row(uint16_t acc)
 
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? 0u : (song.row_top % total);
 
-    uint32_t alum = (((acc >> 11) & 31u) * 3u) + (((acc >> 5) & 63u) * 3u) + (acc & 31u);
+    uint32_t cr = (acc >> 11) & 31u, cg = (acc >> 5) & 63u, cb = acc & 31u;
+    uint16_t copy_acc = (uint16_t)(((cr + ((31u - cr) * 35u) / 100u) << 11) |
+                                   ((cg + ((63u - cg) * 35u) / 100u) << 5) |
+                                   (cb + ((31u - cb) * 35u) / 100u));
+    uint32_t alum = (((copy_acc >> 11) & 31u) * 3u) + (((copy_acc >> 5) & 63u) * 3u) + (copy_acc & 31u);
     uint16_t acc_fg = alum > 205u ? bg : white;
 
     if (audilune_last_view != fam) {
@@ -2063,9 +2067,10 @@ static void audilune_draw_5row(uint16_t acc)
         int is_copied = (fam == FAM_HOME) && (copy_mode == 1u) && (idx == copy_trk) && ((trk_pat_slot[idx] % 5u) == copy_pat);
         int locked = (fam == FAM_HOME) && ((trk_lock >> idx) & 1u);
         int sel = ((idx == cur) || locked) && (i < total), on = 1;
-        uint16_t rbg = is_copied ? acc : (sel ? white : bg);
+        uint16_t rbg = is_copied ? copy_acc : (sel ? white : bg);
 
         char lbl[16], sub[12], val[12];
+
         lbl[0] = sub[0] = val[0] = 0;
         if ((fam == FAM_SEQ || fam == FAM_ARP || sub_pg) && i > 0u)
             break;
