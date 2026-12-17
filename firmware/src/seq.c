@@ -1315,6 +1315,43 @@ static void trk_pat_ensure(uint32_t tr)
     }
 }
 
+static uint8_t trk_lock;
+static uint8_t trk_chain_slot[NTRK][16];
+static uint8_t trk_chain_bars[NTRK][16];
+static uint8_t trk_chain_len[NTRK];
+static uint8_t trk_chain_pos[NTRK];
+static uint8_t trk_chain_cnt[NTRK];
+static uint8_t trk_chain_hist_slot[3][NTRK][16];
+static uint8_t trk_chain_hist_bars[3][NTRK][16];
+static uint8_t trk_chain_hist_len[3][NTRK];
+static uint8_t trk_chain_hist_idx, trk_chain_hist_cnt;
+
+static void trk_chain_hist_push(void)
+{
+    uint32_t tr, i;
+    if (trk_chain_hist_idx < 2u) trk_chain_hist_idx++;
+    else {
+        uint32_t k;
+        for (k = 0; k < 2u; k++) {
+            for (tr = 0; tr < NTRK; tr++) {
+                trk_chain_hist_len[k][tr] = trk_chain_hist_len[k + 1u][tr];
+                for (i = 0; i < 16u; i++) {
+                    trk_chain_hist_slot[k][tr][i] = trk_chain_hist_slot[k + 1u][tr][i];
+                    trk_chain_hist_bars[k][tr][i] = trk_chain_hist_bars[k + 1u][tr][i];
+                }
+            }
+        }
+    }
+    for (tr = 0; tr < NTRK; tr++) {
+        trk_chain_hist_len[trk_chain_hist_idx][tr] = trk_chain_len[tr];
+        for (i = 0; i < 16u; i++) {
+            trk_chain_hist_slot[trk_chain_hist_idx][tr][i] = trk_chain_slot[tr][i];
+            trk_chain_hist_bars[trk_chain_hist_idx][tr][i] = trk_chain_bars[tr][i];
+        }
+    }
+    trk_chain_hist_cnt = trk_chain_hist_idx;
+}
+
 static void trk_pat_apply(uint32_t tr, uint32_t dst)
 {
     track_t *t = &trk[tr % NTRK];
@@ -1349,9 +1386,28 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
     uint32_t tr = trk_index(t);
 
     if (!t->seq_idx) {
-        if (tr < NTRK && trk_pat_next[tr]) {
-            trk_pat_apply(tr, (uint32_t)trk_pat_next[tr] - 1u);
-            len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
+        if (tr < NTRK) {
+            if (trk_pat_next[tr]) {
+                trk_pat_apply(tr, (uint32_t)trk_pat_next[tr] - 1u);
+                len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
+            } else if (trk_chain_len[tr] > 1u && !(song.rec & (1u << tr))) {
+                uint32_t pos = trk_chain_pos[tr] % trk_chain_len[tr];
+                uint32_t hold = trk_chain_bars[tr][pos] ? trk_chain_bars[tr][pos] : 1u;
+                if (++trk_chain_cnt[tr] >= hold) {
+                    uint32_t npos = (pos + 1u) % trk_chain_len[tr];
+                    uint32_t dst = trk_chain_slot[tr][npos] % 5u;
+                    trk_chain_pos[tr] = (uint8_t)npos;
+                    trk_chain_cnt[tr] = 0u;
+                    if (dst != (trk_pat_cur[tr] % 5u)) {
+                        trk_pat_apply(tr, dst);
+                        trk_pat_slot[tr] = (uint8_t)dst;
+                        len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
+                    }
+                }
+            } else if (trk_chain_len[tr] > 0u && (song.rec & (1u << tr))) {
+                uint32_t pos = (trk_chain_len[tr] - 1u) % 16u;
+                if (trk_chain_bars[tr][pos] < 16u) trk_chain_bars[tr][pos]++;
+            }
         }
         t->cond_loop = (uint8_t)(top || t->cond_loop + 1u >= COND_LOOPS ? 0u : t->cond_loop + 1u);
     }
