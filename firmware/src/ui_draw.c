@@ -1780,7 +1780,6 @@ static void audilune_unique_preset(const track_t *t, char *s)
     if (str_eq(tmp, "BASS")) str_cpy(tmp, ei == 0u ? "FATBASS" : ei == 2u ? "PHASEBASS" : "FMBASS", sizeof tmp);
     else if (str_eq(tmp, "SUB")) str_cpy(tmp, ei == 0u ? "DEEPBASS" : ei == 6u ? "TRIOSUB" : "SUBLOW", sizeof tmp);
     else if (str_eq(tmp, "LEAD")) str_cpy(tmp, ei == 0u ? "MONOLEAD" : ei == 6u ? "TRIOLEAD" : "SOLOLEAD", sizeof tmp);
-
     else if (str_eq(tmp, "PAD")) str_cpy(tmp, ei == 2u ? "DRIFTPAD" : ei == 3u ? "TAPEPAD" : ei == 8u ? "CLOUDPAD" : "VELVET", sizeof tmp);
     else if (str_eq(tmp, "BELL")) str_cpy(tmp, ei == 12u ? "FMBELL" : ei == 9u ? "CHIME" : "CARILLON", sizeof tmp);
     else if (str_eq(tmp, "ORGAN")) str_cpy(tmp, ei == 7u ? "DRAWBAR" : ei == 12u ? "PIPEORGAN" : "CATHEDRAL", sizeof tmp);
@@ -1790,6 +1789,11 @@ static void audilune_unique_preset(const track_t *t, char *s)
     else if (str_eq(tmp, "BRASS")) str_cpy(tmp, ei == 0u ? "ANABRASS" : ei == 6u ? "HORNS" : "FANFARE", sizeof tmp);
     else if (str_eq(tmp, "DRONE")) str_cpy(tmp, ei == 9u ? "MONOLITH" : ei == 11u ? "RUMBLE" : "VOIDDRONE", sizeof tmp);
     else if (str_eq(tmp, "PIANO")) str_cpy(tmp, ei == 4u ? "GRAND" : ei == 14u ? "UPRIGHT" : "FELTPIANO", sizeof tmp);
+    else if (str_eq(tmp, "ACID")) str_cpy(tmp, "ACID303", sizeof tmp);
+    else if (str_eq(tmp, "WARM")) str_cpy(tmp, ei == 0u ? "WARMSAW" : "WARMTH", sizeof tmp);
+    else if (str_eq(tmp, "CHORD")) str_cpy(tmp, ei == 3u ? "DUBCHORD" : "STABCHORD", sizeof tmp);
+    else if (str_eq(tmp, "SWEEP")) str_cpy(tmp, ei == 11u ? "AIRSWEEP" : "FILTSWEEP", sizeof tmp);
+    else if (str_eq(tmp, "NOISE")) str_cpy(tmp, "WHITENOISE", sizeof tmp);
     str_cpy(s, tmp, 24u);
 }
 
