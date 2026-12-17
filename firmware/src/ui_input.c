@@ -1823,21 +1823,34 @@ static void audilune_knob3_turn(int32_t s)
         }
     } else if (fam == FAM_ENV) {
         static const uint8_t EP[6] = {P_ATK, P_DEC, P_SUS, P_REL, P_ED_FLT, P_ED_PIT};
-
-
         int32_t mn = r >= 4u ? -64 : 0, mx = r >= 4u ? 63 : 127;
-
         t->p[EP[r]] = (int16_t)clamp(t->p[EP[r]] + d, mn, mx);
     } else if (fam == FAM_LFO) {
-        if (r == 0u || r == 3u || r == 5u) {
+        static const uint8_t LT_STD[5] = {P_LD_FLT, P_LD_PIT, P_LD_AMP, P_LD_PAN, P_LD_SHP};
+        static const uint8_t LT_SMP[5] = {P_LD_SHP, P_LD_SHP, P_LD_PIT, P_LD_FLT, P_LD_PAN};
+        uint32_t ti = song.fx_var[tr][20u] % 5u;
+        int16_t dep = t->p[P_LD_FLT];
+        if (r == 2u) {
+            ti = (ti + (s > 0 ? 1u : 4u)) % 5u;
+            song.fx_var[tr][20u] = (uint8_t)ti;
+        } else if (r == 0u || r == 3u || r == 5u) {
             uint32_t pid = r == 0u ? P_LRATE : r == 3u ? P_LD_FLT : P_LFADE;
             int32_t mn = r == 3u ? -64 : 0, mx = r == 3u ? 63 : 127;
             t->p[pid] = (int16_t)clamp(t->p[pid] + d, mn, mx);
+            dep = t->p[P_LD_FLT];
+        }
+        if (r == 2u || r == 3u) {
+            uint8_t dst = (song.page_scope == 2u) ? LT_SMP[ti] : LT_STD[ti];
+            t->p[P_LD_PIT] = (dst == P_LD_PIT) ? dep : 0;
+            t->p[P_LD_AMP] = (dst == P_LD_AMP) ? dep : 0;
+            t->p[P_LD_PAN] = (dst == P_LD_PAN) ? dep : 0;
+            t->p[P_LD_SHP] = (dst == P_LD_SHP) ? dep : 0;
         }
     } else if (fam == FAM_EDIT) {
         if (r == 2u) {
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             uint32_t nxt = ((len - 1u + (uint32_t)(s > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
+
             t->p[P_SLEN] = (int16_t)nxt;
             if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
         } else if (r == 5u) {
