@@ -2616,6 +2616,7 @@ static void ui_input(void)
                 ui.force = 1;
             }
         }
+        }
     }
 
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT KNOB: endless circular wrap */
@@ -2643,6 +2644,7 @@ static void ui_input(void)
                 } else {
                     ui.lane = (uint8_t)(((int32_t)ui.lane + (s > 0 ? 1 : -1) + (int32_t)DV_NLANE) % (int32_t)DV_NLANE);
                 }
+
             } else {
                 song.row_cur ^= 1u;
             }
