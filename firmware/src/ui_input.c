@@ -2244,19 +2244,24 @@ static void ui_input(void)
             break;
         }
     }
-    {   /* SELECT BUTTON: short tap = toggle/execute; >450 ms hold on SEQ (DRUMS) = toggle per-drum lanes */
-        static uint32_t scl_t0;
-        uint32_t scl_id = panel.btn[B_SCL];
+    {   /* SELECT BUTTON: short tap = toggle/execute; >450 ms hold on HOME = lock track; on SEQ (DRUMS) = lanes */
+        static uint32_t scl_t0, chain_settle_ms;
+        static uint8_t chain_prev_slot[NTRK];
+        uint32_t scl_id = panel.btn[B_SCL], k;
         if (((fm1_in.buttons >> scl_id) & 1u) && !ui.menu && !ui.confirm && !name_on()) {
             if (!scl_t0)
                 scl_t0 = (now | 1u) & ~2u;
             else if (!(scl_t0 & 2u) && now - (scl_t0 & ~3u) > 450u * 1000u * FM1_TICKS_PER_US) {
                 scl_t0 |= 2u;
-                if (cur_fam() == FAM_SEQ && drum_track(TSEL)) {
+                if (ui.home || cur_fam() == FAM_HOME) {
+                    uint32_t tr = song.sel % NTRK;
+                    trk_lock ^= (uint8_t)(1u << tr);
+                    ui_message((trk_lock & (1u << tr)) ? "TRK LOCKED" : "TRK UNLOCKED");
+                    ui.force = 1;
+                } else if (cur_fam() == FAM_SEQ && drum_track(TSEL)) {
                     song.seq_mode ^= 1u;
                     ui.lane = 0;
                     ui_message(song.seq_mode ? "DRUM LANES" : "TRACK VIEW");
-
                     ui.force = 1;
                 }
             }
@@ -2264,6 +2269,38 @@ static void ui_input(void)
             if (scl_t0 && !(scl_t0 & 2u))
                 audilune_select_exec();
             scl_t0 = 0;
+        }
+        for (k = 0; k < NTRK; k++) {
+            if (trk_chain_cnt[k] & 0x80u) {
+                if (chain_prev_slot[k] != trk_pat_slot[k]) {
+                    chain_prev_slot[k] = trk_pat_slot[k];
+                    chain_settle_ms = fm1_ms | 1u;
+                } else if (chain_settle_ms && fm1_ms - chain_settle_ms >= 220u) {
+                    uint32_t pos = trk_chain_len[k];
+                    trk_chain_cnt[k] &= 0x7Fu;
+                    if (pos == 0u) {
+                        trk_chain_hist_push();
+                        trk_chain_slot[k][0] = trk_pat_cur[k] % 5u;
+                        trk_chain_bars[k][0] = 1u;
+                        trk_chain_slot[k][1] = trk_pat_slot[k] % 5u;
+                        trk_chain_bars[k][1] = 1u;
+                        trk_chain_len[k] = 2u;
+                        trk_chain_pos[k] = 1u;
+                        trk_chain_cnt[k] = 0u;
+                    } else if (pos < 16u) {
+                        trk_chain_hist_push();
+                        trk_chain_slot[k][pos] = trk_pat_slot[k] % 5u;
+                        trk_chain_bars[k][pos] = 1u;
+                        trk_chain_len[k] = (uint8_t)(pos + 1u);
+                        trk_chain_pos[k] = (uint8_t)pos;
+                        trk_chain_cnt[k] = 0u;
+                    }
+                    ui_message("CHAIN STEP REC");
+                    ui.force = 1;
+                }
+            } else {
+                chain_prev_slot[k] = trk_pat_slot[k];
+            }
         }
     }
     b = ui.pg_down & ~fm1_in.buttons;
@@ -2273,6 +2310,7 @@ static void ui_input(void)
             uint32_t pb = panel_btn_of(id);
             uint32_t prev_fam = cur_fam();
             uint8_t was_sample = (song.rec_src & 0x80u) != 0u;
+
 
             song.vis_active = 0;
             song.vis_mode = 0;
