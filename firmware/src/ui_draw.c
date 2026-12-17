@@ -2241,23 +2241,25 @@ static void audilune_draw_5row(uint16_t acc)
                     for (c_idx = 0; c_idx < 16u; c_idx++) {
                         uint32_t si = r_idx * 16u + c_idx;
                         int32_t gx = (int32_t)c_idx * 14 + (int32_t)(c_idx / 2u);
-                        int hit = 0, is_cur = 0, is_play = 0;
+                        int hit = 0, is_cur = 0, is_play = 0, is_cp = 0;
                         if (si < len) {
                             const step_t *st = &seq_steps(t)[si];
                             hit = step_on(st) || (fam == FAM_ARP && t->arp_note && si == (t->seq_idx % len));
                             is_cur = !bar_sel && (si == (ui.cursor % len));
                             is_play = song.playing && (si == (t->seq_idx % len));
+                            is_cp = (copy_mode == 2u) && (tr == copy_trk) && (si == copy_step);
                         }
-                        cv_rect(gx, gy, 11, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
+                        cv_rect(gx, gy, 11, 11, is_cp ? copy_acc : (hit ? acc : (si < len ? 0x2104u : 0x1082u)));
                         if (is_play)
                             cv_rect(gx + 3, gy + 3, 5, 5, white);
-                        if (is_cur || (si < 32u && ((save_grid_mask >> si) & 1u))) {
+                        if (is_cur || is_cp || (si < 32u && ((save_grid_mask >> si) & 1u))) {
                             cv_rect(gx, gy, 11, 1, white);
                             cv_rect(gx, gy + 10, 11, 1, white);
                             cv_rect(gx, gy, 1, 11, white);
                             cv_rect(gx + 10, gy, 1, 11, white);
                         }
                     }
+
                 }
                 cv_blit(4, 84);
             }
