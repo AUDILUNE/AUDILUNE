@@ -1340,6 +1340,9 @@ static uint8_t mut_cur_amt[NTRK];
 static uint8_t mut_bars[NTRK];
 static uint8_t mut_epoch[NTRK];
 
+static int mut_step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }
+static void mut_step_clear(step_t *st) { memset(st, 0, sizeof(step_t)); st->time = ST_REST; }
+
 static uint8_t mut_snap_scale(const track_t *t, int32_t note)
 {
     uint16_t mask = SCALE_MASK[(uint32_t)t->p[P_SCALE] % 22u];
@@ -1378,12 +1381,12 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
     mut_cur_amt[tr] = (uint8_t)amt;
     for (i = 0; i < len; i++) {
         trk_pat_unpack(&t->step[i], &mut_base[tr][i]);
-        if (step_on(&t->step[i])) has_hits = 1u;
+        if (mut_step_on(&t->step[i])) has_hits = 1u;
     }
     if (!has_hits) {
         uint8_t root = (uint8_t)(48 + (t->p[P_ROOT] % 12));
         for (i = 0; i < len; i++) {
-            step_clear(&t->step[i]);
+            mut_step_clear(&t->step[i]);
             if (is_drum) {
                 uint8_t lm = 0u;
                 if ((i % 4u) == 0u) lm |= 1u;
@@ -1412,8 +1415,8 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         if (h >= thresh) continue;
         if (style <= 1u) {
             if (!is_anchor && (h & 3u) != 0u) {
-                step_clear(&t->step[i]);
-            } else if (step_on(&t->step[i])) {
+                mut_step_clear(&t->step[i]);
+            } else if (mut_step_on(&t->step[i])) {
                 t->step[i].vel = (uint8_t)clamp(45 + (int32_t)(h & 31u), 35, 76);
                 if (!is_drum) {
                     int32_t lift = (style == 0u) ? 12 : -12;
@@ -1422,7 +1425,7 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
             }
         } else if (style == 2u) {
             static const int8_t IVL[8] = {-2, -1, 1, 2, 4, 5, 7, 12};
-            if (step_on(&t->step[i])) {
+            if (mut_step_on(&t->step[i])) {
                 if (is_drum) {
                     if (is_fill) t->step[i].n |= (uint8_t)(1u << ((h >> 2) & 7u));
                     t->step[i].vel = (uint8_t)clamp((int32_t)t->step[i].vel + ((int32_t)(h & 31u) - 16), 55, 118);
@@ -1431,28 +1434,29 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
                 }
             } else if (!is_anchor && (h & 3u) == 0u) {
                 uint32_t ref = (i > 0u) ? i - 1u : 0u;
-                if (step_on(&t->step[ref])) {
+                if (mut_step_on(&t->step[ref])) {
                     t->step[i] = t->step[ref];
                     t->step[i].vel = 68;
                     if (!is_drum) t->step[i].n = mut_snap_scale(t, (int32_t)t->step[i].n + ((h & 4u) ? 2 : -2));
                 }
             }
         } else {
-            if (!step_on(&t->step[i]) && ((h & 1u) == 0u || style == 4u)) {
+            if (!mut_step_on(&t->step[i]) && ((h & 1u) == 0u || style == 4u)) {
                 uint32_t ref = i & ~3u;
                 t->step[i].time = ST_NOTE;
                 if (is_drum) {
                     t->step[i].n = (uint8_t)(1u << ((i + epoch) & 7u));
                 } else {
-                    uint8_t base_n = step_on(&t->step[ref]) ? t->step[ref].n : (uint8_t)(36 + (t->p[P_ROOT] % 12));
+                    uint8_t base_n = mut_step_on(&t->step[ref]) ? t->step[ref].n : (uint8_t)(36 + (t->p[P_ROOT] % 12));
                     int32_t deg = (style == 4u && (h & 4u)) ? 1 : ((h & 8u) ? 12 : 7);
                     t->step[i].n = (style == 4u) ? (uint8_t)clamp((int32_t)base_n + deg, 24, 96) : mut_snap_scale(t, (int32_t)base_n + deg);
                 }
             }
-            if (step_on(&t->step[i])) {
+            if (mut_step_on(&t->step[i])) {
                 t->step[i].vel = (uint8_t)clamp(98 + (int32_t)(h & 31u), 92, 127);
                 if (is_fill && (h & 2u)) t->step[i].flags |= SF_ACCENT;
             }
+
         }
     }
 }
