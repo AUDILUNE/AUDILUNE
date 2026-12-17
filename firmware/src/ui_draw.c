@@ -2199,7 +2199,7 @@ static void audilune_draw_5row(uint16_t acc)
                         cv_rect(gx, gy, 10, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
                         if (is_play)
                             cv_rect(gx + 3, gy + 3, 4, 5, white);
-                        if (is_cur) {
+                        if (is_cur || (si < 32u && ((save_grid_mask >> si) & 1u))) {
                             cv_rect(gx, gy, 10, 1, white);
                             cv_rect(gx, gy + 10, 10, 1, white);
                             cv_rect(gx, gy, 1, 11, white);
@@ -2227,10 +2227,9 @@ static void audilune_draw_5row(uint16_t acc)
                         cv_rect(gx, gy, 11, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
                         if (is_play)
                             cv_rect(gx + 3, gy + 3, 5, 5, white);
-                        if (is_cur) {
+                        if (is_cur || (si < 32u && ((save_grid_mask >> si) & 1u))) {
                             cv_rect(gx, gy, 11, 1, white);
                             cv_rect(gx, gy + 10, 11, 1, white);
-
                             cv_rect(gx, gy, 1, 11, white);
                             cv_rect(gx + 10, gy, 1, 11, white);
                         }
@@ -2253,6 +2252,7 @@ static void audilune_draw_5row(uint16_t acc)
                 if (ll + 2u < sizeof left) {
                     left[ll] = ' ';
                     str_cpy(left + ll + 1u, sub, sizeof left - ll - 1u);
+
                 }
             }
             cv_text(0, 10, &AF_M, left, fg);
