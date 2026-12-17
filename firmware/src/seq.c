@@ -1326,6 +1326,14 @@ static uint8_t trk_chain_hist_bars[3][NTRK][16] __attribute__((section(".pool"))
 static uint8_t trk_chain_hist_len[3][NTRK];
 static uint8_t trk_chain_hist_idx, trk_chain_hist_cnt;
 
+static uint8_t trk_pchain_eng[NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_pchain_pre[NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_pchain_bars[NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_pchain_len[NTRK];
+static uint8_t trk_pchain_pos[NTRK];
+static uint8_t trk_pchain_cnt[NTRK];
+static uint8_t trk_pchain_req[NTRK];
+
 static void trk_chain_hist_push(void)
 {
     uint32_t tr, i;
@@ -1408,6 +1416,19 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
                 uint32_t pos = (trk_chain_len[tr] - 1u) % 16u;
                 if (trk_chain_bars[tr][pos] < 16u) trk_chain_bars[tr][pos]++;
             }
+            if (trk_pchain_len[tr] > 1u && !(song.rec & (1u << tr))) {
+                uint32_t pos = trk_pchain_pos[tr] % trk_pchain_len[tr];
+                uint32_t hold = trk_pchain_bars[tr][pos] ? trk_pchain_bars[tr][pos] : 1u;
+                if (++trk_pchain_cnt[tr] >= hold) {
+                    uint32_t npos = (pos + 1u) % trk_pchain_len[tr];
+                    trk_pchain_pos[tr] = (uint8_t)npos;
+                    trk_pchain_cnt[tr] = 0u;
+                    trk_pchain_req[tr] = (uint8_t)(npos + 1u);
+                }
+            } else if (trk_pchain_len[tr] > 0u && (song.rec & (1u << tr))) {
+                uint32_t pos = (trk_pchain_len[tr] - 1u) % 16u;
+                if (trk_pchain_bars[tr][pos] < 16u) trk_pchain_bars[tr][pos]++;
+            }
         }
         t->cond_loop = (uint8_t)(top || t->cond_loop + 1u >= COND_LOOPS ? 0u : t->cond_loop + 1u);
     }
@@ -1423,6 +1444,7 @@ static void seq_tick(track_t *t, uint32_t n)
         n = midi_grid_advance(&midi_seq_grid[trk_index(t)], n, (uint32_t)t->p[P_SDIV]);
     if (t->seq_n && !t->seq_hold) {
         if (t->seq_off <= n)
+
             seq_release(t);
         else
             t->seq_off -= n;
