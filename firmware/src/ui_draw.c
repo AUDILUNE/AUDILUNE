@@ -2048,6 +2048,8 @@ static void audilune_draw_5row(uint16_t acc)
 
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? 0u : (song.row_top % total);
 
+    uint32_t alum = (((acc >> 11) & 31u) * 3u) + (((acc >> 5) & 63u) * 3u) + (acc & 31u);
+    uint16_t acc_fg = alum > 205u ? bg : white;
 
     if (audilune_last_view != fam) {
         lcd_fill(0, 0, 240, 240, bg);
@@ -2058,9 +2060,10 @@ static void audilune_draw_5row(uint16_t acc)
         uint32_t idx = (top + i) % total;
         uint32_t ry = 50u + i * 34u;
         uint32_t rh = 32u;
+        int is_copied = (fam == FAM_HOME) && (copy_mode == 1u) && (idx == copy_trk) && ((trk_pat_slot[idx] % 5u) == copy_pat);
         int locked = (fam == FAM_HOME) && ((trk_lock >> idx) & 1u);
         int sel = ((idx == cur) || locked) && (i < total), on = 1;
-        uint16_t rbg = sel ? white : bg;
+        uint16_t rbg = is_copied ? acc : (sel ? white : bg);
 
         char lbl[16], sub[12], val[12];
         lbl[0] = sub[0] = val[0] = 0;
@@ -2127,12 +2130,13 @@ static void audilune_draw_5row(uint16_t acc)
         } else if (fam == FAM_HOME) {
             const track_t *t = &trk[idx];
             int muted = t->p[P_MUTE] != 0;
-            uint16_t fg = muted ? dim : (sel ? bg : white);
+            uint16_t fg = is_copied ? acc_fg : (muted ? dim : (sel ? bg : white));
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
             cv_text(0, 4, &AF_M, lbl, fg);
             if ((idx == cur) && ui.msg_t && ui.msg[0]) {
                 str_cpy(sub, ui.msg, sizeof sub);
                 audilune_caps(sub);
+
             } else {
                 sound_name(t, sub);
                 audilune_unique_preset(t, sub);
