@@ -1716,6 +1716,7 @@ static void audilune_header(const char *title, uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu;
     char hdr[16], tcap[24];
+    uint32_t tr = song.sel % NTRK;
     if (timer_end_ms && !timer_done && (int32_t)(fm1_ms - timer_end_ms) >= 0)
         timer_done = 1u;
 
@@ -1723,8 +1724,14 @@ static void audilune_header(const char *title, uint16_t acc)
     str_cpy(hdr, "PROJECT 1", sizeof hdr);
     hdr[8] = (char)('1' + (song.load_slot % 5u));
     cv_text(6, 4, &AF_M, hdr, white);
-    str_cpy(hdr, "PATTERN A", sizeof hdr);
-    hdr[8] = (char)('A' + (trk_pat_slot[song.sel % NTRK] % 5u));
+    if (trk_chain_len[tr] > 1u && !(song.rec & (1u << tr))) {
+        trk_pat_slot[tr] = (uint8_t)(trk_pat_cur[tr] % 5u);
+        str_cpy(hdr, "CHAIN A", sizeof hdr);
+        hdr[6] = (char)('A' + (trk_pat_slot[tr] % 5u));
+    } else {
+        str_cpy(hdr, "PATTERN A", sizeof hdr);
+        hdr[8] = (char)('A' + (trk_pat_slot[tr] % 5u));
+    }
     cv_text_r(234, 4, &AF_M, hdr, white, bg);
     cv_blit(0, 0);
     if (title && title[0]) {
@@ -1743,6 +1750,7 @@ static void audilune_header(const char *title, uint16_t acc)
         cv_begin(232, 26, acc);
         cv_rect(0, 0, 232, 1, white);
         cv_rect(0, 25, 232, 1, white);
+
         cv_rect(0, 0, 1, 26, white);
         cv_rect(231, 0, 1, 26, white);
         cv_text_in(0, ty, 232, &AF_M, tcap, tfg, acc);
