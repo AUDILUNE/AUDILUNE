@@ -1337,26 +1337,24 @@ static uint8_t trk_pchain_cnt[NTRK];
 static uint8_t trk_pchain_req[NTRK];
 
 
-static trk_pstep_t mut_base[NTRK][32] __attribute__((section(".pool")));
-static uint8_t mut_snap_ok[NTRK];
-static uint8_t mut_cur_amt[NTRK];
-static uint8_t mut_bars[NTRK];
-static uint8_t mut_epoch[NTRK];
+static step_t mut_base[NTRK][32] __attribute__((section(".pool")));
+static uint8_t mut_base_preset[NTRK];
+static int16_t mut_base_flt[NTRK], mut_base_rev[NTRK], mut_base_bpm;
+static uint8_t mut_snap_ok[NTRK], mut_cur_amt[NTRK], mut_bars[NTRK], mut_epoch[NTRK];
 
 static int mut_step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }
 static void mut_step_clear(step_t *st) { memset(st, 0, sizeof(step_t)); st->time = ST_REST; }
 
-static uint8_t mut_snap_scale(const track_t *t, int32_t note)
+static uint8_t mut_scale_deg(const track_t *t, int32_t base_note, int32_t deg)
 {
     uint16_t mask = SCALE_MASK[(uint32_t)t->p[P_SCALE] % 22u];
-    int32_t root = t->p[P_ROOT] % 12, d;
-    note = clamp(note, 24, 108);
-    for (d = 0; d < 12; d++) {
-        int32_t up = note + d, dn = note - d;
-        if (up <= 108 && ((mask >> ((up - root + 120) % 12)) & 1u)) return (uint8_t)up;
-        if (dn >= 24 && ((mask >> ((dn - root + 120) % 12)) & 1u)) return (uint8_t)dn;
+    int32_t root = t->p[P_ROOT] % 12, n = clamp(base_note, 28, 104);
+    int32_t dir = deg >= 0 ? 1 : -1, left = deg >= 0 ? deg : -deg;
+    while (left > 0 && n > 28 && n < 104) {
+        n += dir;
+        if ((mask >> ((n - root + 120) % 12)) & 1u) left--;
     }
-    return (uint8_t)note;
+    return (uint8_t)clamp(n, 28, 104);
 }
 
 static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
@@ -1365,83 +1363,105 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
     uint32_t style = (song.fx_var[tr % NTRK][19u] + 2u) % 5u;
     uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, 32);
     uint32_t i, has_hits = 0u, epoch = mut_epoch[tr % NTRK];
+    uint32_t sec = epoch % 8u, mov = epoch / 8u;
     int is_drum = drum_track(t);
     tr %= NTRK;
     if (!mut_snap_ok[tr]) {
-        for (i = 0; i < 32u; i++) trk_pat_pack(&mut_base[tr][i], &t->step[i]);
+        uint32_t any_snap = 0u, k;
+        for (k = 0; k < NTRK; k++) if (mut_snap_ok[k]) any_snap = 1u;
+        if (!any_snap) mut_base_bpm = song.g[G_BPM];
+        memcpy(mut_base[tr], t->step, sizeof mut_base[tr]);
+        mut_base_preset[tr] = t->preset;
+        mut_base_flt[tr] = t->p[P_ED_FLT];
+        mut_base_rev[tr] = t->p[P_REV];
         mut_snap_ok[tr] = 1u;
-        mut_epoch[tr] = 0u;
-        mut_bars[tr] = 0u;
+        mut_epoch[tr] = mut_bars[tr] = 0u;
+        sec = mov = 0u;
     }
     if (amt == 0u) {
-        for (i = 0; i < 32u; i++) trk_pat_unpack(&t->step[i], &mut_base[tr][i]);
-        mut_snap_ok[tr] = 0u;
-        mut_cur_amt[tr] = 0u;
-        mut_epoch[tr] = 0u;
-        mut_bars[tr] = 0u;
+        uint32_t any_left = 0u, k;
+        memcpy(t->step, mut_base[tr], sizeof mut_base[tr]);
+        if (t->preset != mut_base_preset[tr] && ENGINES[eng_idx(t->eng_req)]->npresets) {
+            t->preset = mut_base_preset[tr];
+            apply_preset_to(t, t->preset);
+        }
+        t->p[P_ED_FLT] = mut_base_flt[tr];
+        t->p[P_REV] = mut_base_rev[tr];
+        mut_snap_ok[tr] = mut_cur_amt[tr] = mut_epoch[tr] = mut_bars[tr] = 0u;
+        for (k = 0; k < NTRK; k++) if (mut_snap_ok[k]) any_left = 1u;
+        if (!any_left && mut_base_bpm >= 40) song.g[G_BPM] = mut_base_bpm;
         return;
     }
     mut_cur_amt[tr] = (uint8_t)amt;
-    for (i = 0; i < len; i++) {
-        trk_pat_unpack(&t->step[i], &mut_base[tr][i]);
-        if (mut_step_on(&t->step[i])) has_hits = 1u;
+    memcpy(t->step, mut_base[tr], sizeof mut_base[tr]);
+    for (i = 0; i < len; i++) if (mut_step_on(&t->step[i])) has_hits = 1u;
+    if (amt >= 48u && ENGINES[eng_idx(t->eng_req)]->npresets > 1u && (mov > 0u || sec == 2u || sec == 3u || sec == 5u)) {
+        uint8_t np = ENGINES[eng_idx(t->eng_req)]->npresets;
+        uint8_t tgt_p = (uint8_t)((mut_base_preset[tr] + mov + (sec == 3u ? 1u : (sec == 5u ? 2u : 0u))) % np);
+        if (t->preset != tgt_p) { t->preset = tgt_p; apply_preset_to(t, tgt_p); }
     }
+    if (amt >= 64u && (trk_lock & (1u << tr)) && tr == (song.sel % NTRK) && mut_base_bpm >= 40) {
+        static const int16_t TGT_BPM[5] = {92, 82, 120, 130, 140};
+        int32_t goal = (style == 2u) ? (int32_t)mut_base_bpm + ((sec == 2u || sec == 5u) ? 4 : (sec == 6u ? -5 : 0)) : (int32_t)TGT_BPM[style];
+        song.g[G_BPM] = (int16_t)clamp((int32_t)mut_base_bpm + ((goal - (int32_t)mut_base_bpm) * (int32_t)(amt - 64u)) / 63, 60, 180);
+    }
+    t->p[P_ED_FLT] = (int16_t)clamp((int32_t)mut_base_flt[tr] + (((style <= 1u ? -14 : (style >= 3u ? 16 : 0)) + ((sec == 0u || sec == 6u) ? -10 : (sec == 2u || sec == 5u ? 16 : 0))) * (int32_t)amt) / 127, -64, 63);
+    t->p[P_REV] = (int16_t)clamp((int32_t)mut_base_rev[tr] + (((style <= 1u ? 28 : (style >= 3u ? -8 : 8)) + ((sec == 0u || sec == 6u) ? 20 : 0)) * (int32_t)amt) / 127, 0, 127);
     if (!has_hits) {
-        uint8_t root = (uint8_t)(48 + (t->p[P_ROOT] % 12));
+        uint8_t root = (uint8_t)((tr == 1u ? 36 : 60) + (t->p[P_ROOT] % 12));
         for (i = 0; i < len; i++) {
             mut_step_clear(&t->step[i]);
             if (is_drum) {
-                uint8_t lm = 0u;
-                if ((i % 4u) == 0u) lm |= 1u;
-                if ((i % 8u) == 4u) lm |= 2u;
-                if ((i % 2u) == 1u) lm |= 4u;
-                if (lm) {
-                    t->step[i].time = ST_NOTE;
-                    t->step[i].n = lm;
-                    t->step[i].vel = (lm & 3u) ? 105 : 74;
-                }
-            } else if (i == 0u || i == 6u || i == 10u || i == 14u) {
-                static const int8_t MOTIF[4] = {0, 7, 5, 10};
-                t->step[i].time = ST_NOTE;
-                t->step[i].n = mut_snap_scale(t, (int32_t)root + MOTIF[(i / 4u) & 3u]);
-                t->step[i].vel = 96;
+                uint8_t hm = ((i % 4u) == 0u ? 1u : 0u) | ((i % 8u) == 4u ? 2u : 0u) | ((i % 2u) == 1u ? 4u : 0u);
+                if (hm) { t->step[i].time = ST_NOTE; t->step[i].hit = hm; t->step[i].vel = (hm & 3u) ? 104 : 72; }
+            } else if ((i % 2u) == 0u) {
+                static const int8_t ARP_D[8] = {0, 2, 4, 7, 4, 2, 5, 4};
+                t->step[i].time = ST_NOTE; t->step[i].n = 1; t->step[i].note[0] = mut_scale_deg(t, root, ARP_D[(i / 2u + mov) & 7u]); t->step[i].vel = 92;
             }
         }
     }
-    for (i = 0; i < len; i++) {
-        uint32_t h = (i * 73u + (epoch + 1u) * 137u + tr * 29u + style * 53u) & 0xFFu;
-        uint32_t thresh = (amt * 2u);
-        int is_anchor = (i % 4u) == 0u;
-        int is_fill = (i + 4u) >= len;
-        if (is_anchor && style >= 1u && style <= 3u) thresh = thresh * 35u / 100u;
-        if (is_fill && style >= 3u) thresh += 48u;
-        if (h >= thresh) continue;
-        if (style <= 1u) {
-            if (!is_anchor && (h & 3u) != 0u) {
+    {
+        uint8_t root = (uint8_t)((tr == 1u ? 36 : 60) + (t->p[P_ROOT] % 12));
+        int32_t sec_shift = (sec == 3u) ? 4 : (sec == 2u || sec == 5u) ? 2 : (sec == 6u ? -2 : 0);
+        int do_arp = !is_drum && (amt >= 32u) && (sec == 0u || sec == 2u || sec == 5u || sec == 6u || style >= 3u);
+        for (i = 0; i < len; i++) {
+            uint32_t h = (i * 73u + (epoch + 1u) * 137u + tr * 29u + style * 53u) & 0xFFu;
+            uint32_t thresh = amt * 2u;
+            int is_anchor = (i % 4u) == 0u, sparse_sec = (sec == 0u || sec == 6u || sec == 7u || style <= 1u);
+            if (is_anchor && style == 2u && sec != 6u) thresh = thresh * 40u / 100u;
+            if (h >= thresh) continue;
+            if (is_drum) {
+                if (sparse_sec) { if (!is_anchor) mut_step_clear(&t->step[i]); else t->step[i].hit &= ~2u; }
+                else if (!mut_step_on(&t->step[i]) && ((i % 2u) == 0u || (h & 1u) == 0u)) {
+                    t->step[i].time = ST_NOTE; t->step[i].hit = (uint8_t)(1u << (((i >> 1) + epoch) & 7u)); t->step[i].vel = 96;
+                } else if (mut_step_on(&t->step[i])) {
+                    if (sec == 2u || sec == 5u || style >= 3u) t->step[i].hit |= (uint8_t)(1u << (2u + ((i + mov) & 3u)));
+                    t->step[i].vel = (uint8_t)clamp((style >= 3u ? 102 : 86) + (int32_t)(h & 23u), 72, 126);
+                }
+            } else if (sparse_sec && !is_anchor && (h & 3u) != 0u) {
                 mut_step_clear(&t->step[i]);
+            } else if (do_arp || (!mut_step_on(&t->step[i]) && (h & 1u) == 0u)) {
+                static const int8_t ARP_P[4][8] = {{0,2,4,7,9,7,4,2},{0,4,7,9,7,4,2,-1},{7,4,2,0,2,4,7,11},{0,2,4,5,7,9,11,14}};
+                uint8_t anc = mut_step_on(&t->step[i & ~3u]) ? t->step[i & ~3u].note[0] : root;
+                int32_t deg = ARP_P[(mov + tr) & 3u][i & 7u] + sec_shift;
+                uint8_t n0 = (style == 4u && (h & 4u)) ? (uint8_t)clamp((int32_t)anc + deg + 1, 28, 100) : mut_scale_deg(t, anc, deg);
+                if (style == 0u || sec == 0u) n0 = (uint8_t)clamp((int32_t)n0 + 12, 36, 104);
+                if (tr == 1u) n0 = (uint8_t)clamp((int32_t)n0 - 12, 28, 60);
+                t->step[i].time = ST_NOTE; t->step[i].n = 1; t->step[i].note[0] = n0;
+                if ((sec == 2u || sec == 5u) && tr >= 2u && is_anchor) {
+                    t->step[i].n = 3; t->step[i].note[1] = mut_scale_deg(t, n0, 2); t->step[i].note[2] = mut_scale_deg(t, n0, 4);
+                }
+                t->step[i].vel = (uint8_t)clamp((sparse_sec ? 56 : 88) + (int32_t)(h & 31u), 42, 122);
             } else if (mut_step_on(&t->step[i])) {
-                t->step[i].vel = (uint8_t)clamp(45 + (int32_t)(h & 31u), 35, 76);
-                if (!is_drum) {
-                    int32_t lift = (style == 0u) ? 12 : -12;
-                    t->step[i].n = mut_snap_scale(t, (int32_t)t->step[i].n + ((h & 4u) ? lift : 0));
-                }
+                static const int8_t MEL_I[8] = {-2, -1, 1, 2, 3, 4, 5, 7};
+                t->step[i].note[0] = mut_scale_deg(t, t->step[i].note[0], MEL_I[(h >> 2) & 7u] + sec_shift);
+                if (t->step[i].n > 1u) t->step[i].note[1] = mut_scale_deg(t, t->step[i].note[0], 2);
+                if (t->step[i].n > 2u) t->step[i].note[2] = mut_scale_deg(t, t->step[i].note[0], 4);
             }
-        } else if (style == 2u) {
-            static const int8_t IVL[8] = {-2, -1, 1, 2, 4, 5, 7, 12};
-            if (mut_step_on(&t->step[i])) {
-                if (is_drum) {
-                    if (is_fill) t->step[i].n |= (uint8_t)(1u << ((h >> 2) & 7u));
-                    t->step[i].vel = (uint8_t)clamp((int32_t)t->step[i].vel + ((int32_t)(h & 31u) - 16), 55, 118);
-                } else {
-                    t->step[i].n = mut_snap_scale(t, (int32_t)t->step[i].n + IVL[(h >> 2) & 7u]);
-                }
-            } else if (!is_anchor && (h & 3u) == 0u) {
-                uint32_t ref = (i > 0u) ? i - 1u : 0u;
-                if (mut_step_on(&t->step[ref])) {
-                    t->step[i] = t->step[ref];
-                    t->step[i].vel = 68;
-                    if (!is_drum) t->step[i].n = mut_snap_scale(t, (int32_t)t->step[i].n + ((h & 4u) ? 2 : -2));
-                }
+        }
+    }
+}
+
             }
         } else {
             if (!mut_step_on(&t->step[i]) && ((h & 1u) == 0u || style == 4u)) {
