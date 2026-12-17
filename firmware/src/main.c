@@ -156,11 +156,11 @@ static void fm1_main(void)
     uart_midi_init();
 #endif
     boot_leds();
-    autosave_boot(boot_clean);
     timer5_start();
     fm1_guard_lock_top();
     fm1_irq_enable_all();
     fm1_delay_ms(30);
+    autosave_boot(boot_clean);
     if ((fm1_in.buttons & 3u) == 3u) {
         panel_setup();                        /* OCT- + OCT+ held at power-on */
         settings_save();
@@ -170,6 +170,7 @@ static void fm1_main(void)
         fm1_wdt_feed();
 
         fm1_delay_ms(10);
+
 
         master_poll();
     }
