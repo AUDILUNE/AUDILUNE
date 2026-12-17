@@ -1712,6 +1712,7 @@ static void audilune_timer_sync(void)
 }
 
 static uint8_t trk_pat_slot[NTRK];
+static uint32_t save_grid_mask;
 static void audilune_header(const char *title, uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu;
