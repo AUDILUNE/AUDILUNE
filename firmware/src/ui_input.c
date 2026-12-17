@@ -1628,23 +1628,58 @@ static void audilune_select_exec(void)
                 song.fx_var[tr][18u] = 0u;
                 ui_message("SAMPLE CLEARED");
             } else if (sc == 1u) {
-                step_clear(&t->step[ui.cursor % NSTEP]);
-                ui_message("STEP CLEARED");
+                if (save_grid_mask) {
+                    uint32_t s_i;
+                    for (s_i = 0; s_i < 32u; s_i++)
+                        if ((save_grid_mask >> s_i) & 1u) step_clear(&t->step[s_i]);
+                    save_grid_mask = 0u;
+                    ui_message("STEPS CLEARED");
+                } else {
+                    step_clear(&t->step[ui.cursor % NSTEP]);
+                    ui_message("STEP CLEARED");
+                }
             } else {
-                track_defaults_steps(t);
-                ui_message("PATTERN CLEARED");
+                uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
+                for (k = 0; k < NTRK; k++) {
+                    if (!((mask >> k) & 1u)) continue;
+                    track_defaults_steps(&trk[k]);
+                    trk_chain_len[k] = 0u;
+                    trk_chain_pos[k] = 0u;
+                    trk_chain_cnt[k] = 0u;
+                }
+                ui_message((mask & (mask - 1u)) ? "TRACKS CLEARED" : "TRACK CLEARED");
             }
             edit_hist_push(t);
         } else if (r == 1u) {
-            uint32_t i;
+            uint32_t i, k;
             if (song.vis_mode & 4u) {
-                if (edit_hist_idx < edit_hist_cnt) {
+                if (trk_chain_hist_idx < trk_chain_hist_cnt) {
+                    trk_chain_hist_idx++;
+                    for (k = 0; k < NTRK; k++) {
+                        trk_chain_len[k] = trk_chain_hist_len[trk_chain_hist_idx][k];
+                        for (i = 0; i < 16u; i++) {
+                            trk_chain_slot[k][i] = trk_chain_hist_slot[trk_chain_hist_idx][k][i];
+                            trk_chain_bars[k][i] = trk_chain_hist_bars[trk_chain_hist_idx][k][i];
+                        }
+                    }
+                    ui_message("REDO CHAIN");
+                } else if (edit_hist_idx < edit_hist_cnt) {
                     edit_hist_idx++;
                     for (i = 0; i < 32u; i++) t->step[i] = edit_hist[edit_hist_idx][i];
                     ui_message("REDO OK");
                 } else ui_message("NO REDO");
             } else {
-                if (edit_hist_idx > 0u) {
+                if (trk_chain_hist_idx > 0u) {
+                    trk_chain_hist_idx--;
+                    for (k = 0; k < NTRK; k++) {
+                        trk_chain_len[k] = trk_chain_hist_len[trk_chain_hist_idx][k];
+                        for (i = 0; i < 16u; i++) {
+                            trk_chain_slot[k][i] = trk_chain_hist_slot[trk_chain_hist_idx][k][i];
+                            trk_chain_bars[k][i] = trk_chain_hist_bars[trk_chain_hist_idx][k][i];
+                        }
+                    }
+                    ui_message("UNDO CHAIN");
+                } else if (edit_hist_idx > 0u) {
                     edit_hist_idx--;
                     for (i = 0; i < 32u; i++) t->step[i] = edit_hist[edit_hist_idx][i];
                     ui_message("UNDO OK");
