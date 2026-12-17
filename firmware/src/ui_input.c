@@ -2462,6 +2462,71 @@ static void ui_input(void)
     } else if (ui.ml.on && oct) {                          /* MIDI LEARN: OCT- clears the picked CC, OCT+ done */
         ml_oct(oct);
     }
+    {   /* Hold EDIT (>450 ms) on HOME / SEQ / ARP: Copy -> Navigate -> Paste pattern or step */
+        static uint32_t ed_hold_t0;
+        uint32_t ed_id = panel.btn[B_EDIT];
+        uint32_t efam = cur_fam();
+        if (((fm1_in.buttons >> ed_id) & 1u) && (ui.home || efam == FAM_HOME || efam == FAM_SEQ || efam == FAM_ARP) &&
+            !ui.menu && !ui.confirm && !name_on()) {
+            if (!ed_hold_t0)
+                ed_hold_t0 = (now | 1u) & ~2u;
+            else if (!(ed_hold_t0 & 2u) && now - (ed_hold_t0 & ~3u) > 450u * 1000u * FM1_TICKS_PER_US) {
+                uint32_t tr = song.sel % NTRK;
+                ed_hold_t0 |= 2u;
+                ui.pg_down &= (uint16_t)~(1u << ed_id);
+                if (ui.home || efam == FAM_HOME) {
+                    uint32_t slot = trk_pat_slot[tr] % 5u, k;
+                    fm1_irq_off();
+                    trk_pat_ensure(tr);
+                    if (slot == (trk_pat_cur[tr] % 5u)) {
+                        trk_pstep_t *cbuf = trk_pat_buf(tr, slot);
+                        for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_pack(&cbuf[k], &trk[tr].step[k]);
+                        trk_pat_len[tr][slot] = trk[tr].p[P_SLEN];
+                        trk_pat_div[tr][slot] = trk[tr].p[P_SDIV];
+                    }
+                    if (copy_mode != 1u) {
+                        copy_mode = 1u;
+                        copy_trk = (uint8_t)tr;
+                        copy_pat = (uint8_t)slot;
+                        ui_message("PAT COPIED");
+                    } else {
+                        trk_pstep_t *sbuf, *dbuf;
+                        trk_pat_ensure(copy_trk);
+                        sbuf = trk_pat_buf(copy_trk, copy_pat);
+                        dbuf = trk_pat_buf(tr, slot);
+                        for (k = 0; k < TRK_PAT_STEPS; k++) dbuf[k] = sbuf[k];
+                        trk_pat_len[tr][slot] = trk_pat_len[copy_trk][copy_pat];
+                        trk_pat_div[tr][slot] = trk_pat_div[copy_trk][copy_pat];
+                        if (slot == (trk_pat_cur[tr] % 5u)) {
+                            for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_unpack(&trk[tr].step[k], &dbuf[k]);
+                            trk[tr].p[P_SLEN] = trk_pat_len[tr][slot];
+                            trk[tr].p[P_SDIV] = trk_pat_div[tr][slot];
+                        }
+                        copy_mode = 0u;
+                        ui_message("PAT PASTED");
+                    }
+                    fm1_irq_on();
+                } else {
+                    uint32_t si = ui.cursor % NSTEP;
+                    if (copy_mode != 2u) {
+                        copy_mode = 2u;
+                        copy_trk = (uint8_t)tr;
+                        copy_step = (uint8_t)(si % 32u);
+                        copy_step_buf = trk[tr].step[si];
+                        ui_message("STEP COPIED");
+                    } else {
+                        edit_hist_push(&trk[tr]);
+                        trk[tr].step[si] = copy_step_buf;
+                        copy_mode = 0u;
+                        ui_message("STEP PASTED");
+                    }
+                }
+                ui.force = 1;
+            }
+        } else {
+            ed_hold_t0 = 0;
+        }
+    }
     {   /* Hold FX button (>450 ms) on FX page resets the currently selected effect to 0 */
         static uint32_t fx_hold_t0;
         uint32_t fx_id = panel.btn[B_FX];
@@ -2473,6 +2538,7 @@ static void ui_input(void)
                 fx_hold_t0 |= 2u;
                 ui.pg_down &= (uint16_t)~(1u << fx_id);
                 song.fx_val[tr][r] = (r == 7u) ? 64u : 0u;
+
                 song.fx_on[tr] &= ~(1u << r);
                 if (r == 0u) trk[tr].p[P_REV] = 0;
                 else if (r == 1u) trk[tr].p[P_DLY] = 0;
