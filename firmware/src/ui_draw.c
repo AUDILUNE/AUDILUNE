@@ -1874,7 +1874,10 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         {"TRIAD", "7TH", "9TH", "SUS4", "POWER"}
     };
     static const char *const ENV_N[6] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE", "FILTER ENV", "PITCH ENV"};
+    static const char *const ENV_SMP_N[6] = {"FADE IN", "HOLD", "FADE OUT", "TAIL", "FILTER ENV", "PITCH ENV"};
     static const char *const LFO_N[8] = {"RATE", "SHAPE", "TARGET", "DEPTH", "GATE", "FADE IN", "TRIGGER", "SYNC"};
+    static const char *const LFO_TGT[5] = {"FILTER", "PITCH", "AMP", "PAN", "SHAPE"};
+    static const char *const LFO_SMP_TGT[5] = {"START POS", "SLICE", "PITCH", "FILTER", "PAN"};
     uint32_t tr = song.sel % NTRK;
     const track_t *t = &trk[tr];
     sub[0] = 0;
@@ -1904,8 +1907,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     } else if (fam == FAM_ENV) {
         static const uint8_t EP[6] = {P_ATK, P_DEC, P_SUS, P_REL, P_ED_FLT, P_ED_PIT};
         uint32_t r = idx % 6u;
-
-        str_cpy(lbl, ENV_N[r], 16);
+        str_cpy(lbl, song.page_scope == 2u ? ENV_SMP_N[r] : ENV_N[r], 16);
         *on = (int)((song.env_on[tr] >> r) & 1u);
         fmt_int(val, r >= 4u ? t->p[EP[r]] : t->p[EP[r]] * 100 / 127);
     } else {
@@ -1913,11 +1915,15 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         str_cpy(lbl, LFO_N[r], 16);
         *on = (int)((song.lfo_on[tr] >> r) & 1u);
         if (r == 1u) str_cpy(val, N_LWAVE[t->p[P_LWAVE] % 5], 12);
+        else if (r == 2u) {
+            uint32_t ti = song.fx_var[tr][20u] % 5u;
+            str_cpy(val, song.page_scope == 2u ? LFO_SMP_TGT[ti] : LFO_TGT[ti], 12);
+        }
         else if (r == 6u) str_cpy(val, N_LTRIG[t->p[P_LTRIG] & 1], 12);
         else if (r == 7u) str_cpy(val, N_LSYNC[t->p[P_LSYNC] % 11], 12);
-
         else fmt_int(val, r == 0u ? t->p[P_LRATE] : r == 3u ? t->p[P_LD_FLT] : r == 5u ? t->p[P_LFADE] : t->p[P_LPHASE]);
     }
+
 }
 static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
