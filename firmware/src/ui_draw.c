@@ -1916,7 +1916,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         *on = (int)((song.lfo_on[tr] >> r) & 1u);
         if (r == 1u) str_cpy(val, N_LWAVE[t->p[P_LWAVE] % 5], 12);
         else if (r == 2u) {
-            uint32_t ti = song.fx_var[tr][20u] % 5u;
+            uint32_t ti = (uint32_t)t->p[P_LPHASE] % 5u;
             str_cpy(val, song.page_scope == 2u ? LFO_SMP_TGT[ti] : LFO_TGT[ti], 12);
         }
         else if (r == 6u) str_cpy(val, N_LTRIG[t->p[P_LTRIG] & 1], 12);
@@ -1928,6 +1928,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
 static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
     static const char *const EDIT_PAT_N[11] = {
+
         "CLEAR", "UNDO", "LENGTH", "QUANTIZE", "SWING",
         "GATE", "DIVISION", "KEY", "SCALE", "TRANSPOSE", "GLIDE"
     };
