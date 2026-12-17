@@ -1853,10 +1853,10 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     static const char *const FX_N[22] = {
         "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
         "PITCH", "SHIMMER", "GRANULAR", "TAPE", "STUTTER", "STRETCH", "BITCRUSH",
-        "GRAVITY", "TIME TRAVEL", "FADE IN", "FADE OUT", "CHORD", "USER FX 01",
+        "GRAVITY", "TIME TRAVEL", "FADE IN", "FADE OUT", "CHORD", "MUTATE",
         "USER FX 02", "USER FX 03"
     };
-    static const char *const FX_V[19][5] = {
+    static const char *const FX_V[20][5] = {
         {"ROOM", "HALL", "PLATE", "SPACE", "CATHEDRAL"},
         {"MONO", "STEREO", "PINGPONG", "TAPE", "SLAP"},
         {"CLASSIC", "ENSEMBLE", "WIDE", "WARM", "DRIFT"},
@@ -1875,9 +1875,11 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         {"BEAT SYNC", "FREE", "REV 1X", "REV 2X", "FWD 2X"},
         {"FAST", "MEDIUM", "SLOW", "CURVE", "SWELL"},
         {"FAST", "MEDIUM", "SLOW", "TAIL", "DROP"},
-        {"TRIAD", "7TH", "9TH", "SUS4", "POWER"}
+        {"TRIAD", "7TH", "9TH", "SUS4", "POWER"},
+        {"AMBIENT", "DRONE", "ORIGINAL", "DRIVING", "INDUST"}
     };
     static const char *const ENV_N[6] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE", "FILTER ENV", "PITCH ENV"};
+
     static const char *const ENV_SMP_N[6] = {"FADE IN", "HOLD", "FADE OUT", "TAIL", "FILTER ENV", "PITCH ENV"};
     static const char *const LFO_N[8] = {"RATE", "SHAPE", "TARGET", "DEPTH", "GATE", "FADE IN", "TRIGGER", "SYNC"};
     static const char *const LFO_TGT[5] = {"FILTER", "PITCH", "AMP", "PAN", "SHAPE"};
@@ -1886,10 +1888,10 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     const track_t *t = &trk[tr];
     sub[0] = 0;
     if (fam == FAM_FX) {
-        uint32_t r = idx % 22u, v = song.fx_var[tr][r] % 5u;
+        uint32_t r = idx % 22u, v = (r == 19u ? (song.fx_var[tr][19u] + 2u) : song.fx_var[tr][r]) % 5u;
         int32_t amt = song.fx_val[tr][r];
         str_cpy(lbl, FX_N[r], 16);
-        if (r < 19u) str_cpy(sub, FX_V[r][v], 12);
+        if (r < 20u) str_cpy(sub, FX_V[r][v], 12);
         else str_cpy(sub, ".ALFX", 12);
         *on = (int)((song.fx_on[tr] >> r) & 1u);
         if (r == 7u) {
@@ -1906,6 +1908,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
             str_cpy(val, *on ? FX_V[18][v] : "OFF", 12);
         } else {
             fmt_int(val, amt * 100 / 127);
+
             str_cpy(val + str_len(val), "%", 2);
         }
     } else if (fam == FAM_ENV) {
