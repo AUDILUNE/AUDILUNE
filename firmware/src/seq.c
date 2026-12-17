@@ -1316,6 +1316,8 @@ static void trk_pat_ensure(uint32_t tr)
 }
 
 static uint8_t trk_lock;
+static uint8_t copy_mode, copy_trk, copy_pat, copy_step;
+static step_t copy_step_buf;
 static uint8_t trk_chain_slot[NTRK][16];
 static uint8_t trk_chain_bars[NTRK][16];
 static uint8_t trk_chain_len[NTRK];
@@ -1333,6 +1335,7 @@ static uint8_t trk_pchain_len[NTRK];
 static uint8_t trk_pchain_pos[NTRK];
 static uint8_t trk_pchain_cnt[NTRK];
 static uint8_t trk_pchain_req[NTRK];
+
 
 static trk_pstep_t mut_base[NTRK][32] __attribute__((section(".pool")));
 static uint8_t mut_snap_ok[NTRK];
