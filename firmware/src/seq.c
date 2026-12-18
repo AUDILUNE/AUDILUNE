@@ -1629,7 +1629,17 @@ static void seq_tick(track_t *t, uint32_t n)
         }
     }
     for (;;) {
+        uint32_t tr = trk_index(t);
+        uint32_t tt_on = (song.fx_on[tr] & (1u << 15u)) && (song.fx_var[tr][15u] % 5u) != 0u;
+        uint32_t tt_spd = song.fx_var[tr][15u] % 5u;
         uint32_t cur_len = step_samples(t, period, t->seq_idx);
+        if (tt_on) {
+            if (tt_spd == 1u) cur_len *= 2u;
+            else if (tt_spd == 2u) cur_len = (cur_len * 2u) / 3u;
+            else if (tt_spd == 3u) cur_len /= 2u;
+            else if (tt_spd == 4u) cur_len /= 4u;
+            if (cur_len < 64u) cur_len = 64u;
+        }
         if (t->nd_late | t->nd_early)
             seq_nd_due(t, period, len, cur_len, n);
 
@@ -1637,7 +1647,10 @@ static void seq_tick(track_t *t, uint32_t n)
             break;
         top = t->seq_pos >= 0x7FFFFFFFu;            /* (PLAY, a SONG section: its first step) */
         t->seq_pos = top ? (chain.running ? chain.carry : 0u) : t->seq_pos - cur_len;
-        t->seq_idx = (uint16_t)((t->seq_idx + 1u) % len);
+        if (!top && tt_on && song.fx_val[tr][15u] < 64u)
+            t->seq_idx = (uint16_t)((t->seq_idx + len - 1u) % len);
+        else
+            t->seq_idx = (uint16_t)((t->seq_idx + 1u) % len);
         seq_enter(t, top, len);
         if (t->p[P_SQNT] && !t->nd_fired)
             seq_play_on(t, period);                 /* QUANTIZE ON: every step on its start, as before 1.2 */
@@ -1663,6 +1676,7 @@ static int32_t midi_slot(uint32_t ch)      /* the track channel ch plays, -1 non
         return b >= 0 && ch - (uint32_t)b < NPART ? (int32_t)(ch - (uint32_t)b) : -1;
     for (i = 0; i < NPART; i++) {
         uint32_t c = mch_get(i);
+
         if (c == ch)
             return (int32_t)i;
         if (c == MCH_OMNI && omni < 0)
