@@ -1998,7 +1998,12 @@ static void audilune_knob4_turn(int32_t s)
             else if (r == 6u) t->p[P_E2] = (int16_t)clamp((int32_t)t->p[P_E2] + dir * 8, 0, 127);
             else if (r == 7u) t->p[P_E4] = (int16_t)clamp((int32_t)t->p[P_E4] + dir * 4, 0, 127);
         } else if (sc == 1u) {
-            if (r == 2u) st->time = (uint8_t)(st->time == ST_TIE ? ST_NOTE : ST_TIE);
+            if (r == 2u) {
+                uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+                uint32_t nxt = ((len - 1u + (uint32_t)(dir > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
+                t->p[P_SLEN] = (int16_t)nxt;
+                if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
+            }
             else if (r == 3u) step_set_nudge(st, 0);
             else if (r == 4u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
 
@@ -2013,6 +2018,7 @@ static void audilune_knob4_turn(int32_t s)
                 t->p[P_SLEN] = (int16_t)nxt;
                 if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
             } else if (r == 3u) t->p[P_QUANT] = (int16_t)((t->p[P_QUANT] + (dir > 0 ? 1 : 4)) % 5);
+
             else if (r == 4u) t->p[P_SSWING] = (int16_t)clamp((int32_t)t->p[P_SSWING] + dir * 2, 0, 100);
             else if (r == 5u) t->p[P_SGATE] = (int16_t)clamp((int32_t)t->p[P_SGATE] + dir * 5, 10, 100);
             else if (r == 6u) t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (dir > 0 ? 1 : 9)) % 10);
