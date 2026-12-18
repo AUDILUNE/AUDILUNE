@@ -2189,10 +2189,39 @@ static void ui_input(void)
         song.vis_active = 0;
         ui.force = 1;
     } else if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {
+        uint32_t tr = song.sel % NTRK;
         if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))
             step_rec_toggle();
-        else
+        else if (!song.playing && !seq_counting()) {
+            song.fx_var[tr][15u] ^= 0x80u;
+            if (song.fx_var[tr][15u] & 0x80u) {
+                song.rec &= (uint8_t)~(1u << tr);
+                ui_message("ARMED");
+            } else {
+                ui_message("DISARMED");
+            }
+            ui.force = 1;
+        } else {
+            song.fx_var[tr][15u] &= 0x7Fu;
             rec_tap();
+        }
+    }
+    if (!song.playing && !seq_counting()) {
+        uint32_t tr = song.sel % NTRK;
+        if (song.fx_var[tr][15u] & 0x80u) {
+            int trig = (notes != 0u);
+            if (!trig && (song.rec_src & 0x80u)) {
+                uint32_t pk = (song.rec_src & 1u) ? (uint32_t)fm1_in.adc_peak : (uint32_t)(song.vu_l > song.vu_r ? song.vu_l : song.vu_r);
+                if (pk > 12u) trig = 1;
+            }
+            if (trig) {
+                song.fx_var[tr][15u] &= 0x7Fu;
+                song.rec |= (uint8_t)(1u << tr);
+                transport_req = 1;
+                ui_message("REC AUTO-START");
+                ui.force = 1;
+            }
+        }
     }
     if (0) {
         uint32_t ei, tr = song.sel % NTRK;
@@ -2213,6 +2242,7 @@ static void ui_input(void)
                 select_engine(ei);
                 break;
             }
+
         }
         song.trk_pmode[tr] = 0u;
         song.rec |= (uint8_t)(1u << tr);
