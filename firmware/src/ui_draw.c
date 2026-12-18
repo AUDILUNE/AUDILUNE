@@ -1889,7 +1889,8 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     const track_t *t = &trk[tr];
     sub[0] = 0;
     if (fam == FAM_FX) {
-        uint32_t r = idx % 22u, v = (r == 19u ? (song.fx_var[tr][19u] + 2u) : song.fx_var[tr][r]) % 5u;
+        uint32_t r = (song.page_scope != 0u && idx >= 15u) ? ((idx + 1u) % 22u) : (idx % 22u);
+        uint32_t v = (r == 19u ? (song.fx_var[tr][19u] + 2u) : song.fx_var[tr][r]) % 5u;
         int32_t amt = song.fx_val[tr][r];
         str_cpy(lbl, FX_N[r], 16);
         if (r < 20u) str_cpy(sub, FX_V[r][v], 12);
@@ -1903,6 +1904,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
             if (!*on || v == 0u) str_cpy(val, "OFF", 12);
             else if (amt < 64) str_cpy(val, "PAST", 12);
             else if (amt > 64) str_cpy(val, "FUTURE", 12);
+
             else str_cpy(val, "1X", 12);
         } else if (r == 18u) {
             str_cpy(val, *on ? FX_V[18][v] : "OFF", 12);
