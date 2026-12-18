@@ -2209,12 +2209,7 @@ static void ui_input(void)
     if (!song.playing && !seq_counting()) {
         uint32_t tr = song.sel % NTRK;
         if (song.fx_var[tr][15u] & 0x80u) {
-            int trig = (notes != 0u);
-            if (!trig && (song.rec_src & 0x80u)) {
-                uint32_t pk = (song.rec_src & 1u) ? (uint32_t)fm1_in.adc_peak : (uint32_t)(song.vu_l > song.vu_r ? song.vu_l : song.vu_r);
-                if (pk > 12u) trig = 1;
-            }
-            if (trig) {
+            if (notes != 0u || (pressed & (1u << panel.btn[B_PLAY]))) {
                 song.fx_var[tr][15u] &= 0x7Fu;
                 song.rec |= (uint8_t)(1u << tr);
                 transport_req = 1;
@@ -2228,6 +2223,7 @@ static void ui_input(void)
         for (ei = 0; ei < NENGINES; ei++) {
             if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
                 select_engine(ei);
+
                 break;
             }
         }
