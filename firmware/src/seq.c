@@ -1566,19 +1566,6 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
                 uint32_t pos = (trk_chain_len[tr] - 1u) % 16u;
                 if (trk_chain_bars[tr][pos] < 16u) trk_chain_bars[tr][pos]++;
             }
-            if (trk_pchain_len[tr] > 1u && !(song.rec & (1u << tr))) {
-                uint32_t pos = trk_pchain_pos[tr] % trk_pchain_len[tr];
-                uint32_t hold = trk_pchain_bars[tr][pos] ? trk_pchain_bars[tr][pos] : 1u;
-                if (++trk_pchain_cnt[tr] >= hold) {
-                    uint32_t npos = (pos + 1u) % trk_pchain_len[tr];
-                    trk_pchain_pos[tr] = (uint8_t)npos;
-                    trk_pchain_cnt[tr] = 0u;
-                    trk_pchain_req[tr] = (uint8_t)(npos + 1u);
-                }
-            } else if (trk_pchain_len[tr] > 0u && (song.rec & (1u << tr))) {
-                uint32_t pos = (trk_pchain_len[tr] - 1u) % 16u;
-                if (trk_pchain_bars[tr][pos] < 16u) trk_pchain_bars[tr][pos]++;
-            }
             if (mut_snap_ok[tr] || ((song.fx_on[tr] & (1u << 19u)) && song.fx_val[tr][19u] > 0u)) {
                 uint32_t tgt = (song.fx_on[tr] & (1u << 19u)) ? song.fx_val[tr][19u] : 0u;
                 uint32_t style = (song.fx_var[tr][19u] + 2u) % 5u;
@@ -1598,11 +1585,12 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
     rec_hold(t, t->seq_idx, len);
 }
 
+static uint8_t trk_pchain_qsub[NTRK];
+
 static void seq_tick(track_t *t, uint32_t n)
 {
     uint32_t period, len, top;
     if (song.g[G_CLOCK])
-
 
         n = midi_grid_advance(&midi_seq_grid[trk_index(t)], n, (uint32_t)t->p[P_SDIV]);
     if (t->seq_n && !t->seq_hold) {
@@ -1618,6 +1606,28 @@ static void seq_tick(track_t *t, uint32_t n)
     len = (uint32_t)t->p[P_SLEN];
     len = len ? len : 1u;
     t->seq_pos += n;
+    {
+        uint32_t tr = trk_index(t);
+        uint32_t cl = step_samples(t, period, t->seq_idx);
+        uint32_t qsub = cl ? ((t->seq_pos * 4u) / cl) : 0u;
+        if (qsub > 3u) qsub = 3u;
+        if (qsub != trk_pchain_qsub[tr]) {
+            trk_pchain_qsub[tr] = (uint8_t)qsub;
+            if (trk_pchain_len[tr] > 1u && !(song.rec & (1u << tr))) {
+                uint32_t pos = trk_pchain_pos[tr] % trk_pchain_len[tr];
+                uint32_t hold = trk_pchain_bars[tr][pos] ? trk_pchain_bars[tr][pos] : 1u;
+                if (++trk_pchain_cnt[tr] >= hold) {
+                    uint32_t npos = (pos + 1u) % trk_pchain_len[tr];
+                    trk_pchain_pos[tr] = (uint8_t)npos;
+                    trk_pchain_cnt[tr] = 0u;
+                    trk_pchain_req[tr] = (uint8_t)(npos + 1u);
+                }
+            } else if (trk_pchain_len[tr] > 0u && (song.rec & (1u << tr))) {
+                uint32_t pos = (trk_pchain_len[tr] - 1u) % 16u;
+                if (trk_pchain_bars[tr][pos] < 250u) trk_pchain_bars[tr][pos]++;
+            }
+        }
+    }
     for (;;) {
         uint32_t cur_len = step_samples(t, period, t->seq_idx);
         if (t->nd_late | t->nd_early)
