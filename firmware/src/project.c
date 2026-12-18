@@ -1174,17 +1174,26 @@ static int project_new(void)
     ui_message("ALL CLEARED");
     return 0;
 }
+static void autosave_now(void);
 static void project_load(uint32_t slot)
 {
+    uint32_t sl = slot % 5u;
+    song.load_slot = (uint8_t)sl;
+    song.save_slot = (uint8_t)sl;
 #if FELUCCA_FLASH
-    if (flash_ok && !proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t))) proj_fetch(slot);
+    if (flash_ok && !proj_import(&proj_scratch, &proj_slot[sl & 3u], sizeof(project_store_t))) proj_fetch(sl & 3u);
 #endif
-    if (!proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t))) { ui_message("EMPTY SLOT"); return; }
+    if (!proj_import(&proj_scratch, &proj_slot[sl & 3u], sizeof(project_store_t))) {
+        ui_message("EMPTY SLOT");
+        autosave_now();
+        return;
+    }
     proj_bound(&proj_scratch);                          /* a retained RAM slot of an older format: as from flash */
     if (!project_restore_runtime(&proj_scratch)) {
-        proj_cur = (uint8_t)(slot & 3u);
-        pat_from_set((slot & 3u) + 1u);
+        proj_cur = (uint8_t)(sl & 3u);
+        pat_from_set((sl & 3u) + 1u);
     }
+    autosave_now();
 }
 
 /* settings + learned panel table: one flash object. The flash copy wins at
@@ -1198,6 +1207,7 @@ static persist_t persist_saved __attribute__((section(".pool")));
 static uint8_t persist_pending;                 /* 1 requested, 2 waiting after a flash error */
 static uint32_t persist_retry_ms;
 #endif
+
 
 static void persist_boot(void)                    /* before settings_init / panel_init */
 {
