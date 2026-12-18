@@ -2067,72 +2067,98 @@ static void audilune_draw_5row(uint16_t acc)
         int is_copied = (fam == FAM_HOME) && (copy_mode == 1u) && (idx == copy_trk) && ((trk_pat_slot[idx] % 5u) == copy_pat);
         int locked = (fam == FAM_HOME) && ((trk_lock >> idx) & 1u);
         int sel = ((idx == cur) || locked) && (i < total), on = 1;
-        uint16_t rbg = is_copied ? copy_acc : (sel ? white : bg);
-
-        char lbl[16], sub[12], val[12];
-
-        lbl[0] = sub[0] = val[0] = 0;
-        if ((fam == FAM_SEQ || fam == FAM_ARP || sub_pg) && i > 0u)
-            break;
-        cv_begin(232, rh, rbg);
-        if (i >= total) { cv_blit(4, ry); continue; }
-
         if (sub_pg) {
             uint32_t tr = song.sel % NTRK;
+            uint32_t slot = song.load_slot % 8u;
             uint32_t st_pct = (uint32_t)(song.fx_var[tr][17u] % 95u);
             uint32_t en_pct = song.trk_trim[tr] ? song.trk_trim[tr] : 100u;
-            uint32_t chop_n = song.fx_var[tr][18u] == 1u ? 8u : song.fx_var[tr][18u] == 2u ? 16u : 4u;
-            int manual_chop = (song.fx_var[tr][19u] & 1u) != 0u;
-            int edit_end = (song.fx_var[tr][19u] & 2u) != 0u;
-            uint16_t tfg = sel ? bg : white;
+            uint32_t mode = song.fx_var[tr][18u] % 3u;
+            uint32_t play_pct = song.fx_var[tr][16u] % 101u;
+            int bar_sel = (song.row_cur == 0u);
+            uint16_t bar_bg = bar_sel ? white : bg;
+            uint16_t tfg = bar_sel ? bg : white;
+            int is_ext = (song.rec_src & 1u) != 0u;
+            int is_rec = (song.rec & (1u << tr)) != 0u;
+            int is_arm = (song.fx_var[tr][15u] & 0x80u) != 0u;
+            int is_stereo = (song.fx_var[tr][14u] & 1u) != 0u;
             if (en_pct <= st_pct) en_pct = st_pct + 5u <= 100u ? st_pct + 5u : 100u;
-            lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
-            cv_text(0, 4, &AF_M, lbl, tfg);
-            if (sub_pg == 1u) {
-                str_cpy(sub, edit_end ? "END PT" : "START PT", sizeof sub);
-                fmt_int(val, (int32_t)(edit_end ? en_pct : st_pct));
-                str_cpy(val + str_len(val), "%", 2);
-            } else if (sub_pg == 2u) {
-                str_cpy(sub, (song.env_on[tr] & 0x80u) ? "LOOP ON" : "LOOP OFF", sizeof sub);
-                fmt_int(val, (int32_t)(edit_end ? en_pct : st_pct));
-                str_cpy(val + str_len(val), "%", 2);
-            } else {
-                str_cpy(sub, manual_chop ? "MANUAL" : "AUTO", sizeof sub);
-                fmt_int(val, (int32_t)chop_n);
-                str_cpy(val + str_len(val), " SL", 4);
-            }
-            cv_text_in(63, 4, 106, &AF_M, sub, tfg, rbg);
-            cv_text_r(232, 4, &AF_M, val, tfg, rbg);
+            cv_begin(232, rh, bar_bg);
+            cv_text(0, 4, &AF_M, is_ext ? "EXT" : "INT", tfg);
+            str_cpy(sub, "SMP ", sizeof sub);
+            fmt_int(sub + 4, (int32_t)(slot + 1u));
+            cv_text_in(63, 4, 106, &AF_M, sub, tfg, bar_bg);
+            str_cpy(val, mode == 0u ? "TRIM" : mode == 1u ? "AUTO" : "MAN", sizeof val);
+            cv_text_r(232, 4, &AF_M, val, tfg, bar_bg);
             cv_blit(4, ry);
+
             cv_begin(232, 136, bg);
-            cv_rect(4, 24, 224, 68, 0x18E3u);
-            if (sub_pg == 1u || sub_pg == 2u) {
+            {
                 int32_t x0 = 4 + (int32_t)(st_pct * 224u / 100u);
                 int32_t x1 = 4 + (int32_t)(en_pct * 224u / 100u);
+                int32_t xp = 4 + (int32_t)(play_pct * 224u / 100u);
+                int32_t col;
                 if (x1 <= x0) x1 = x0 + 2;
-                cv_rect(x0, 24, x1 - x0, 68, (sub_pg == 2u && !(song.env_on[tr] & 0x80u)) ? dim : acc);
-                cv_rect(x0, 20, 2, 76, edit_end ? white : acc);
-                cv_rect(x1 - 2, 20, 2, 76, edit_end ? acc : white);
+                if (is_stereo) {
+                    cv_rect(4, 8, 224, 42, 0x1082u);
+                    cv_rect(4, 56, 224, 42, 0x1082u);
+                    cv_text(6, 10, &AF_S, "L", dim);
+                    cv_text(6, 58, &AF_S, "R", dim);
+                } else {
+                    cv_rect(4, 8, 224, 90, 0x1082u);
+                    cv_text(6, 10, &AF_S, "MONO", dim);
+                }
+                for (col = 0; col < 112; col++) {
+                    int32_t x = 4 + col * 2;
+                    uint32_t ph = (uint32_t)col * 7u + slot * 31u + tr * 13u;
+                    int32_t env = (col < 8) ? (col * 4 + 4) : (col > 96) ? ((112 - col) * 2) : 28;
+                    int32_t pk_l = (((int32_t)((ph * 37u ^ (ph >> 2)) & 31u) * env) / 32) + 2;
+                    int32_t pk_r = (((int32_t)(((ph + 19u) * 53u ^ (ph >> 1)) & 31u) * env) / 32) + 2;
+                    int in_trim = (x >= x0 && x <= x1);
+                    uint16_t wcol = is_rec && x <= xp ? 0xF800u : (in_trim ? acc : 0x39E7u);
+                    if (is_stereo) {
+                        int32_t hl = clamp(pk_l * 18 / 32, 1, 19);
+                        int32_t hr = clamp(pk_r * 18 / 32, 1, 19);
+                        cv_rect(x, 29 - hl, 1, hl * 2, wcol);
+                        cv_rect(x, 77 - hr, 1, hr * 2, wcol);
+                    } else {
+                        int32_t hm = clamp(pk_l * 40 / 32, 2, 42);
+                        cv_rect(x, 53 - hm, 1, hm * 2, wcol);
+                    }
+                }
+                if (mode > 0u) {
+                    uint32_t s_cnt = (mode == 1u) ? 16u : (uint32_t)clamp(song.fx_var[tr][13u] ? song.fx_var[tr][13u] : 16u, 1u, 16u);
+                    uint32_t s_idx;
+                    for (s_idx = 0; s_idx < s_cnt; s_idx++) {
+                        int32_t sx = x0 + (int32_t)((s_idx * (uint32_t)(x1 - x0)) / s_cnt);
+                        int cur_sl = (s_idx == (ui.cursor % s_cnt));
+                        cv_rect(sx, 8, cur_sl ? 2 : 1, 90, cur_sl ? white : dim);
+                    }
+                }
+                cv_rect(x0, 6, 2, 94, white);
+                cv_rect(x1 - 2, 6, 2, 94, white);
+                cv_rect(xp, 4, 1, 98, is_rec ? 0xF800u : white);
                 {
-                    char b0[8], b1[8];
-                    fmt_int(b0, (int32_t)st_pct); str_cpy(b0 + str_len(b0), "%", 2);
-                    fmt_int(b1, (int32_t)en_pct); str_cpy(b1 + str_len(b1), "%", 2);
-                    cv_text(6, 102, &AF_S, b0, edit_end ? dim : white);
-                    cv_text_r(226, 102, &AF_S, b1, edit_end ? white : dim, bg);
+                    char foot[28];
+                    if (is_rec) str_cpy(foot, "REC LIVE", sizeof foot);
+                    else if (is_arm) str_cpy(foot, "ARMED: AUDIO / PLAY", sizeof foot);
+                    else if (mode == 0u) {
+                        str_cpy(foot, "START ", sizeof foot);
+                        fmt_int(foot + str_len(foot), (int32_t)st_pct);
+                        str_cpy(foot + str_len(foot), "%  END ", sizeof foot);
+                        fmt_int(foot + str_len(foot), (int32_t)en_pct);
+                        str_cpy(foot + str_len(foot), "%", sizeof foot);
+                    } else if (mode == 1u) {
+                        str_cpy(foot, "AUTO 16 CHOPS (KEYS 1-16)", sizeof foot);
+                    } else {
+                        str_cpy(foot, "MAN CHOPS (TAP KEYS 1-16)", sizeof foot);
+                    }
+                    cv_text(6, 106, &AF_S, foot, is_rec ? 0xF800u : (is_arm ? white : acc));
                 }
-            } else {
-                uint32_t s_idx;
-                for (s_idx = 0; s_idx < 16u; s_idx++) {
-                    int32_t sx = 4 + (int32_t)s_idx * 14;
-                    int active = s_idx < chop_n;
-                    int cur_sl = (s_idx == (ui.cursor % chop_n));
-                    cv_rect(sx, 28, 12, 60, active ? (cur_sl ? white : acc) : 0x2104u);
-                }
-                cv_text(6, 102, &AF_S, manual_chop ? "PLAY + KEYS: DROP CHOP" : "SELECT: MODE / CHOP", white);
             }
             cv_blit(4, 84);
             continue;
         } else if (fam == FAM_HOME) {
+
             const track_t *t = &trk[idx];
             int muted = t->p[P_MUTE] != 0;
             uint16_t fg = is_copied ? acc_fg : (muted ? dim : (sel ? bg : white));
