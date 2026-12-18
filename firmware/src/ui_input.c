@@ -1832,10 +1832,6 @@ static void audilune_knob3_turn(int32_t s)
                 if ((song.fx_var[k][15u] % 5u) == 0u) song.fx_var[k][15u] = 3u;
                 song.fx_on[k] |= (1u << 15u);
             }
-        }
-
-                }
-            }
         } else if (r == 18u) {
             if (song.fx_val[tr][18u] > 0u) {
                 song.fx_on[tr] |= (1u << 18u);
@@ -1858,6 +1854,7 @@ static void audilune_knob3_turn(int32_t s)
                     song.fx_on[k] &= ~(1u << 19u);
                     audilune_mutate_apply(k, 0u);
                 }
+
                 if (mut_preset_req[k]) {
                     uint8_t rp = (uint8_t)(mut_preset_req[k] - 1u);
                     mut_preset_req[k] = 0u;
