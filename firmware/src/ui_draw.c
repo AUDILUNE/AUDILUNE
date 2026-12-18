@@ -1873,7 +1873,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         {"HALF", "QUARTER", "SMEAR", "DRIFT", "SLOW"},
         {"12-BIT", "8-BIT", "4-BIT", "SMPL RATE", "LO-FI"},
         {"PULL DOWN", "ORBIT", "BLACK HOLE", "ANTI-GRAV", "SINGULARITY"},
-        {"BEAT SYNC", "FREE", "REV 1X", "REV 2X", "FWD 2X"},
+        {"OFF", "0.5X", "1.5X", "2X", "4X"},
         {"FAST", "MEDIUM", "SLOW", "CURVE", "SWELL"},
         {"FAST", "MEDIUM", "SLOW", "TAIL", "DROP"},
         {"TRIAD", "7TH", "9TH", "SUS4", "POWER"},
@@ -1900,11 +1900,10 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
             fmt_int(val, st);
             str_cpy(val + str_len(val), " ST", 4);
         } else if (r == 15u) {
-            int32_t sh = amt - 64;
-            if (sh <= -40) str_cpy(val, "REV 2X", 12);
-            else if (sh < -6) str_cpy(val, "REV 1X", 12);
-            else if (sh >= 40) str_cpy(val, "FWD 2X", 12);
-            else str_cpy(val, "FWD", 12);
+            if (!*on || v == 0u) str_cpy(val, "OFF", 12);
+            else if (amt < 64) str_cpy(val, "PAST", 12);
+            else if (amt > 64) str_cpy(val, "FUTURE", 12);
+            else str_cpy(val, "1X", 12);
         } else if (r == 18u) {
             str_cpy(val, *on ? FX_V[18][v] : "OFF", 12);
         } else {
@@ -1923,6 +1922,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         str_cpy(lbl, LFO_N[r], 16);
         *on = (int)((song.lfo_on[tr] >> r) & 1u);
         if (r == 1u) str_cpy(val, N_LWAVE[t->p[P_LWAVE] % 5], 12);
+
         else if (r == 2u) {
             uint32_t ti = (uint32_t)t->p[P_LPHASE] % 5u;
             str_cpy(val, song.page_scope == 2u ? LFO_SMP_TGT[ti] : LFO_TGT[ti], 12);
