@@ -1767,7 +1767,16 @@ static void audilune_knob3_turn(int32_t s)
             ui_say("VEL ", vb);
         }
     } else if (fam == FAM_ARP) {
-        t->p[P_ARATE] = (int16_t)((t->p[P_ARATE] + (s > 0 ? 1 : 9)) % 10);
+        if (!song.row_cur) {
+            t->p[P_ARATE] = (int16_t)((t->p[P_ARATE] + (s > 0 ? 1 : 9)) % 10);
+        } else {
+            step_t *st = &t->step[ui.cursor % NSTEP];
+            int32_t nv = clamp(ev_sval(st, EVK_VEL) + d, 1, 127);
+            char vb[8];
+            ev_sput(st, EVK_VEL, nv);
+            fmt_int(vb, nv);
+            ui_say("VEL ", vb);
+        }
     } else if (fam == FAM_FX) {
         song.fx_val[tr][r] = (uint8_t)clamp((int32_t)song.fx_val[tr][r] + d, 0, 127);
         if (r == 0u) t->p[P_REV] = song.fx_val[tr][0u];
@@ -1793,6 +1802,7 @@ static void audilune_knob3_turn(int32_t s)
                         t->step[i] = tmp[src];
                     }
                     t->p[P_SLEN] = (int16_t)nlen;
+
                     if (ui.cursor >= nlen) ui.cursor = (uint8_t)(nlen - 1u);
                 }
             }
