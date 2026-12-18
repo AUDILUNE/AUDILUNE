@@ -2067,6 +2067,13 @@ static void audilune_draw_5row(uint16_t acc)
         int is_copied = (fam == FAM_HOME) && (copy_mode == 1u) && (idx == copy_trk) && ((trk_pat_slot[idx] % 5u) == copy_pat);
         int locked = (fam == FAM_HOME) && ((trk_lock >> idx) & 1u);
         int sel = ((idx == cur) || locked) && (i < total), on = 1;
+        uint16_t rbg = is_copied ? copy_acc : (sel ? white : bg);
+        char lbl[16], sub[12], val[12];
+        lbl[0] = sub[0] = val[0] = 0;
+        if ((fam == FAM_SEQ || fam == FAM_ARP || sub_pg) && i > 0u)
+            break;
+        cv_begin(232, rh, rbg);
+        if (i >= total) { cv_blit(4, ry); continue; }
         if (sub_pg) {
             uint32_t tr = song.sel % NTRK;
             uint32_t slot = song.load_slot % 8u;
@@ -2083,6 +2090,7 @@ static void audilune_draw_5row(uint16_t acc)
             int is_stereo = (song.fx_var[tr][14u] & 1u) != 0u;
             if (en_pct <= st_pct) en_pct = st_pct + 5u <= 100u ? st_pct + 5u : 100u;
             cv_begin(232, rh, bar_bg);
+
             cv_text(0, 4, &AF_M, is_ext ? "EXT" : "INT", tfg);
             str_cpy(sub, "SMP ", sizeof sub);
             fmt_int(sub + 4, (int32_t)(slot + 1u));
