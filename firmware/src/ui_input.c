@@ -2675,10 +2675,12 @@ static void ui_input(void)
                     uint8_t saved_sel = song.sel;
                     trk_pchain_req[k] = 0u;
                     song.sel = (uint8_t)k;
+                    trk[k].p[P_GLIDE] = trk[k].p[P_GLIDE] < 64 ? 64 : trk[k].p[P_GLIDE];
                     if (trk[k].eng_req != trk_pchain_eng[k][npos])
                         select_engine(trk_pchain_eng[k][npos]);
                     if (trk[k].preset != trk_pchain_pre[k][npos])
                         preset_step((int32_t)trk_pchain_pre[k][npos] - (int32_t)trk[k].preset);
+                    trk[k].p[P_GLIDE] = trk[k].p[P_GLIDE] < 64 ? 64 : trk[k].p[P_GLIDE];
                     song.sel = saved_sel;
                     ui.force = 1;
                 }
@@ -2688,16 +2690,17 @@ static void ui_input(void)
                     if (pos == 0u) {
                         trk_pchain_eng[k][0] = pchain_e0[k];
                         trk_pchain_pre[k][0] = pchain_p0[k];
-                        trk_pchain_bars[k][0] = 1u;
+                        trk_pchain_bars[k][0] = 4u;
                         trk_pchain_eng[k][1] = trk[k].eng_req;
                         trk_pchain_pre[k][1] = trk[k].preset;
-                        trk_pchain_bars[k][1] = 1u;
+                        trk_pchain_bars[k][1] = 4u;
                         trk_pchain_len[k] = 2u;
                         trk_pchain_pos[k] = 1u;
                         trk_pchain_cnt[k] = 0u;
                     } else if (pos < 16u) {
                         trk_pchain_eng[k][pos] = trk[k].eng_req;
                         trk_pchain_pre[k][pos] = trk[k].preset;
+
                         trk_pchain_bars[k][pos] = 1u;
                         trk_pchain_len[k] = (uint8_t)(pos + 1u);
                         trk_pchain_pos[k] = (uint8_t)pos;
