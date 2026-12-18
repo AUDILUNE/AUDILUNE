@@ -1541,9 +1541,14 @@ static uint8_t save_grid_col;
 
 static uint32_t audilune_page_total(uint32_t fam)
 {
-    return fam == FAM_FX ? 22u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
+    return fam == FAM_FX ? (song.page_scope != 0u ? 21u : 22u) : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
            fam == FAM_EDIT ? (song.page_scope == 2u ? 8u : song.page_scope == 1u ? 9u : 11u) :
            fam == FAM_SAVE ? 3u : 5u;
+}
+
+static uint32_t audilune_fx_row(uint32_t raw)
+{
+    return (song.page_scope != 0u && raw >= 15u) ? ((raw + 1u) % 22u) : (raw % 22u);
 }
 
 static step_t edit_hist[3][32];
@@ -1572,7 +1577,9 @@ static void audilune_select_exec(void)
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
     uint32_t r = song.row_cur % audilune_page_total(fam);
+    if (fam == FAM_FX) r = audilune_fx_row(r);
     if (song.rec_src & 0x80u) {
+
         if (!song.row_cur) {
             song.row_cur = 1u;
         } else {
