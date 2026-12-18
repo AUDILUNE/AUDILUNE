@@ -1420,7 +1420,7 @@ static void autosave_poll(void)
 {
 #if FELUCCA_FLASH
     uint32_t sig;
-    if (!flash_ok || fm1_ms - as.poll < 100u)
+    if (!flash_ok || fm1_ms - as.poll < 80u)
         return;
     as.poll = fm1_ms;
     sig = autosave_sig();
@@ -1429,22 +1429,34 @@ static void autosave_poll(void)
         as.t = fm1_ms;
         return;
     }
-    if (sig == as.saved || fm1_ms - as.t < 400u ||
-        (as.wrote && fm1_ms - as.last < (as.err ? 1000u : 800u)))
+    if (sig == as.saved || fm1_ms - as.t < 150u ||
+        (as.wrote && fm1_ms - as.last < (as.err ? 600u : 300u)))
+        return;
+    autosave_now();
+#endif
+}
+
+static void autosave_now(void)
+{
+#if FELUCCA_FLASH
+    uint32_t sl = song.load_slot % 5u;
+    if (!flash_ok)
         return;
     as.last = fm1_ms;
     as.wrote = 1;
     project_capture(&proj_scratch);
-    proj_scratch.rsv = (uint8_t)(song.load_slot % 5u);
+    proj_scratch.rsv = (uint8_t)sl;
     proj_scratch.sum = proj_sum(&proj_scratch);
     proj_wire_gen++;
     as.err = !proj_pack(&proj_wire, &proj_scratch) || st_save(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire) != 0;
     if (!as.err) {
-        uint32_t sl = song.load_slot & 3u;
-        (void)st_save(OBJ_PROJECT0 + sl, &proj_wire, sizeof proj_wire);
-        memcpy(&proj_slot[sl], &proj_wire, sizeof proj_wire);
-        proj_cur = (uint8_t)sl;
-        as.saved = sig;
+        if (sl < 4u) {
+            (void)st_save(OBJ_PROJECT0 + sl, &proj_wire, sizeof proj_wire);
+            memcpy(&proj_slot[sl], &proj_wire, sizeof proj_wire);
+        }
+        proj_cur = (uint8_t)(sl & 3u);
+        as.saved = as.seen = autosave_sig();
+        as.t = fm1_ms;
         as.writes++;
     }
 #endif
@@ -1488,3 +1500,4 @@ _Static_assert(sizeof(project_store_t) <= ST_PAYLOAD_MAX, "project does not fit 
 _Static_assert(sizeof(persist_t) <= ST_PAYLOAD_MAX, "settings do not fit one flash sector");
 #endif
 #endif /* PROJ_HOST */
+
