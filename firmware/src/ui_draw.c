@@ -1983,7 +1983,7 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
             str_cpy(lbl, EDIT_STP_N[r], 16);
             if (r == 0u) str_cpy(val, "SELECT", 12);
             else if (r == 1u) str_cpy(val, (song.vis_mode & 4u) ? "REDO" : "UNDO", 12);
-            else if (r == 2u) str_cpy(val, st->time == ST_TIE ? "TIE" : "1", 12);
+            else if (r == 2u) fmt_int(val, t->p[P_SLEN]);
             else if (r == 3u) str_cpy(val, step_nudge(st) == 0 ? "GRID" : "SNAP", 12);
             else if (r == 4u) fmt_int(val, step_nudge(st));
             else if (r == 5u) { fmt_int(val, t->p[P_SGATE]); str_cpy(val + str_len(val), "%", 2); }
@@ -2001,13 +2001,13 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
             else if (r == 5u) { fmt_int(val, t->p[P_SGATE]); str_cpy(val + str_len(val), "%", 2); }
             else if (r == 6u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
 
-
             else if (r == 7u) str_cpy(val, N_NOTE[t->p[P_ROOT] % 12], 12);
             else if (r == 8u) str_cpy(val, N_SCALE[t->p[P_SCALE] % 22], 12);
             else if (r == 9u) fmt_int(val, t->p[P_TRANS]);
             else {
                 if (!t->p[P_GLIDE]) str_cpy(val, "OFF", 12);
                 else { str_cpy(val, "ON ", 4); fmt_int(val + 3, t->p[P_GLIDE]); }
+
             }
         }
     } else if (fam == FAM_SAVE) {
