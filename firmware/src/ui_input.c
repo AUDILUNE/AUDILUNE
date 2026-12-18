@@ -1574,18 +1574,12 @@ static void audilune_select_exec(void)
     uint32_t r = song.row_cur % audilune_page_total(fam);
     if (song.rec_src & 0x80u) {
         if (!song.row_cur) {
-            uint32_t nxt = (((song.rec_src >> 4) & 7u) + 1u) & 7u;
-            song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | (nxt << 4));
-        } else if (!(song.rec_src & 2u)) {
-            song.fx_var[tr][19u] ^= 2u;
+            song.row_cur = 1u;
         } else {
-            if (!(song.fx_var[tr][19u] & 1u)) {
-                song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + 1u) % 3u);
-                if (song.fx_var[tr][18u] == 0u) song.fx_var[tr][19u] |= 1u;
-            } else {
-                song.fx_var[tr][19u] &= (uint8_t)~1u;
-                song.fx_var[tr][18u] = 0u;
-            }
+            song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + 1u) % 3u);
+            if (song.fx_var[tr][18u] == 1u) ui_message("AUTO 16 CHOPS");
+            else if (song.fx_var[tr][18u] == 2u) ui_message("MAN TAP CHOP");
+            else ui_message("TRIM MODE");
         }
         ui.force = 1;
         return;
@@ -1628,6 +1622,7 @@ static void audilune_select_exec(void)
                 }
             }
         } else {
+
             song.fx_on[tr] ^= (1u << r);
         }
     } else if (fam == FAM_ENV) {
