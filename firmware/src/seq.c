@@ -1339,6 +1339,7 @@ static uint8_t trk_pchain_req[NTRK];
 
 static step_t mut_base[NTRK][32] __attribute__((section(".pool")));
 static uint8_t mut_base_preset[NTRK];
+static volatile uint8_t mut_preset_req[NTRK];
 static int16_t mut_base_flt[NTRK], mut_base_rev[NTRK], mut_base_bpm;
 static uint8_t mut_snap_ok[NTRK], mut_cur_amt[NTRK], mut_bars[NTRK], mut_epoch[NTRK];
 
@@ -1382,8 +1383,9 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         uint32_t any_left = 0u, k, e = eng_idx(t->eng_req);
         memcpy(t->step, mut_base[tr], sizeof mut_base[tr]);
         if (t->preset != mut_base_preset[tr] && ENGINES[e]->npresets) {
-            t->preset = mut_base_preset[tr] % ENGINES[e]->npresets;
-            memcpy(t->p, ENGINES[e]->presets[t->preset].p, sizeof t->p);
+            uint8_t rp = mut_base_preset[tr] % ENGINES[e]->npresets;
+            t->preset = rp;
+            mut_preset_req[tr] = (uint8_t)(rp + 1u);
         }
         t->p[P_ED_FLT] = mut_base_flt[tr];
         t->p[P_REV] = mut_base_rev[tr];
@@ -1401,11 +1403,12 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         uint8_t tgt_p = (uint8_t)((mut_base_preset[tr] + mov + (sec == 3u ? 1u : (sec == 5u ? 2u : 0u))) % np);
         if (t->preset != tgt_p) {
             t->preset = tgt_p;
-            memcpy(t->p, ENGINES[e]->presets[tgt_p].p, sizeof t->p);
+            mut_preset_req[tr] = (uint8_t)(tgt_p + 1u);
         }
     }
     if (amt >= 64u && (trk_lock & (1u << tr)) && tr == (song.sel % NTRK) && mut_base_bpm >= 40) {
         static const int16_t TGT_BPM[5] = {92, 82, 120, 130, 140};
+
         int32_t goal = (style == 2u) ? (int32_t)mut_base_bpm + ((sec == 2u || sec == 5u) ? 4 : (sec == 6u ? -5 : 0)) : (int32_t)TGT_BPM[style];
 
         song.g[G_BPM] = (int16_t)clamp((int32_t)mut_base_bpm + ((goal - (int32_t)mut_base_bpm) * (int32_t)(amt - 64u)) / 63, 60, 180);
