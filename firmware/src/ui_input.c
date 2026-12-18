@@ -1747,6 +1747,10 @@ static void audilune_knob3_turn(int32_t s)
     int32_t d = accel(EN_K3, s, 127);
     if (song.rec_src & 0x80u) {
         if (!song.row_cur) song.rec_src ^= 1u;
+        else {
+            int32_t pp = clamp((int32_t)(song.fx_var[tr][16u] % 101u) + (s > 0 ? 2 : -2), 0, 100);
+            song.fx_var[tr][16u] = (uint8_t)pp;
+        }
     } else if (fam == FAM_HOME) {
         t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + d, 0, 127);
     } else if (fam == FAM_SEQ) {
@@ -1758,6 +1762,7 @@ static void audilune_knob3_turn(int32_t s)
 
             char vb[8];
             ev_sput(st, EVK_VEL, nv);
+
             fmt_int(vb, nv);
             ui_say("VEL ", vb);
         }
