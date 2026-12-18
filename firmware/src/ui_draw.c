@@ -1853,7 +1853,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
     static const char *const FX_N[22] = {
         "REVERB", "DELAY", "CHORUS", "FLANGER", "PHASER", "DRIVE", "PUNCH",
         "PITCH", "SHIMMER", "GRANULAR", "TAPE", "STUTTER", "STRETCH", "BITCRUSH",
-        "GRAVITY", "TIME TRAVEL", "FADE IN", "FADE OUT", "CHORD", "MUTATE",
+        "GRAVITY", "TIME TRAVELER", "FADE IN", "FADE OUT", "CHORD", "MUTATE",
         "USER FX 02", "USER FX 03"
     };
     static const char *const FX_V[20][5] = {
@@ -1863,6 +1863,7 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
         {"JET", "SUBTLE", "METALLIC", "SLOW", "STEREO"},
         {"4-STAGE", "6-STAGE", "VINTAGE", "DEEP", "SWEEP"},
         {"WARM", "TUBE", "FUZZ", "GRIT", "OVERDRIVE"},
+
         {"SNAP", "GLUE", "SUB", "LIMIT", "PARALLEL"},
         {"CHROMATIC", "OCTAVE", "FIFTH", "DETUNE", "FORMANT"},
         {"OCTAVE UP", "FIFTH", "CRYSTAL", "ANGEL", "DARK"},
