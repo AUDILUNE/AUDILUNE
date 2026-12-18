@@ -1930,20 +1930,16 @@ static void audilune_knob4_turn(int32_t s)
     track_t *t = &trk[tr];
     uint32_t r = song.row_cur % audilune_page_total(fam);
     if (song.rec_src & 0x80u) {
+        uint32_t mode = song.fx_var[tr][18u] % 3u;
         if (!song.row_cur) {
-            song.rec_src ^= 2u;
-        } else if (!(song.rec_src & 2u)) {
-            int edit_end = (song.fx_var[tr][19u] & 2u) != 0u;
-            if (!edit_end) {
-                int32_t st = clamp((int32_t)(song.fx_var[tr][17u] % 95u) + dir * 2, 0, 94);
-                song.fx_var[tr][17u] = (uint8_t)st;
-            } else {
-                int32_t en = clamp((int32_t)(song.trk_trim[tr] ? song.trk_trim[tr] : 100u) + dir * 2, 5, 100);
-                song.trk_trim[tr] = (uint8_t)en;
-            }
+            song.load_slot = (uint8_t)((song.load_slot + (dir > 0 ? 1u : 7u)) % 8u);
+        } else if (mode == 0u) {
+            int32_t st = (int32_t)(song.fx_var[tr][17u] % 95u);
+            int32_t en = clamp((int32_t)(song.trk_trim[tr] ? song.trk_trim[tr] : 100u) + dir * 2, st + 2, 100);
+            song.trk_trim[tr] = (uint8_t)en;
         } else {
-            uint32_t chop_n = song.fx_var[tr][18u] == 1u ? 8u : song.fx_var[tr][18u] == 2u ? 16u : 4u;
-            ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : chop_n - 1u)) % chop_n);
+            uint32_t s_cnt = (mode == 1u) ? 16u : (uint32_t)clamp(song.fx_var[tr][13u] ? song.fx_var[tr][13u] : 16u, 1u, 16u);
+            ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : s_cnt - 1u)) % s_cnt);
         }
         ui.force = 1;
     } else if (song.vis_active) {
@@ -1953,6 +1949,7 @@ static void audilune_knob4_turn(int32_t s)
         trk_pat_slot[tr] = (uint8_t)nxt;
         song.pat_slot = (uint8_t)nxt;
         fm1_irq_off();
+
         trk_pat_ensure(tr);
         if (!song.playing) {
             trk_pat_apply(tr, nxt);
