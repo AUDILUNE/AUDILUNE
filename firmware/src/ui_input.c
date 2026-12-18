@@ -1850,7 +1850,12 @@ static void audilune_knob3_turn(int32_t s)
                     if (song.playing && (song.rec & (1u << k))) mut_snap_ok[k] = 0u;
                 } else {
                     song.fx_on[k] &= ~(1u << 19u);
-                    if (!song.playing) audilune_mutate_apply(k, 0u);
+                    audilune_mutate_apply(k, 0u);
+                }
+                if (mut_preset_req[k]) {
+                    uint8_t rp = (uint8_t)(mut_preset_req[k] - 1u);
+                    mut_preset_req[k] = 0u;
+                    apply_preset_to(&trk[k], rp);
                 }
             }
         }
@@ -1863,6 +1868,7 @@ static void audilune_knob3_turn(int32_t s)
         static const uint8_t LT_SMP[5] = {P_LD_SHP, P_LD_SHP, P_LD_PIT, P_LD_FLT, P_LD_AMP};
 
         uint32_t ti = (uint32_t)t->p[P_LPHASE] % 5u;
+
         int16_t dep = t->p[P_LD_FLT];
         if (r == 2u) {
             ti = (ti + (s > 0 ? 1u : 4u)) % 5u;
