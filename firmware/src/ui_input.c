@@ -2054,6 +2054,13 @@ static void ui_input(void)
     midi_pc_poll();                                     /* MIDI Program Change (before fm6_poll: a bank voice) */
 
     fm6_poll();                                         /* FM6: PTCH turned -> its patch */
+    for (k = 0; k < NTRK; k++) {
+        if (mut_preset_req[k]) {
+            uint8_t rp = (uint8_t)(mut_preset_req[k] - 1u);
+            mut_preset_req[k] = 0u;
+            apply_preset_to(&trk[k], rp);
+        }
+    }
 
 #if !FELUCCA_FM4
     for (k = 0; k < NTRK; k++)                          /* a DIGITAL sound any other way (the paths convert it */
@@ -2063,6 +2070,7 @@ static void ui_input(void)
         if (trk[k].eng_req == ENGI_DIGITAL)             /* already): FM6 (fm4_convert.c) */
 
             fm4_track(&trk[k]);
+
 #endif
 
     perf_latch_on = fx_latch & 1u;                      /* (MENU > FX LATCH; a settings load sets it too) */
