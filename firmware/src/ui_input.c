@@ -1973,7 +1973,12 @@ static void audilune_knob4_turn(int32_t s)
             ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : len - 1u)) % len);
         }
     } else if (fam == FAM_ARP) {
-        t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (dir > 0 ? 1 : 14)) % 15);
+        if (!song.row_cur) {
+            t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (dir > 0 ? 1 : 14)) % 15);
+        } else {
+            uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+            ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : len - 1u)) % len);
+        }
     } else if (fam == FAM_FX) {
         if (r == 19u) {
             uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
@@ -1983,6 +1988,7 @@ static void audilune_knob4_turn(int32_t s)
                 if (!((mask >> k) & 1u)) continue;
                 song.fx_var[k][19u] = (uint8_t)((st + 3) % 5);
                 if (song.fx_val[k][19u] == 0u) song.fx_val[k][19u] = 44u;
+
                 song.fx_on[k] |= (1u << 19u);
                 audilune_mutate_apply(k, song.fx_val[k][19u]);
                 if (song.playing && (song.rec & (1u << k))) mut_snap_ok[k] = 0u;
