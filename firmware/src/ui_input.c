@@ -1983,6 +1983,19 @@ static void audilune_knob4_turn(int32_t s)
                 audilune_mutate_apply(k, song.fx_val[k][19u]);
                 if (song.playing && (song.rec & (1u << k))) mut_snap_ok[k] = 0u;
             }
+        } else if (r == 15u) {
+            uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
+            int32_t nv = clamp((int32_t)(song.fx_var[tr][15u] % 5u) + dir, 0, 4);
+            for (k = 0; k < NTRK; k++) {
+                if (!((mask >> k) & 1u)) continue;
+                song.fx_var[k][15u] = (uint8_t)nv;
+                if (nv == 0) {
+                    song.fx_on[k] &= ~(1u << 15u);
+                    song.trk_rev[k] = 0u;
+                } else {
+                    song.fx_on[k] |= (1u << 15u);
+                }
+            }
         } else {
             song.fx_var[tr][r] = (uint8_t)((song.fx_var[tr][r] + (dir > 0 ? 1u : 4u)) % 5u);
         }
@@ -2008,6 +2021,7 @@ static void audilune_knob4_turn(int32_t s)
                 uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
                 uint32_t nxt = ((len - 1u + (uint32_t)(dir > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
                 t->p[P_SLEN] = (int16_t)nxt;
+
                 if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
             }
             else if (r == 3u) step_set_nudge(st, 0);
