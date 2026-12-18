@@ -1336,8 +1336,8 @@ static uint8_t trk_pchain_pos[NTRK];
 static uint8_t trk_pchain_cnt[NTRK];
 static uint8_t trk_pchain_req[NTRK];
 
-
-static step_t mut_base[NTRK][32] __attribute__((section(".pool")));
+static trk_pstep_t mut_base[NTRK][32] __attribute__((section(".pool")));
+static uint8_t mut_vel[NTRK][32] __attribute__((section(".pool")));
 static uint8_t mut_base_preset[NTRK];
 static volatile uint8_t mut_preset_req[NTRK];
 static int16_t mut_base_flt[NTRK], mut_base_rev[NTRK], mut_base_bpm;
@@ -1345,6 +1345,14 @@ static uint8_t mut_snap_ok[NTRK], mut_cur_amt[NTRK], mut_bars[NTRK], mut_epoch[N
 
 static int mut_step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }
 static void mut_step_clear(step_t *st) { memset(st, 0, sizeof(step_t)); st->time = ST_REST; }
+static void mut_restore_steps(uint32_t tr)
+{
+    uint32_t i;
+    for (i = 0; i < 32u; i++) {
+        trk_pat_unpack(&trk[tr].step[i], &mut_base[tr][i]);
+        trk[tr].step[i].vel = mut_vel[tr][i] ? mut_vel[tr][i] : 96u;
+    }
+}
 
 static uint8_t mut_scale_deg(const track_t *t, int32_t base_note, int32_t deg)
 {
@@ -1371,7 +1379,10 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         uint32_t any_snap = 0u, k;
         for (k = 0; k < NTRK; k++) if (mut_snap_ok[k]) any_snap = 1u;
         if (!any_snap) mut_base_bpm = song.g[G_BPM];
-        memcpy(mut_base[tr], t->step, sizeof mut_base[tr]);
+        for (i = 0; i < 32u; i++) {
+            trk_pat_pack(&mut_base[tr][i], &t->step[i]);
+            mut_vel[tr][i] = t->step[i].vel;
+        }
         mut_base_preset[tr] = t->preset;
         mut_base_flt[tr] = t->p[P_ED_FLT];
         mut_base_rev[tr] = t->p[P_REV];
@@ -1381,7 +1392,7 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
     }
     if (amt == 0u) {
         uint32_t any_left = 0u, k, e = eng_idx(t->eng_req);
-        memcpy(t->step, mut_base[tr], sizeof mut_base[tr]);
+        mut_restore_steps(tr);
         if (t->preset != mut_base_preset[tr] && ENGINES[e]->npresets) {
             uint8_t rp = mut_base_preset[tr] % ENGINES[e]->npresets;
             t->preset = rp;
@@ -1395,7 +1406,7 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         return;
     }
     mut_cur_amt[tr] = (uint8_t)amt;
-    memcpy(t->step, mut_base[tr], sizeof mut_base[tr]);
+    mut_restore_steps(tr);
     for (i = 0; i < len; i++) if (mut_step_on(&t->step[i])) has_hits = 1u;
     if (amt >= 48u && ENGINES[eng_idx(t->eng_req)]->npresets > 1u && (mov > 0u || sec == 2u || sec == 3u || sec == 5u)) {
         uint32_t e = eng_idx(t->eng_req);
@@ -1403,6 +1414,7 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         uint8_t tgt_p = (uint8_t)((mut_base_preset[tr] + mov + (sec == 3u ? 1u : (sec == 5u ? 2u : 0u))) % np);
         if (t->preset != tgt_p) {
             t->preset = tgt_p;
+
             mut_preset_req[tr] = (uint8_t)(tgt_p + 1u);
         }
     }
