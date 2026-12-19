@@ -1605,6 +1605,52 @@ static void audilune_select_exec(void)
             if (st->time == ST_NOTE && (st->n || st->hit)) step_clear(st);
             else { st->time = ST_NOTE; if (!st->n && !st->hit) { st->note[0] = last_note ? last_note : 60; st->n = 1; } }
         }
+    } else if (mod2600.view) {
+        uint32_t rcur = song.row_cur % 3u;
+        mod2600_ensure();
+        if (rcur >= 1u) {
+            uint8_t mid = (uint8_t)((rcur - 1u) * 3u + (mod2600.col % 3u) + 1u);
+            mod2600_patch_t *mp = &mod2600.slot[(mod2600.view - 1u) & 1u];
+            if (mod2600.arm == 0u) {
+                mod2600.arm = mid;
+                ui_message("SELECT DEST IN");
+            } else if (mod2600.arm == mid) {
+                uint32_t ci;
+                for (ci = 0; ci < 6u; ci++)
+                    if (mp->cable_src[ci] == mid || mp->cable_dst[ci] == mid) {
+                        mp->cable_src[ci] = 0u;
+                        mp->cable_dst[ci] = 0u;
+                    }
+                mod2600.arm = 0u;
+                ui_message("CABLE UNPLUGGED");
+            } else {
+                uint32_t ci, free_ci = 6u;
+                int toggled = 0;
+                for (ci = 0; ci < 6u; ci++) {
+                    if (mp->cable_src[ci] == mod2600.arm && mp->cable_dst[ci] == mid) {
+                        mp->cable_src[ci] = 0u;
+                        mp->cable_dst[ci] = 0u;
+                        toggled = 1;
+                        break;
+                    }
+                    if (free_ci == 6u && (mp->cable_src[ci] == 0u || mp->cable_dst[ci] == 0u))
+                        free_ci = ci;
+                }
+                if (toggled) {
+                    ui_message("CABLE UNPLUGGED");
+                } else if (free_ci < 6u) {
+                    mp->cable_src[free_ci] = mod2600.arm;
+                    mp->cable_dst[free_ci] = mid;
+                    ui_message("PATCHED");
+                } else {
+                    mp->cable_src[5u] = mod2600.arm;
+                    mp->cable_dst[5u] = mid;
+                    ui_message("PATCHED CH 6");
+                }
+                mod2600.arm = 0u;
+            }
+            ui.force = 1;
+        }
     } else if (fam == FAM_ARP) {
         if (t->p[P_AMODE]) {
             last_arp[tr] = (uint8_t)(t->p[P_AMODE] <= 6 ? t->p[P_AMODE] : 1);
@@ -1648,6 +1694,7 @@ static void audilune_select_exec(void)
                 song.fx_var[tr][17u] = 0u;
                 song.fx_var[tr][18u] = 0u;
                 ui_message("SAMPLE CLEARED");
+
             } else if (sc == 1u) {
 
                 if (save_grid_mask) {
