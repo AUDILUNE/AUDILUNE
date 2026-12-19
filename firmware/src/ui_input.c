@@ -1674,7 +1674,7 @@ static void audilune_select_exec(void)
                 ui_message((mask & (mask - 1u)) ? "TRACKS CLEARED" : "TRACK CLEARED");
             }
             edit_hist_push(t);
-        } else if (r == 1u) {
+        } else if (r == 2u) {
             uint32_t i, k;
             if (song.vis_mode & 4u) {
                 if (trk_chain_hist_idx < trk_chain_hist_cnt) {
@@ -1713,6 +1713,7 @@ static void audilune_select_exec(void)
         } else if (sc == 2u && r == 3u) {
             song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + 1u) % 4u);
         } else if (sc == 1u && r == 8u) {
+
             t->step[ui.cursor % NSTEP].flags ^= SF_SLIDE;
         } else if (sc == 0u && r == 10u) {
             t->p[P_GLIDE] = t->p[P_GLIDE] ? 0 : 48;
