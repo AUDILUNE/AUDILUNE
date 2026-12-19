@@ -35,7 +35,7 @@
 #if FELUCCA_ADPCM && !FELUCCA_SLICE
 #error "FELUCCA_ADPCM needs FELUCCA_SLICE (ADPCM is engine 14, after SLICE)"
 #endif
-#define NENGINES (16 + FELUCCA_SLICE + FELUCCA_ADPCM)   /* SLICE (13), ADPCM (14), then KIASMOS, LIGHTANJL, DARKANJL */
+#define NENGINES (17 + FELUCCA_SLICE + FELUCCA_ADPCM)   /* SLICE (13), ADPCM (14), then KIASMOS, LIGHTANJL, DARKANJL, BASS */
 #define ENGI_ADPCM 14u
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4)   /* the engines one can pick: PRESETS, the EDIT layer, the editor,
@@ -63,6 +63,7 @@ enum {                          /* per-track parameters */
     P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH,      /* SLICER insert (slicer.c) */
     P_M1SRC, P_M1DST, P_M1AMT,                 /* modulation matrix (mod.c): 4 slots of SRC, DST, AMT; */
     P_M2SRC, P_M2DST, P_M2AMT,                 /* new common parameters go just before P_E0 (user presets */
+
     P_M3SRC, P_M3DST, P_M3AMT,                 /* and projects map by count) */
     P_M4SRC, P_M4DST, P_M4AMT,
     P_FM1_ATK, P_FM1_DEC, P_FM1_SUS, P_FM1_REL, P_FM1_LEVEL,
