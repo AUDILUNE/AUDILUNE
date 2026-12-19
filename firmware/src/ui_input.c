@@ -1543,7 +1543,63 @@ static uint32_t audilune_page_total(uint32_t fam)
 {
     return fam == FAM_FX ? (song.page_scope != 0u ? 21u : 22u) : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
            fam == FAM_EDIT ? (song.page_scope == 2u ? 8u : song.page_scope == 1u ? 9u : 11u) :
-           fam == FAM_SAVE ? 3u : 5u;
+           fam == FAM_SAVE ? 4u : 5u;
+}
+
+static void audilune_save_exec(void)
+{
+    static const char *const SN[4] = {"PAT", "TRK", "PROJ", "SMP"};
+    uint32_t row = song.row_cur % 4u;
+    uint32_t from = song.save_slot % 5u;
+    uint32_t to = (song.save_slot / 5u) % 5u;
+    uint32_t tr = song.sel % NTRK, k;
+    char msg[24];
+    if (row == 0u) {
+        trk_pstep_t *sbuf, *dbuf;
+        fm1_irq_off();
+        trk_pat_ensure(tr);
+        if (from == (trk_pat_cur[tr] % 5u)) {
+            trk_pstep_t *cbuf = trk_pat_buf(tr, from);
+            for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_pack(&cbuf[k], &trk[tr].step[k]);
+            trk_pat_len[tr][from] = trk[tr].p[P_SLEN];
+            trk_pat_div[tr][from] = trk[tr].p[P_SDIV];
+        }
+        sbuf = trk_pat_buf(tr, from);
+        dbuf = trk_pat_buf(tr, to);
+        for (k = 0; k < TRK_PAT_STEPS; k++) dbuf[k] = sbuf[k];
+        trk_pat_len[tr][to] = trk_pat_len[tr][from];
+        trk_pat_div[tr][to] = trk_pat_div[tr][from];
+        if (to == (trk_pat_cur[tr] % 5u)) {
+            for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_unpack(&trk[tr].step[k], &dbuf[k]);
+            trk[tr].p[P_SLEN] = trk_pat_len[tr][to];
+            trk[tr].p[P_SDIV] = trk_pat_div[tr][to];
+        }
+        trk_pat_slot[tr] = (uint8_t)to;
+        if (tr == (song.sel % NTRK)) song.pat_slot = (uint8_t)to;
+        fm1_irq_on();
+    } else if (row == 1u) {
+        uint8_t saved_sel = song.sel;
+        song.sel = (uint8_t)(from % NTRK);
+        up_save_ui(0u, to);
+        song.sel = saved_sel;
+    } else if (row == 2u) {
+        song.load_slot = (uint8_t)to;
+        project_save(to % 4u);
+    } else {
+        song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | ((to & 7u) << 4));
+    }
+    str_cpy(msg, "SAVED ", sizeof msg);
+    str_cpy(msg + 6, SN[row], sizeof msg - 6);
+    {
+        uint32_t l = str_len(msg);
+        msg[l++] = ' ';
+        msg[l++] = (char)('1' + from);
+        msg[l++] = '>';
+        msg[l++] = (char)('1' + to);
+        msg[l] = 0;
+    }
+    open_family(FAM_HOME);
+    ui_message(msg);
 }
 
 static uint32_t audilune_fx_row(uint32_t raw)
@@ -1587,6 +1643,7 @@ static void audilune_select_exec(void)
         } else {
             song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + 1u) % 3u);
             if (song.fx_var[tr][18u] == 1u) ui_message("AUTO 16 CHOPS");
+
             else if (song.fx_var[tr][18u] == 2u) ui_message("MAN TAP CHOP");
             else ui_message("TRIM MODE");
         }
@@ -1998,6 +2055,10 @@ static void audilune_knob3_turn(int32_t s)
             if (!t->p[P_QUANT]) t->p[P_QUANT] = 1;
         } else if (r == 9u) t->p[P_TRANS] = (int16_t)clamp(t->p[P_TRANS] + s, -24, 24);
         else if (r == 11u) t->p[P_SGATE] = (int16_t)clamp(t->p[P_SGATE] + d, 1, 127);
+    } else if (fam == FAM_SAVE) {
+        uint32_t from = ((song.save_slot % 5u) + (s > 0 ? 1u : 4u)) % 5u;
+        uint32_t to = (song.save_slot / 5u) % 5u;
+        song.save_slot = (uint8_t)(from + to * 5u);
     } else if (fam == FAM_GLO) {
         if (r == 0u) theme_lshift = (int8_t)clamp((int32_t)theme_lshift + (s > 0 ? 1 : -1), -12, 12);
         else if (r == 1u) { song.bright = (uint8_t)((song.bright + (s > 0 ? 15u : 60u)) % 75u); audilune_timer_sync(); }
@@ -2046,6 +2107,11 @@ static void audilune_knob4_turn(int32_t s)
 
     } else if (song.vis_active) {
         song.vis_mode = 0u;
+    } else if (fam == FAM_SAVE) {
+        uint32_t from = song.save_slot % 5u;
+        uint32_t to = (((song.save_slot / 5u) % 5u) + (dir > 0 ? 1u : 4u)) % 5u;
+        song.save_slot = (uint8_t)(from + to * 5u);
+        ui.force = 1;
     } else if (fam == FAM_HOME) {
         uint32_t nxt = (trk_pat_slot[tr] + (dir > 0 ? 1u : 4u)) % 5u;
 
@@ -2066,6 +2132,7 @@ static void audilune_knob4_turn(int32_t s)
     } else if (fam == FAM_SEQ) {
         if (!song.row_cur) {
             if (dir > 0) song.rec_src |= 2u;
+
             else song.rec_src &= (uint8_t)~2u;
         } else {
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
@@ -2653,8 +2720,16 @@ static void ui_input(void)
         song.vis_active = 0;
         song.vis_mode = 0;
         song.rec_src &= 1u;
-        song.row_cur = 0;
-        song.row_top = 0;
+        if (cur_fam() == FAM_SAVE) {
+            audilune_save_exec();
+        } else {
+            uint32_t tr = song.sel % NTRK;
+            uint32_t def_s = trk_pat_slot[tr] % 5u;
+            song.save_slot = (uint8_t)(def_s + def_s * 5u);
+            song.row_cur = 0;
+            song.row_top = 0;
+            open_family(FAM_SAVE);
+        }
         ui.force = 1;
     }
 
@@ -2671,6 +2746,7 @@ static void ui_input(void)
     {   /* Hold EDIT (>450 ms) on HOME / SEQ / ARP: Copy -> Navigate -> Paste pattern or step */
         static uint32_t ed_hold_t0;
         uint32_t ed_id = panel.btn[B_EDIT];
+
         uint32_t efam = cur_fam();
         if (((fm1_in.buttons >> ed_id) & 1u) && (ui.home || efam == FAM_HOME || efam == FAM_SEQ || efam == FAM_ARP) &&
             !ui.menu && !ui.confirm && !name_on()) {
