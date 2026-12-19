@@ -1546,6 +1546,8 @@ static uint32_t audilune_page_total(uint32_t fam)
            fam == FAM_SAVE ? 4u : 5u;
 }
 
+static int up_store_cat(uint32_t k, const char *name, uint32_t cat);
+
 static __attribute__((noinline)) void audilune_save_exec(void)
 {
     static const char *const SN[4] = {"PAT", "TRK", "PROJ", "SMP"};
@@ -1578,6 +1580,7 @@ static __attribute__((noinline)) void audilune_save_exec(void)
         project_save(to % 4u);
     } else {
         song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | ((to & 7u) << 4));
+
     }
     str_cpy(msg, "SAVED ", sizeof msg);
     str_cpy(msg + 6, SN[row], sizeof msg - 6);
