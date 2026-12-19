@@ -2037,11 +2037,14 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
             }
         }
     } else if (fam == FAM_SAVE) {
-        uint32_t r = idx % 3u;
-        if (r == 0u) { str_cpy(lbl, "TYPE", 16); str_cpy(val, TYPES[song.save_type % 3u], 12); }
-
-        else if (r == 1u) { str_cpy(lbl, "SLOT", 16); val[0] = (char)('1' + (song.save_slot % 5u)); val[1] = 0; }
-        else { str_cpy(lbl, "WRITE FLASH", 16); str_cpy(val, "SAVE", 12); }
+        static const char *const SAVE4[4] = {"PATTERN", "TRACK", "PROJECT", "SAMPLE"};
+        uint32_t r = idx % 4u;
+        uint32_t from = (song.save_slot % 5u) + 1u;
+        uint32_t to = ((song.save_slot / 5u) % 5u) + 1u;
+        str_cpy(lbl, SAVE4[r], 16);
+        str_cpy(val, "F:1  T:1", 12);
+        val[2] = (char)('0' + from);
+        val[7] = (char)('0' + to);
     } else {
         static const char *const GLO5[5] = {"THEME", "TIMER", "SYNC", "USB", "AUDIO"};
         uint32_t r = idx % 5u;
@@ -2072,7 +2075,7 @@ static void audilune_draw_5row(uint16_t acc)
                         fam == FAM_SAVE ? "SAVE" : "GLO";
     uint32_t edit_tot = song.page_scope == 2u ? 8u : song.page_scope == 1u ? 9u : 11u;
     uint32_t total = fam == FAM_FX ? (song.page_scope != 0u ? 21u : 22u) : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
-                     fam == FAM_EDIT ? edit_tot : fam == FAM_SAVE ? 3u : 5u;
+                     fam == FAM_EDIT ? edit_tot : fam == FAM_SAVE ? 4u : 5u;
     uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg || mod2600.view) ? (song.sel % 5u) : (song.row_cur % total);
 
     uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg || mod2600.view) ? 0u : (song.row_top % total);
@@ -2088,6 +2091,7 @@ static void audilune_draw_5row(uint16_t acc)
         lcd_fill(0, 0, 240, 240, bg);
         audilune_last_view = fam;
     }
+
     audilune_header(title, acc);
     if (mod2600.view) {
         static const char *const MOD_N[6] = {"VCO", "RING", "S&H", "VCF", "ENV", "VCA"};
