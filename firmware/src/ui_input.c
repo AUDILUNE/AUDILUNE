@@ -1546,7 +1546,7 @@ static uint32_t audilune_page_total(uint32_t fam)
            fam == FAM_SAVE ? 4u : 5u;
 }
 
-static void audilune_save_exec(void)
+static __attribute__((noinline)) void audilune_save_exec(void)
 {
     static const char *const SN[4] = {"PAT", "TRK", "PROJ", "SMP"};
     uint32_t row = song.row_cur % 4u;
@@ -1555,32 +1555,23 @@ static void audilune_save_exec(void)
     uint32_t tr = song.sel % NTRK, k;
     char msg[24];
     if (row == 0u) {
-        trk_pstep_t *sbuf, *dbuf;
         fm1_irq_off();
         trk_pat_ensure(tr);
-        if (from == (trk_pat_cur[tr] % 5u)) {
-            trk_pstep_t *cbuf = trk_pat_buf(tr, from);
-            for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_pack(&cbuf[k], &trk[tr].step[k]);
-            trk_pat_len[tr][from] = trk[tr].p[P_SLEN];
-            trk_pat_div[tr][from] = trk[tr].p[P_SDIV];
-        }
-        sbuf = trk_pat_buf(tr, from);
-        dbuf = trk_pat_buf(tr, to);
-        for (k = 0; k < TRK_PAT_STEPS; k++) dbuf[k] = sbuf[k];
-        trk_pat_len[tr][to] = trk_pat_len[tr][from];
-        trk_pat_div[tr][to] = trk_pat_div[tr][from];
-        if (to == (trk_pat_cur[tr] % 5u)) {
-            for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_unpack(&trk[tr].step[k], &dbuf[k]);
-            trk[tr].p[P_SLEN] = trk_pat_len[tr][to];
-            trk[tr].p[P_SDIV] = trk_pat_div[tr][to];
-        }
+        if (from != (trk_pat_cur[tr] % 5u)) trk_pat_apply(tr, from);
+        trk_pat_cur[tr] = (uint8_t)to;
         trk_pat_slot[tr] = (uint8_t)to;
-        if (tr == (song.sel % NTRK)) song.pat_slot = (uint8_t)to;
+        song.pat_slot = (uint8_t)to;
+        trk_pat_len[tr][to] = trk[tr].p[P_SLEN];
+        trk_pat_div[tr][to] = trk[tr].p[P_SDIV];
+        {
+            trk_pstep_t *dbuf = trk_pat_buf(tr, to);
+            for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_pack(&dbuf[k], &trk[tr].step[k]);
+        }
         fm1_irq_on();
     } else if (row == 1u) {
         uint8_t saved_sel = song.sel;
         song.sel = (uint8_t)(from % NTRK);
-        up_save_ui(0u, to);
+        up_store_cat(to, 0, 0);
         song.sel = saved_sel;
     } else if (row == 2u) {
         song.load_slot = (uint8_t)to;
@@ -1603,6 +1594,7 @@ static void audilune_save_exec(void)
 }
 
 static uint32_t audilune_fx_row(uint32_t raw)
+
 {
     uint32_t r = (song.page_scope != 0u && raw >= 15u) ? ((raw + 1u) % 22u) : (raw % 22u);
     return (r == 21u) ? 19u : (r >= 19u) ? (r + 1u) : r;
