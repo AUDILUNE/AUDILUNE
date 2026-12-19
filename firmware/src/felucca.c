@@ -92,6 +92,50 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #include "engines.c"             /* dsp.c, the eng_*.c files, the factory patterns */
 #include "params.c"
 #include "mod.c"               /* the modulation matrix, used by voice.c and fx.c */
+typedef struct {
+    uint8_t in_src;       /* 0 = 2600 internal VCO, 1..5 = TRK 1..5 pattern/chain feed */
+    uint8_t out_trk;      /* 0..4 = destination TRK 1..5 */
+    uint8_t fader[6];     /* 0..100: 0=VCO, 1=RING/NOISE, 2=S&H, 3=VCF, 4=ENV, 5=VCA */
+    uint8_t cable_src[6]; /* 0 = unplugged, 1..6 = sender module */
+    uint8_t cable_dst[6]; /* 0 = unplugged, 1..6 = receiver module */
+} mod2600_patch_t;
+
+typedef struct {
+    uint8_t init;
+    uint8_t view;         /* 0 = off, 1 = MODULAR A (Hold ENV), 2 = MODULAR B (Hold LFO) */
+    uint8_t col;          /* 0..1 on Row 0 (IN|OUT), 0..2 on Rows 1..2 (Left|Mid|Right module) */
+    uint8_t arm;          /* 0 = idle, 1..6 = armed sender module waiting for 2nd SELECT tap */
+    mod2600_patch_t slot[2];
+} mod2600_state_t;
+
+static mod2600_state_t mod2600;
+
+static void mod2600_ensure(void)
+{
+    uint32_t s, i;
+    if (mod2600.init) return;
+    mod2600.init = 1u;
+    for (s = 0; s < 2u; s++) {
+        mod2600.slot[s].in_src = 0u;
+        mod2600.slot[s].out_trk = 4u; /* default OUT: TRK 5 */
+        mod2600.slot[s].fader[0] = 75u; /* VCO */
+        mod2600.slot[s].fader[1] = s == 0u ? 20u : 55u; /* RING/NOISE */
+        mod2600.slot[s].fader[2] = s == 0u ? 45u : 80u; /* S&H */
+        mod2600.slot[s].fader[3] = s == 0u ? 68u : 42u; /* VCF 24dB */
+        mod2600.slot[s].fader[4] = 60u; /* ENV */
+        mod2600.slot[s].fader[5] = 85u; /* VCA */
+        for (i = 0; i < 6u; i++) {
+            mod2600.slot[s].cable_src[i] = 0u;
+            mod2600.slot[s].cable_dst[i] = 0u;
+        }
+        mod2600.slot[s].cable_src[0] = 3u; mod2600.slot[s].cable_dst[0] = 4u; /* Cable 1 (Teal): S&H -> VCF */
+        mod2600.slot[s].cable_src[1] = 5u; mod2600.slot[s].cable_dst[1] = 6u; /* Cable 2 (Red): ENV -> VCA */
+        if (s == 1u) {
+            mod2600.slot[s].cable_src[2] = 2u; mod2600.slot[s].cable_dst[2] = 4u; /* Cable 3 (Yellow): RING -> VCF */
+        }
+    }
+}
+
 #include "voice.c"
 #include "slicer.c"              /* per-track SLICER insert, used by fx.c */
 #include "fx.c"
@@ -123,6 +167,7 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #include "storage.c"
 #endif
 #include "upreset.c"             /* user presets (RAM mirror; flash with FELUCCA_FLASH) */
+
 #include "project.c"
 #if FELUCCA_OTA
 #include "../bsp/chip/ota.c"
