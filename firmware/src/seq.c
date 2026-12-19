@@ -1624,6 +1624,42 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
         trk_pat_pack(&pbuf[sidx], &t->step[sidx]);
         trk_pat_len[tr][trk_pat_cur[tr] % 5u] = t->p[P_SLEN];
     }
+    if (tr < NTRK && mod2600.init) {
+        uint32_t ms;
+        for (ms = 0; ms < 2u; ms++) {
+            const mod2600_patch_t *mp = &mod2600.slot[ms];
+            uint32_t otr = mp->out_trk % NTRK;
+            track_t *ot = &trk[otr];
+            uint32_t ci, sh_v = ((t->seq_idx * 73u + ms * 37u + 19u) & 63u);
+            int32_t flt = ((int32_t)mp->fader[3] - 50) * 63 / 50;
+            int32_t pit = ((int32_t)mp->fader[0] - 50) * 24 / 50;
+            int32_t dist = ((int32_t)mp->fader[1] * 127) / 100;
+            for (ci = 0; ci < 6u; ci++) {
+                uint8_t cs = mp->cable_src[ci], cd = mp->cable_dst[ci];
+                if (cs == 3u && cd == 4u) flt += (((int32_t)sh_v - 32) * (int32_t)mp->fader[2]) / 80;
+                else if (cs == 3u && cd == 1u) pit += (((int32_t)sh_v - 32) * (int32_t)mp->fader[2]) / 160;
+                else if (cs == 2u && cd == 4u) flt += ((int32_t)mp->fader[1] - 50) / 2;
+                else if (cs == 5u && cd == 1u) pit += ((int32_t)mp->fader[4] - 50) / 3;
+                else if (cs == 5u && cd == 6u) ot->p[P_DEC] = (int16_t)clamp(20 + (int32_t)mp->fader[4], 10, 127);
+            }
+            if (otr == tr || mod2600.view == ms + 1u) {
+                ot->p[P_ED_FLT] = (int16_t)clamp(flt, -64, 63);
+                ot->p[P_ED_PIT] = (int16_t)clamp(pit, -64, 63);
+                ot->p[P_DIST] = (int16_t)clamp(dist, 0, 127);
+                ot->p[P_LEVEL] = (int16_t)clamp(((int32_t)mp->fader[5] * 127) / 100, 0, 127);
+            }
+            if (mp->in_src >= 1u && (mp->in_src - 1u) == tr && mut_step_on(&t->step[t->seq_idx % len])) {
+                uint32_t olen = (uint32_t)clamp(ot->p[P_SLEN], 1, NSTEP);
+                uint32_t osi = t->seq_idx % olen;
+                uint8_t root = (uint8_t)(60 + (ot->p[P_ROOT] % 12));
+                uint8_t note = mut_scale_deg(ot, root, (int32_t)(sh_v & 7u) * 2 - 4);
+                ot->step[osi].time = ST_NOTE;
+                ot->step[osi].n = 1;
+                ot->step[osi].note[0] = note;
+                ot->step[osi].vel = (uint8_t)clamp(64 + (int32_t)(mp->fader[5] / 2u), 48, 124);
+            }
+        }
+    }
     rec_hold(t, t->seq_idx, len);
 }
 
@@ -1643,6 +1679,7 @@ static void seq_tick(track_t *t, uint32_t n)
         else
             t->seq_off -= n;
     }
+
     if (!song.playing)
         return;
     period = div_samples((uint32_t)t->p[P_SDIV]);
