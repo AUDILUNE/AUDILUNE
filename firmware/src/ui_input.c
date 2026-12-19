@@ -2792,7 +2792,7 @@ static void ui_input(void)
             "DRONES", "PATTERNS", "TRACKS", "PROJECTS", "SAMPLES", "MODULAR"
         };
         static const char *const CAT_E[6] = {"DRUM", "ANALOG", "FM6", "LOFI", "GRAIN", "PHYS"};
-        static uint8_t cat_idx[NTRK], user_idx[NTRK];
+        static uint8_t cat_idx[NTRK], user_idx[NTRK], cat_armed[NTRK];
         uint32_t tr = song.sel % NTRK;
         if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 11-category quick-jump + name flash */
             static uint32_t al_ms[NTRK];
@@ -2804,6 +2804,7 @@ static void ui_input(void)
                 al_dir[tr] = (int8_t)dir;
                 cat_idx[tr] = (uint8_t)cat;
                 user_idx[tr] = 0u;
+                cat_armed[tr] = 1u;
                 if (cat < 6u) {
                     for (ei = 0; ei < NENGINES; ei++) {
                         if (str_eq(ENGINES[ei]->name, CAT_E[cat])) {
@@ -2836,6 +2837,7 @@ static void ui_input(void)
                 ui.force = 1;
             }
         }
+
         if (grav_on && (uint32_t)(fm1_ms - grav_last_ms) >= 220u) {
             track_t *gt = &trk[grav_trk % NTRK];
             gt->p[P_PAN] = grav_pan0;
