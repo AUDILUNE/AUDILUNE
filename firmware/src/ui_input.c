@@ -1916,13 +1916,15 @@ static void audilune_knob3_turn(int32_t s)
             t->p[P_LD_SHP] = (dst == P_LD_SHP) ? dep : 0;
         }
     } else if (fam == FAM_EDIT) {
-        if (r == 2u) {
+        if (r == 1u) {
+            uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             uint32_t nxt = ((len - 1u + (uint32_t)(s > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
-
-
-            t->p[P_SLEN] = (int16_t)nxt;
+            for (k = 0; k < NTRK; k++)
+                if ((mask >> k) & 1u)
+                    trk[k].p[P_SLEN] = (int16_t)nxt;
             if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
+
         } else if (r == 5u) {
             t->p[P_ROOT] = (int16_t)((t->p[P_ROOT] + (s > 0 ? 1 : 11)) % 12);
             if (!t->p[P_QUANT]) t->p[P_QUANT] = 1;
