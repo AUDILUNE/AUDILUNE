@@ -2066,11 +2066,7 @@ static void audilune_knob4_turn(int32_t s)
             else if (r == 6u) t->p[P_E2] = (int16_t)clamp((int32_t)t->p[P_E2] + dir * 8, 0, 127);
             else if (r == 7u) t->p[P_E4] = (int16_t)clamp((int32_t)t->p[P_E4] + dir * 4, 0, 127);
         } else if (sc == 1u) {
-            if (r == 3u) {
-                step_nudge_set(st, step_nudge(st) == 0 ? 1 : 0);
-            }
-
-            else if (r == 3u) step_set_nudge(st, 0);
+            if (r == 3u) step_set_nudge(st, step_nudge(st) == 0 ? 1 : 0);
             else if (r == 4u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
 
             else if (r == 5u) t->p[P_SGATE] = (int16_t)clamp((int32_t)t->p[P_SGATE] + dir * 5, 10, 100);
@@ -2078,12 +2074,7 @@ static void audilune_knob4_turn(int32_t s)
             else if (r == 7u) step_set_chance(st, (uint32_t)clamp((int32_t)step_chance(st) + dir * 25, 25, 100));
             else if (r == 8u) st->flags ^= SF_SLIDE;
         } else {
-            if (r == 2u) {
-                uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
-                uint32_t nxt = ((len - 1u + (uint32_t)(dir > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
-                t->p[P_SLEN] = (int16_t)nxt;
-                if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
-            } else if (r == 3u) t->p[P_QUANT] = (int16_t)((t->p[P_QUANT] + (dir > 0 ? 1 : 4)) % 5);
+            if (r == 3u) t->p[P_QUANT] = (int16_t)((t->p[P_QUANT] + (dir > 0 ? 1 : 4)) % 5);
 
             else if (r == 4u) t->p[P_SSWING] = (int16_t)clamp((int32_t)t->p[P_SSWING] + dir * 2, 0, 100);
             else if (r == 5u) t->p[P_SGATE] = (int16_t)clamp((int32_t)t->p[P_SGATE] + dir * 5, 10, 100);
@@ -2093,6 +2084,7 @@ static void audilune_knob4_turn(int32_t s)
                 if (!t->p[P_QUANT]) t->p[P_QUANT] = 1;
             } else if (r == 8u) {
                 t->p[P_SCALE] = (int16_t)((t->p[P_SCALE] + (dir > 0 ? 1 : 21)) % 22);
+
                 if (!t->p[P_QUANT]) t->p[P_QUANT] = 1;
             } else if (r == 9u) t->p[P_TRANS] = (int16_t)clamp((int32_t)t->p[P_TRANS] + dir, -36, 36);
             else if (r == 10u) t->p[P_GLIDE] = (int16_t)clamp((int32_t)t->p[P_GLIDE] + dir * 8, 0, 127);
