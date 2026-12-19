@@ -1216,7 +1216,7 @@ static __attribute__((noinline)) void seq_play_on(track_t *t, uint32_t period)
  * play marks the step (nd_fired), whose start then plays nothing. A late play falls before the next start (at most
  * 7/16 of the step, the shortest swung step is 0.6 of it); an early one never before the late one of the step before.
  * Not across the end of a song row's pattern (the next row's pattern is not there yet): such a step plays on its
- * start. QUANTIZE ON (the default), or every nudge 0 (every older pattern): each step plays on its start, as before.
+ * start. QUANTIZE ON (the default), or every nudge 0 (every older pattern): each step plays on its start, as before. */
 #define TRK_PAT_STEPS NSTEP
 #define TRK_PAT_SLOTS 16u
 typedef struct { uint8_t n0, n1, hit, meta; } trk_pstep_t;
@@ -1233,6 +1233,7 @@ static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
 static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
 {
     d->n0 = s->note[0];
+
     d->n1 = s->note[1];
     d->hit = s->hit;
     d->meta = (uint8_t)(((s->n > 2u ? 2u : s->n) & 3u) | ((s->time & 3u) << 3) | ((s->flags & 3u) << 5));
