@@ -2016,7 +2016,12 @@ static void audilune_knob4_turn(int32_t s)
     track_t *t = &trk[tr];
     uint32_t r = song.row_cur % audilune_page_total(fam);
     if (fam == FAM_FX) r = audilune_fx_row(r);
-    if (song.rec_src & 0x80u) {
+    if (mod2600.view) {
+        uint32_t rcur = song.row_cur % 3u;
+        if (rcur == 0u) mod2600.col ^= 1u;
+        else mod2600.col = (uint8_t)((mod2600.col + (dir > 0 ? 1u : 2u)) % 3u);
+        ui.force = 1;
+    } else if (song.rec_src & 0x80u) {
         uint32_t mode = song.fx_var[tr][18u] % 3u;
         uint32_t tool = song.fx_var[tr][19u] % 4u;
         if (!song.row_cur) {
@@ -2038,6 +2043,7 @@ static void audilune_knob4_turn(int32_t s)
             ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : s_cnt - 1u)) % s_cnt);
         }
         ui.force = 1;
+
     } else if (song.vis_active) {
         song.vis_mode = 0u;
     } else if (fam == FAM_HOME) {
@@ -2201,7 +2207,6 @@ static void ui_input(void)
             fm4_track(&trk[k]);
 
 #endif
-
     perf_latch_on = fx_latch & 1u;                      /* (MENU > FX LATCH; a settings load sets it too) */
     fx_map_sync();                                      /* (the FX layer's key map: ui_layer.c, a settings load too) */
     fx_usb_fixed = (ui_prefs & PREF_USB_FIXED) != 0u;   /* (MENU > USB LEVEL: fx.c, audio.c) */
@@ -2225,6 +2230,34 @@ static void ui_input(void)
     home = btn_hold(&ui.home_t0, B_HOME, now, 1);
     rec = btn_hold(&ui.rec_t0, B_REC, now, !ui.menu && !ui.confirm && !name_on());
     save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: UNDO (ui.c undo_swap) */
+    {
+        static uint32_t env_t0, lfo_t0;
+        uint32_t env_h = btn_hold(&env_t0, B_ENV, now, !ui.menu && !ui.confirm && !name_on());
+        uint32_t lfo_h = btn_hold(&lfo_t0, B_LFO, now, !ui.menu && !ui.confirm && !name_on());
+        if (env_h == BT_HOLD) {
+            mod2600_ensure();
+            mod2600.view = 1u;
+            mod2600.col = 0u;
+            mod2600.arm = 0u;
+            song.row_cur = 0u;
+            song.vis_active = 0u;
+            song.rec_src &= 0x7Fu;
+            ui.force = 1;
+        } else if (lfo_h == BT_HOLD) {
+            mod2600_ensure();
+            mod2600.view = 2u;
+            mod2600.col = 0u;
+            mod2600.arm = 0u;
+            song.row_cur = 0u;
+            song.vis_active = 0u;
+            song.rec_src &= 0x7Fu;
+            ui.force = 1;
+        } else if ((env_h == BT_TAP || lfo_h == BT_TAP) && mod2600.view) {
+            mod2600.view = 0u;
+            mod2600.arm = 0u;
+            ui.force = 1;
+        }
+    }
     ui.ly = LAYER_NONE;
     ui.layer = LAYER_NONE;
     ui.lock = LAYER_NONE;
@@ -2281,12 +2314,14 @@ static void ui_input(void)
     if (home == BT_HOLD) {
         song.vis_active ^= 1u;
         song.rec_src &= 0x7Fu;
+        mod2600.view = 0u;
         ui.confirm = 0;
         name_close();
         ui.force = 1;
     } else if (home == BT_TAP) {
         song.vis_active = 0;
         song.rec_src &= 0x7Fu;
+        mod2600.view = 0u;
         if (ui.menu) {
             menu_close();
             home = BT_NONE;
@@ -2295,6 +2330,7 @@ static void ui_input(void)
     }
     if (rec == BT_HOLD && !ui.menu && !ui.confirm && !name_on()) {
         song.rec_src |= 0x80u;
+        mod2600.view = 0u;
         song.row_cur = 0u;
         song.vis_active = 0;
         ui.force = 1;
@@ -2302,6 +2338,7 @@ static void ui_input(void)
         uint32_t tr = song.sel % NTRK;
         if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))
             step_rec_toggle();
+
         else if (!song.playing && !seq_counting()) {
             song.fx_var[tr][15u] ^= 0x80u;
             if (song.fx_var[tr][15u] & 0x80u) {
