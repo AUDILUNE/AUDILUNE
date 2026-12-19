@@ -1817,6 +1817,20 @@ static void audilune_knob3_turn(int32_t s)
         } else {
             song.fx_var[tr][19u] = (uint8_t)((song.fx_var[tr][19u] + (s > 0 ? 1u : 3u)) % 4u);
         }
+    } else if (mod2600.view) {
+        uint32_t rcur = song.row_cur % 3u;
+        mod2600_patch_t *mp = &mod2600.slot[(mod2600.view - 1u) & 1u];
+        mod2600_ensure();
+        if (rcur == 0u) {
+            if ((mod2600.col & 1u) == 0u)
+                mp->in_src = (uint8_t)((mp->in_src + (s > 0 ? 1u : 5u)) % 6u);
+            else
+                mp->out_trk = (uint8_t)((mp->out_trk + (s > 0 ? 1u : 4u)) % 5u);
+        } else {
+            uint32_t mid = (rcur - 1u) * 3u + (mod2600.col % 3u);
+            mp->fader[mid] = (uint8_t)clamp((int32_t)mp->fader[mid] + (s > 0 ? 4 : -4), 0, 100);
+        }
+        ui.force = 1;
     } else if (fam == FAM_HOME) {
         t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + d, 0, 127);
     } else if (fam == FAM_SEQ) {
@@ -1843,6 +1857,7 @@ static void audilune_knob3_turn(int32_t s)
             if (!(song.rec_src & 2u)) {
                 t->p[P_ARATE] = (int16_t)((t->p[P_ARATE] + (s > 0 ? 1 : 9)) % 10);
             } else {
+
                 t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (s > 0 ? 1 : 6)) % 7);
             }
         } else {
