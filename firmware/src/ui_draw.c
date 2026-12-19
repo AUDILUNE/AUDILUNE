@@ -2240,12 +2240,12 @@ static void audilune_draw_5row(uint16_t acc)
             const track_t *t = &trk[tr];
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             int bar_sel = (song.row_cur == 0u);
-
-            uint16_t bar_bg = bar_sel ? white : bg;
-            uint16_t tfg = bar_sel ? bg : white;
-            cv_begin(232, rh, bar_bg);
+            int bar_right = (song.rec_src & 2u) != 0u;
+            cv_begin(232, rh, bg);
+            if (bar_sel && !bar_right) cv_rect(60, 0, 82, rh, white);
+            if (bar_sel && bar_right) cv_rect(146, 0, 86, rh, white);
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
-            cv_text(0, 4, &AF_M, lbl, tfg);
+            cv_text(0, 4, &AF_M, lbl, white);
 
             if (bar_sel && ui.msg_t && ui.msg[0]) {
                 str_cpy(sub, ui.msg, sizeof sub);
@@ -2253,7 +2253,7 @@ static void audilune_draw_5row(uint16_t acc)
                 str_cpy(sub, N_DIV[(fam == FAM_SEQ ? t->p[P_SDIV] : t->p[P_ARATE]) % 10], sizeof sub);
             }
             audilune_caps(sub);
-            cv_text_in(63, 4, 106, &AF_M, sub, tfg, bar_bg);
+            cv_text_in(62, 4, 78, &AF_M, sub, (bar_sel && !bar_right) ? bg : white, (bar_sel && !bar_right) ? white : bg);
             if (fam == FAM_SEQ) {
                 str_cpy(val, "LEN ", sizeof val);
                 fmt_int(val + 4, (int32_t)len);
@@ -2262,12 +2262,13 @@ static void audilune_draw_5row(uint16_t acc)
                 str_cpy(val, !am ? "OFF" : str_eq(N_AMODE[am], "CHORD") ? "ARPHORD" : N_AMODE[am], sizeof val);
                 audilune_caps(val);
             }
-            cv_text_r(232, 4, &AF_M, val, tfg, bar_bg);
+            cv_text_r(228, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
             cv_blit(4, ry);
             if (fam == FAM_SEQ && drum_track(t)) {
                 uint32_t cur_s = ui.cursor % len;
                 uint32_t base_bar = (cur_s / 16u) * 16u;
                 uint32_t r_idx, c_idx;
+
                 cv_begin(232, 136, bg);
                 for (r_idx = 0; r_idx < DV_NLANE; r_idx++) {
                     int32_t gy = 2 + (int32_t)r_idx * 16;
