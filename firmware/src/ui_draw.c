@@ -1952,7 +1952,6 @@ static void audilune_fx_env_lfo_row(uint32_t fam, uint32_t idx, char *lbl, char 
 static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, char *sub, char *val, int *on)
 {
     static const char *const EDIT_PAT_N[11] = {
-
         "CLEAR", "LENGTH", "UNDO", "QUANTIZE", "SWING",
         "GATE", "DIVISION", "KEY", "SCALE", "TRANSPOSE", "GLIDE"
     };
@@ -1965,7 +1964,6 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
         "TUNE", "BITS", "CUTOFF"
     };
     static const char *const PMODES[4] = {"ONE-SHOT", "LOOP", "PING-PONG", "GATE"};
-    static const char *const TYPES[3] = {"TRACK", "PATTERN", "PROJECT"};
     static const char *const THEMES[16] = {
         "TEAL", "ORANGE", "RED", "BURGUNDY",
         "PURPLE", "PINK", "BLUE", "MINT",
@@ -1983,6 +1981,7 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
             uint32_t r = idx % 8u;
             str_cpy(lbl, EDIT_SMP_N[r], 16);
             if (r == 0u) str_cpy(val, "SELECT", 12);
+
             else if (r == 1u) { fmt_int(val, song.trk_trim[tr] ? song.trk_trim[tr] : 100); str_cpy(val + str_len(val), "%", 2); }
             else if (r == 2u) str_cpy(val, (song.vis_mode & 4u) ? "REDO" : "UNDO", 12);
             else if (r == 3u) str_cpy(val, PMODES[song.trk_pmode[tr] % 4u], 12);
