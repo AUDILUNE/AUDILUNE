@@ -1722,16 +1722,27 @@ static void audilune_header(const char *title, uint16_t acc)
         timer_done = 1u;
 
     cv_begin(240, 24, bg);
-    str_cpy(hdr, "PROJECT 1", sizeof hdr);
-    hdr[8] = (char)('1' + (song.load_slot % 5u));
-    cv_text(6, 4, &AF_M, hdr, white);
-    if (trk_chain_len[tr] > 1u && !(song.rec & (1u << tr))) {
-        trk_pat_slot[tr] = (uint8_t)(trk_pat_cur[tr] % 5u);
-        str_cpy(hdr, "CHAIN A", sizeof hdr);
-        hdr[6] = (char)('A' + (trk_pat_slot[tr] % 5u));
+    if (song.rec_src & 0x80u) {
+        uint32_t used_ds = (uint32_t)(song.fx_var[tr][12u] % 121u);
+        uint32_t rem_ds = used_ds <= 120u ? (120u - used_ds) : 0u;
+        cv_text(6, 4, &AF_M, "USB-C", white);
+        str_cpy(hdr, "REM ", sizeof hdr);
+        fmt_int(hdr + 4, (int32_t)(rem_ds / 10u));
+        str_cpy(hdr + str_len(hdr), ".", 2);
+        fmt_int(hdr + str_len(hdr), (int32_t)(rem_ds % 10u));
+        str_cpy(hdr + str_len(hdr), "S", 2);
     } else {
-        str_cpy(hdr, "PATTERN A", sizeof hdr);
-        hdr[8] = (char)('A' + (trk_pat_slot[tr] % 5u));
+        str_cpy(hdr, "PROJECT 1", sizeof hdr);
+        hdr[8] = (char)('1' + (song.load_slot % 5u));
+        cv_text(6, 4, &AF_M, hdr, white);
+        if (trk_chain_len[tr] > 1u && !(song.rec & (1u << tr))) {
+            trk_pat_slot[tr] = (uint8_t)(trk_pat_cur[tr] % 5u);
+            str_cpy(hdr, "CHAIN A", sizeof hdr);
+            hdr[6] = (char)('A' + (trk_pat_slot[tr] % 5u));
+        } else {
+            str_cpy(hdr, "PATTERN A", sizeof hdr);
+            hdr[8] = (char)('A' + (trk_pat_slot[tr] % 5u));
+        }
     }
     cv_text_r(234, 4, &AF_M, hdr, white, bg);
     cv_blit(0, 0);
@@ -1763,6 +1774,7 @@ static void audilune_caps(char *s)
 {
     for (; *s; s++)
         if (*s >= 'a' && *s <= 'z')
+
             *s = (char)(*s - 32);
 }
 
