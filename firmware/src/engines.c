@@ -198,17 +198,16 @@ static void darkanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
 }
 
 static const preset_t DARKANJL_PRESETS[] = {
-    /* 1..4: Short Acoustic & Percussive Plucks */
+    /* 1..3: Short Acoustic & Percussive Plucks */
     {"UPRIGHT",    {4, 122, 18, 32, 24, 24, 88, 0},  {2, 34, 0, 18}, 0, 0, FX(0, 14, 6, 18), PAT(1)},
-    {"PLUCK",      {6, 110, 34, 42, 48, 36, 76, 0},  {0, 28, 0, 14}, 0, 0, FX(0, 10, 8, 14), PAT(1)},
     {"SLAP",       {10, 96, 62, 68, 92, 68, 64, 0},  {0, 32, 0, 16}, 0, 0, FX(0, 12, 10, 16), PAT(1)},
     {"BOUNCE",     {14, 124, 54, 62, 118, 96, 94, 0}, {0, 30, 0, 14}, 28, 0, FX(0, 16, 12, 20), PAT(1)},
-    /* 5..8: Snappy & Expressive Synth Basses */
+    /* 4..7: Snappy & Expressive Synth Basses */
     {"FRETLESS",   {8, 114, 28, 52, 46, 44, 82, 0},  {10, 56, 52, 34}, 24, 0, FX(0, 22, 14, 26), PAT(1)},
     {"SH101",      {6, 124, 56, 48, 84, 72, 92, 0},  {0, 44, 38, 20}, 0, 0, FX(0, 12, 8, 16), PAT(1)},
     {"ACID303",    {4, 88, 72, 44, 124, 114, 58, 0}, {0, 38, 24, 16}, 18, 0, FX(0, 14, 18, 22), PAT(1)},
     {"MOOG",       {14, 126, 64, 56, 78, 76, 96, 0}, {2, 54, 68, 28}, 12, 0, FX(0, 16, 10, 20), PAT(1)},
-    /* 9..13: Heavy Long-Sustain, DnB & Signature Original */
+    /* 8..12: Heavy Long-Sustain, DnB & Signature Original */
     {"SUB808",     {2, 127, 14, 28, 20, 22, 116, 0}, {2, 84, 116, 48}, 16, 0, FX(0, 10, 6, 14), PAT(1)},
     {"TECHSTEP",   {68, 124, 108, 76, 84, 84, 64, 0}, {2, 68, 120, 26}, 0, 1, FX(0, 22, 18, 28), PAT(4)},
     {"REESE",      {84, 127, 116, 88, 92, 92, 72, 0}, {6, 76, 124, 34}, 0, 1, FX(0, 28, 22, 32), PAT(4)},
@@ -217,6 +216,7 @@ static const preset_t DARKANJL_PRESETS[] = {
 };
 
 static const engine_t ENG_DARKANJL = {
+
 
     .name = "DARKANJL",
     .page_title = {"GRIME", "SUB"},
