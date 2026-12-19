@@ -257,17 +257,17 @@ static const engine_t ENG_BASS = {
         {"DETUNE", F_PCT, 0, 127, 24, 0, 0},
         {"SUB", F_PCT, 0, 127, 118, 0, 0},
 
-        {"CUT", F_PCT, 0, 127, 54, 0, 0},
-        {"RES", F_PCT, 0, 127, 44, 0, 0},
-        {"ENV", F_PCT, 0, 127, 72, 0, 0},
-        {"GRIT", F_PCT, 0, 127, 36, 0, 0},
-        {"HARP", F_PCT, 0, 127, 24, 0, 0},
+        {"GRIME", F_PCT, 0, 127, 56, 0, 0},
+        {"SWEEP", F_PCT, 0, 127, 54, 0, 0},
+        {"TUBE", F_PCT, 0, 127, 78, 0, 0},
+        {"NEURO", F_PCT, 0, 127, 72, 0, 0},
+        {"WEIGHT", F_PCT, 0, 127, 88, 0, 0},
         {"RAND", F_PCT, 0, 127, 0, 0, 0},
     },
     .presets = BASS_PRESETS,
     .npresets = NELEM(BASS_PRESETS),
     .note_on = kiasmos_note_on,
-    .render = bass_render,
+    .render = darkanjl_render,
     .knob = {P_E0, P_E1, P_E2, P_E3},
     .poly = 4,
 };
@@ -288,6 +288,7 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_WHEEL,                  /* 7 */
     &ENG_GRAIN,                  /* 8 */
     &ENG_PHYS,                   /* 9 (ENGI_PHYS) */
+
     &ENG_DRUM,                   /* 10 (ENGI_DRUM) */
     &ENG_NOISE,                  /* 11 */
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
