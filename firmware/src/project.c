@@ -1454,11 +1454,6 @@ static void autosave_now(void)
     proj_wire_gen++;
     as.err = !proj_pack(&proj_wire, &proj_scratch) || st_save(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire) != 0;
     if (!as.err) {
-        if (sl < 4u) {
-            (void)st_save(OBJ_PROJECT0 + sl, &proj_wire, sizeof proj_wire);
-            memcpy(&proj_slot[sl], &proj_wire, sizeof proj_wire);
-        }
-        proj_cur = (uint8_t)(sl & 3u);
         as.saved = as.seen = autosave_sig();
         as.t = fm1_ms;
         as.writes++;
@@ -1493,6 +1488,7 @@ static int autosave_boot(int allowed)
         }
     }
 #endif
+
     as.saved = as.seen = autosave_sig();
     as.t = fm1_ms;
     proj_kept_now();
