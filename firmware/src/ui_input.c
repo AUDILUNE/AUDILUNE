@@ -1593,19 +1593,7 @@ static void audilune_select_exec(void)
         ui.force = 1;
         return;
     }
-    if (fam == FAM_HOME) {
-        t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
-    } else if (fam == FAM_SEQ) {
-        edit_hist_push(t);
-        if (drum_track(t)) {
-            uint32_t ln = ui.lane % DV_NLANE, si = ui.cursor % NSTEP;
-            grid_hit(t, si, ln, !((step_lanes(&t->step[si]) >> ln) & 1u));
-        } else {
-            step_t *st = &t->step[ui.cursor % NSTEP];
-            if (st->time == ST_NOTE && (st->n || st->hit)) step_clear(st);
-            else { st->time = ST_NOTE; if (!st->n && !st->hit) { st->note[0] = last_note ? last_note : 60; st->n = 1; } }
-        }
-    } else if (mod2600.view) {
+    if (mod2600.view) {
         uint32_t rcur = song.row_cur % 3u;
         mod2600_ensure();
         if (rcur >= 1u) {
@@ -1651,6 +1639,18 @@ static void audilune_select_exec(void)
             }
             ui.force = 1;
         }
+    } else if (fam == FAM_HOME) {
+        t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
+    } else if (fam == FAM_SEQ) {
+        edit_hist_push(t);
+        if (drum_track(t)) {
+            uint32_t ln = ui.lane % DV_NLANE, si = ui.cursor % NSTEP;
+            grid_hit(t, si, ln, !((step_lanes(&t->step[si]) >> ln) & 1u));
+        } else {
+            step_t *st = &t->step[ui.cursor % NSTEP];
+            if (st->time == ST_NOTE && (st->n || st->hit)) step_clear(st);
+            else { st->time = ST_NOTE; if (!st->n && !st->hit) { st->note[0] = last_note ? last_note : 60; st->n = 1; } }
+        }
     } else if (fam == FAM_ARP) {
         if (t->p[P_AMODE]) {
             last_arp[tr] = (uint8_t)(t->p[P_AMODE] <= 6 ? t->p[P_AMODE] : 1);
@@ -1663,6 +1663,7 @@ static void audilune_select_exec(void)
     } else if (fam == FAM_FX) {
         if (r == 19u) {
             uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
+
             int turn_on = !(song.fx_on[tr] & (1u << 19u));
             for (k = 0; k < NTRK; k++) {
                 if (!((mask >> k) & 1u)) continue;
