@@ -111,15 +111,6 @@ static const char *drum_lane_abbr(const track_t *t, uint32_t l)
     return N[l & (NLANE - 1u)];
 }
 
-    uint32_t kit = drum_swaps(t);
-    l &= NLANE - 1u;
-    if (l == DV_TOM && (kit & 1u))
-        return "CG";
-    if (l == DV_RIM && (kit & 2u))
-        return "CL";
-    return (kit & 4u) && l == DV_BELL ? "CY" : N[l];
-}
-
 /* the lanes step s strikes: its hits, and its notes on their lanes (a NOTE step only) */
 static uint32_t step_lanes(const step_t *s)
 {
@@ -128,6 +119,7 @@ static uint32_t step_lanes(const step_t *s)
         return 0;
     for (i = 0; i < s->n && i < 4u; i++)
         m |= 1u << drum_lane(s->note[i]);
+
     return m | s->hit;
 }
 
