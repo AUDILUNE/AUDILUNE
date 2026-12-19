@@ -1707,17 +1707,19 @@ static void audilune_timer_sync(void)
     } else {
         timer_end_ms = (fm1_ms + mins * 60000u) | 1u;
         timer_done = 0u;
-
     }
 }
 
 static uint8_t trk_pat_slot[NTRK];
+static uint8_t top_bar_sel, top_bar_col;
 static uint32_t save_grid_mask;
 static void audilune_header(const char *title, uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu;
     char hdr[16], tcap[24];
     uint32_t tr = song.sel % NTRK;
+    uint32_t lum = (((acc >> 11) & 31u) * 3u) + (((acc >> 5) & 63u) * 3u) + (acc & 31u);
+    uint16_t afg = lum > 205u ? bg : white;
     if (timer_end_ms && !timer_done && (int32_t)(fm1_ms - timer_end_ms) >= 0)
         timer_done = 1u;
 
@@ -1731,25 +1733,30 @@ static void audilune_header(const char *title, uint16_t acc)
         str_cpy(hdr + str_len(hdr), ".", 2);
         fmt_int(hdr + str_len(hdr), (int32_t)(rem_ds % 10u));
         str_cpy(hdr + str_len(hdr), "S", 2);
+        cv_text_r(234, 4, &AF_M, hdr, white, bg);
     } else {
-        str_cpy(hdr, "PROJECT 1", sizeof hdr);
-        hdr[8] = (char)('1' + (song.load_slot % 5u));
-        cv_text(6, 4, &AF_M, hdr, white);
-        if (trk_chain_len[tr] > 1u && !(song.rec & (1u << tr))) {
-            trk_pat_slot[tr] = (uint8_t)(trk_pat_cur[tr] % 5u);
-            str_cpy(hdr, "CHAIN A", sizeof hdr);
-            hdr[6] = (char)('A' + (trk_pat_slot[tr] % 5u));
-        } else {
-            str_cpy(hdr, "PATTERN A", sizeof hdr);
-            hdr[8] = (char)('A' + (trk_pat_slot[tr] % 5u));
-        }
+        uint32_t pslot = (trk_pat_cur[tr] % TRK_PAT_SLOTS) + 1u;
+        int s0 = top_bar_sel && (top_bar_col % 3u) == 0u;
+        int s1 = top_bar_sel && (top_bar_col % 3u) == 1u;
+        int s2 = top_bar_sel && (top_bar_col % 3u) == 2u;
+        trk_pat_slot[tr] = (uint8_t)(trk_pat_cur[tr] % TRK_PAT_SLOTS);
+        if (s0) cv_rect(4, 2, 68, 20, acc);
+        if (s1) cv_rect(90, 2, 60, 20, acc);
+        if (s2) cv_rect(168, 2, 68, 20, acc);
+        str_cpy(hdr, "PROJ 1", sizeof hdr);
+        hdr[5] = (char)('1' + (song.load_slot % 5u));
+        cv_text(8, 4, &AF_M, hdr, s0 ? afg : white);
+        str_cpy(hdr, "TRK 1", sizeof hdr);
+        hdr[4] = (char)('1' + tr);
+        cv_text_in(90, 4, 60, &AF_M, hdr, s1 ? afg : white, s1 ? acc : bg);
+        str_cpy(hdr, "PAT ", sizeof hdr);
+        fmt_int(hdr + 4, (int32_t)pslot);
+        cv_text_r(232, 4, &AF_M, hdr, s2 ? afg : white, s2 ? acc : bg);
     }
-    cv_text_r(234, 4, &AF_M, hdr, white, bg);
     cv_blit(0, 0);
     if (title && title[0]) {
         int32_t ox, ty = CAP_IN(M, 26);
-        uint32_t lum = (((acc >> 11) & 31u) * 3u) + (((acc >> 5) & 63u) * 3u) + (acc & 31u);
-        uint16_t tfg = lum > 205u ? bg : white;
+        uint16_t tfg = afg;
         const char *shown = (timer_done && ((ui.frame >> 5) & 1u)) ? "TIMES UP" : title;
         str_cpy(tcap, shown, sizeof tcap);
         for (ox = 0; tcap[ox]; ox++)
