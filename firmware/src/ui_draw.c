@@ -2060,9 +2060,11 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
 static void audilune_draw_5row(uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
-    uint32_t sub_pg = (song.rec_src & 0x80u) ? 1u : ((!ui.home && cur_page()->fam == FAM_EDIT) ? (song.vis_mode & 3u) : 0u);
-    uint32_t fam = sub_pg ? (0xF0u + sub_pg) : (ui.home ? FAM_HOME : cur_page()->fam), i;
-    const char *title = (song.rec_src & 0x80u) ? "SAMPLE / CHOP" :
+    uint32_t sub_pg = mod2600.view ? 0u : ((song.rec_src & 0x80u) ? 1u : ((!ui.home && cur_page()->fam == FAM_EDIT) ? (song.vis_mode & 3u) : 0u));
+    uint32_t fam = mod2600.view ? (0xE0u + (mod2600.view & 3u)) : (sub_pg ? (0xF0u + sub_pg) : (ui.home ? FAM_HOME : cur_page()->fam)), i;
+    const char *title = mod2600.view == 1u ? "ARP 2600M // MOD A" :
+                        mod2600.view == 2u ? "ARP 2600M // MOD B" :
+                        (song.rec_src & 0x80u) ? "SAMPLE / CHOP" :
                         sub_pg == 1u ? "TRIM" : sub_pg == 2u ? "LOOP" : sub_pg == 3u ? "CHOP" :
                         fam == FAM_HOME ? "HOME" : fam == FAM_SEQ ? "SEQ" : fam == FAM_ARP ? "ARP" :
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
@@ -2071,9 +2073,9 @@ static void audilune_draw_5row(uint16_t acc)
     uint32_t edit_tot = song.page_scope == 2u ? 8u : song.page_scope == 1u ? 9u : 11u;
     uint32_t total = fam == FAM_FX ? (song.page_scope != 0u ? 21u : 22u) : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
                      fam == FAM_EDIT ? edit_tot : fam == FAM_SAVE ? 3u : 5u;
-    uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? (song.sel % 5u) : (song.row_cur % total);
+    uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg || mod2600.view) ? (song.sel % 5u) : (song.row_cur % total);
 
-    uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? 0u : (song.row_top % total);
+    uint32_t top = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg || mod2600.view) ? 0u : (song.row_top % total);
 
     uint32_t cr = (acc >> 11) & 31u, cg = (acc >> 5) & 63u, cb = acc & 31u;
     uint16_t copy_acc = (uint16_t)(((cr + ((31u - cr) * 35u) / 100u) << 11) |
@@ -2087,6 +2089,75 @@ static void audilune_draw_5row(uint16_t acc)
         audilune_last_view = fam;
     }
     audilune_header(title, acc);
+    if (mod2600.view) {
+        static const char *const MOD_N[6] = {"VCO", "RING", "S&H", "VCF", "ENV", "VCA"};
+        static const uint16_t CABLE_C[6] = {0x07F5u, 0xF800u, 0xFFE0u, 0x03BFu, 0x07E0u, 0xFD20u};
+        uint32_t si = (mod2600.view - 1u) & 1u, m;
+        const mod2600_patch_t *mp = &mod2600.slot[si];
+        uint32_t rcur = song.row_cur % 3u;
+        char b0[14], b1[14];
+        mod2600_ensure();
+        cv_begin(232, 30, bg);
+        if (rcur == 0u && (mod2600.col & 1u) == 0u) cv_rect(0, 0, 112, 30, white);
+        if (rcur == 0u && (mod2600.col & 1u) == 1u) cv_rect(120, 0, 112, 30, white);
+        if (mp->in_src == 0u) str_cpy(b0, "IN: 2600", sizeof b0);
+        else { str_cpy(b0, "IN: TRK ", sizeof b0); fmt_int(b0 + 8, (int32_t)mp->in_src); }
+        str_cpy(b1, "OUT: TRK ", sizeof b1);
+        fmt_int(b1 + 9, (int32_t)((mp->out_trk % 5u) + 1u));
+        cv_text(6, 3, &AF_M, b0, (rcur == 0u && (mod2600.col & 1u) == 0u) ? bg : white);
+        cv_text_r(226, 3, &AF_M, b1, (rcur == 0u && (mod2600.col & 1u) == 1u) ? bg : white,
+                  (rcur == 0u && (mod2600.col & 1u) == 1u) ? white : bg);
+        cv_blit(4, 50);
+
+        cv_begin(232, 138, bg);
+        for (m = 0; m < 6u; m++) {
+            uint32_t mr = m / 3u, mc = m % 3u;
+            int32_t bx = 2 + (int32_t)mc * 77, by = 2 + (int32_t)mr * 68;
+            int32_t bw = 73, bh = 64;
+            int is_sel = (rcur == mr + 1u) && ((mod2600.col % 3u) == mc);
+            int is_arm = (mod2600.arm == m + 1u);
+            uint16_t bdr = is_sel ? acc : dim;
+            int32_t fv = (int32_t)(mp->fader[m] % 101u);
+            int32_t fh = (fv * 34) / 100;
+            char pv[8];
+            cv_rect(bx, by, bw, 1, bdr);
+            cv_rect(bx, by + bh - 1, bw, 1, bdr);
+            cv_rect(bx, by, 1, bh, bdr);
+            cv_rect(bx + bw - 1, by, 1, bh, bdr);
+            if (is_sel) cv_rect(bx + 1, by + 1, bw - 2, 14, acc);
+            cv_text(bx + 5, by + 2, &AF_S, MOD_N[m], is_sel ? bg : white);
+            /* Top OUT jack & Bottom IN jack */
+            cv_rect(bx + bw - 14, by + 4, 8, 8, is_arm ? white : dim);
+            cv_rect(bx + bw - 12, by + 6, 4, 4, is_arm ? 0xF800u : bg);
+            cv_rect(bx + bw - 14, by + bh - 12, 8, 8, dim);
+            cv_rect(bx + bw - 12, by + bh - 10, 4, 4, bg);
+            /* Vertical ARP 2600 Fader */
+            cv_rect(bx + 14, by + 20, 4, 36, 0x2104u);
+            if (fh > 0) cv_rect(bx + 14, by + 56 - fh, 4, fh, is_sel ? white : acc);
+            cv_rect(bx + 10, by + 54 - fh, 12, 4, white);
+            fmt_int(pv, fv);
+            str_cpy(pv + str_len(pv), "%", 2);
+            cv_text(bx + 26, by + 32, &AF_S, pv, is_sel ? white : dim);
+        }
+        for (m = 0; m < 6u; m++) {
+            uint8_t s = mp->cable_src[m], d = mp->cable_dst[m];
+            if (s >= 1u && s <= 6u && d >= 1u && d <= 6u && s != d) {
+                uint32_t s0 = s - 1u, d0 = d - 1u;
+                int32_t sx = 2 + (int32_t)(s0 % 3u) * 77 + 63;
+                int32_t sy = 2 + (int32_t)(s0 / 3u) * 68 + 8;
+                int32_t dx = 2 + (int32_t)(d0 % 3u) * 77 + 63;
+                int32_t dy = 2 + (int32_t)(d0 / 3u) * 68 + 56;
+                int32_t mx = (sx + dx) / 2 + ((int32_t)m - 2) * 3;
+                uint16_t cc = CABLE_C[m];
+                cv_line_t(sx, sy, mx, (sy + dy) / 2, cc, 2);
+                cv_line_t(mx, (sy + dy) / 2, dx, dy, cc, 2);
+                cv_rect(sx - 2, sy - 2, 5, 5, cc);
+                cv_rect(dx - 2, dy - 2, 5, 5, cc);
+            }
+        }
+        cv_blit(4, 82);
+        return;
+    }
 
     for (i = 0; i < 5u; i++) {
         uint32_t idx = (top + i) % total;
@@ -2123,6 +2194,7 @@ static void audilune_draw_5row(uint16_t acc)
             fmt_int(sub + 4, (int32_t)(slot + 1u));
             cv_text(6, 4, &AF_M, sub, (bar_sel && !bar_right) ? bg : white);
             str_cpy(val, mode == 0u ? "TRIM" : mode == 1u ? "AUTO" : "MAN", sizeof val);
+
             cv_text_r(226, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
             cv_blit(4, ry);
 
