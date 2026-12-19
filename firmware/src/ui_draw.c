@@ -2051,7 +2051,7 @@ static void audilune_draw_5row(uint16_t acc)
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
     uint32_t sub_pg = (song.rec_src & 0x80u) ? 1u : ((!ui.home && cur_page()->fam == FAM_EDIT) ? (song.vis_mode & 3u) : 0u);
     uint32_t fam = sub_pg ? (0xF0u + sub_pg) : (ui.home ? FAM_HOME : cur_page()->fam), i;
-    const char *title = (song.rec_src & 0x80u) ? "USB-C SAMPLE / CHOP" :
+    const char *title = (song.rec_src & 0x80u) ? "SAMPLE / CHOP" :
                         sub_pg == 1u ? "TRIM" : sub_pg == 2u ? "LOOP" : sub_pg == 3u ? "CHOP" :
                         fam == FAM_HOME ? "HOME" : fam == FAM_SEQ ? "SEQ" : fam == FAM_ARP ? "ARP" :
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
@@ -2093,27 +2093,26 @@ static void audilune_draw_5row(uint16_t acc)
         if (i >= total) { cv_blit(4, ry); continue; }
         if (sub_pg) {
             uint32_t tr = song.sel % NTRK;
-            uint32_t slot = song.load_slot % 8u;
+            uint32_t slot = song.load_slot % 5u;
             uint32_t st_pct = (uint32_t)(song.fx_var[tr][17u] % 95u);
             uint32_t en_pct = song.trk_trim[tr] ? song.trk_trim[tr] : 100u;
             uint32_t mode = song.fx_var[tr][18u] % 3u;
+            uint32_t tool = song.fx_var[tr][19u] % 4u;
             uint32_t play_pct = song.fx_var[tr][16u] % 101u;
             int bar_sel = (song.row_cur == 0u);
-            uint16_t bar_bg = bar_sel ? white : bg;
-            uint16_t tfg = bar_sel ? bg : white;
-            int is_ext = (song.rec_src & 1u) != 0u;
+            int bar_right = (song.rec_src & 2u) != 0u;
             int is_rec = (song.rec & (1u << tr)) != 0u;
             int is_arm = (song.fx_var[tr][15u] & 0x80u) != 0u;
             int is_stereo = (song.fx_var[tr][14u] & 1u) != 0u;
             if (en_pct <= st_pct) en_pct = st_pct + 5u <= 100u ? st_pct + 5u : 100u;
-            cv_begin(232, rh, bar_bg);
-
-            cv_text(0, 4, &AF_M, is_ext ? "EXT" : "INT", tfg);
+            cv_begin(232, rh, bg);
+            if (bar_sel && !bar_right) cv_rect(0, 0, 108, rh, white);
+            if (bar_sel && bar_right) cv_rect(124, 0, 108, rh, white);
             str_cpy(sub, "SMP ", sizeof sub);
             fmt_int(sub + 4, (int32_t)(slot + 1u));
-            cv_text_in(63, 4, 106, &AF_M, sub, tfg, bar_bg);
+            cv_text(6, 4, &AF_M, sub, (bar_sel && !bar_right) ? bg : white);
             str_cpy(val, mode == 0u ? "TRIM" : mode == 1u ? "AUTO" : "MAN", sizeof val);
-            cv_text_r(232, 4, &AF_M, val, tfg, bar_bg);
+            cv_text_r(226, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
             cv_blit(4, ry);
 
             cv_begin(232, 136, bg);
@@ -2123,6 +2122,12 @@ static void audilune_draw_5row(uint16_t acc)
                 int32_t xp = 4 + (int32_t)(play_pct * 224u / 100u);
                 int32_t col;
                 if (x1 <= x0) x1 = x0 + 2;
+                if (!bar_sel) {
+                    cv_rect(2, 4, 228, 1, acc);
+                    cv_rect(2, 99, 228, 1, acc);
+                    cv_rect(2, 4, 1, 96, acc);
+                    cv_rect(229, 4, 1, 96, acc);
+                }
                 if (is_stereo) {
                     cv_rect(4, 8, 224, 42, 0x1082u);
                     cv_rect(4, 56, 224, 42, 0x1082u);
@@ -2159,15 +2164,16 @@ static void audilune_draw_5row(uint16_t acc)
                         cv_rect(sx, 8, cur_sl ? 2 : 1, 90, cur_sl ? white : dim);
                     }
                 }
-                cv_rect(x0, 6, 2, 94, white);
-                cv_rect(x1 - 2, 6, 2, 94, white);
-                cv_rect(xp, 4, 1, 98, is_rec ? 0xF800u : white);
+                cv_rect(x0, 6, 2, 94, (tool == 0u && !bar_sel) ? acc : white);
+                cv_rect(x1 - 2, 6, 2, 94, (tool == 1u && !bar_sel) ? acc : white);
+                cv_rect(xp, 4, 1, 98, is_rec ? 0xF800u : ((tool == 2u && !bar_sel) ? acc : white));
                 {
                     char foot[28];
                     if (is_rec) str_cpy(foot, "REC LIVE", sizeof foot);
                     else if (is_arm) str_cpy(foot, "ARMED: AUDIO / PLAY", sizeof foot);
-                    else if (mode == 0u) {
-                        str_cpy(foot, "START ", sizeof foot);
+                    else if (tool == 0u) {
+                        str_cpy(foot, "TRIM START ", sizeof foot);
+
                         fmt_int(foot + str_len(foot), (int32_t)st_pct);
                         str_cpy(foot + str_len(foot), "%  END ", sizeof foot);
                         fmt_int(foot + str_len(foot), (int32_t)en_pct);
