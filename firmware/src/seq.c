@@ -1217,55 +1217,17 @@ static __attribute__((noinline)) void seq_play_on(track_t *t, uint32_t period)
  * 7/16 of the step, the shortest swung step is 0.6 of it); an early one never before the late one of the step before.
  * Not across the end of a song row's pattern (the next row's pattern is not there yet): such a step plays on its
  * start. QUANTIZE ON (the default), or every nudge 0 (every older pattern): each step plays on its start, as before.
- * seq_nd_due: before step seq_idx's end is checked, the latched plays due by now (seq_pos): this step's late one, then
- * the next step's early one (not inlined: off the audio ISR's loop, and only called with one latched) */
-static __attribute__((noinline)) void seq_nd_due(track_t *t, uint32_t period, uint32_t len, uint32_t cur_len, uint32_t n)
-{
-    if (t->nd_late != ND_NONE && (t->seq_pos >= t->nd_late - 1u || t->seq_pos >= cur_len)) {
-        t->nd_late = ND_NONE;                       /* (also when a shorter DIV / LEN left it past the end) */
-        seq_play(t, t->seq_idx, period);
-    }
-    if (t->nd_early != ND_NONE && t->seq_pos >= t->nd_early - 1u && t->seq_pos != 0x7FFFFFFFu + n) {
-        uint32_t nx = (t->seq_idx + 1u) % len;
-        t->nd_early = ND_NONE;
-        t->nd_fired = (uint8_t)(nx + 1u);
-        seq_play(t, nx, period);
-    }
-}
-
-/* NUDGE: step seq_idx has started: it plays now (or played early: nd_fired), or its late play is latched; and the
- * next step's early play (not inlined, as seq_nd_due) */
-static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, uint32_t len)
-{
-    uint32_t nx = (t->seq_idx + 1u) % len;
-    int32_t d;
-    t->nd_early = ND_NONE;
-    if (t->nd_fired == t->seq_idx + 1u) {
-        ;                                           /* (it played early) */
-    } else {                                        /* late by its NUDGE and (1.5.6) the matrix's TIME */
-        uint32_t h = seq_time(t, t->seq_idx, period);
-        d = seq_nudge(t, &seq_steps(t)[t->seq_idx]);
-        if (d > 0 || h)
-            t->nd_late = (uint32_t)(d > 0 ? d : 0) * period / NUDGE_DIV + h + 1u;
-        else
-            seq_play(t, t->seq_idx, period);
-    }
-    t->nd_fired = 0;
-    if ((!chain.running || nx) && (d = seq_nudge(t, &seq_steps(t)[nx])) < 0) {
-        uint32_t at = step_samples(t, period, t->seq_idx), back = (uint32_t)-d * period / NUDGE_DIV;
-        at = (at > back ? at - back : 0u) + 1u;
-        t->nd_early = at < t->nd_late ? t->nd_late : at;   /* (never before this step's own late play) */
-    }
-}
 #define TRK_PAT_STEPS NSTEP
+#define TRK_PAT_SLOTS 16u
 typedef struct { uint8_t n0, n1, hit, meta; } trk_pstep_t;
-static trk_pstep_t trk_pat_mem[NTRK][5][TRK_PAT_STEPS];
-static int16_t trk_pat_len[NTRK][5], trk_pat_div[NTRK][5];
+static trk_pstep_t trk_pat_mem[NTRK][TRK_PAT_SLOTS][TRK_PAT_STEPS];
+static int16_t trk_pat_len[NTRK][TRK_PAT_SLOTS], trk_pat_div[NTRK][TRK_PAT_SLOTS];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
+static volatile uint8_t pat_chain_home = 1u;
 
 static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
 {
-    return trk_pat_mem[tr % NTRK][s % 5u];
+    return trk_pat_mem[tr % NTRK][s % TRK_PAT_SLOTS];
 }
 
 static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
@@ -1292,22 +1254,21 @@ static void trk_pat_unpack(step_t *d, const trk_pstep_t *s)
 static void trk_pat_ensure(uint32_t tr)
 {
     uint32_t s, i;
-
     track_t *t = &trk[tr % NTRK];
     if (trk_pat_init[tr]) return;
     trk_pat_init[tr] = 1u;
     trk_pat_cur[tr] = 0u;
-    for (s = 0; s < 5u; s++) {
+    for (s = 0; s < TRK_PAT_SLOTS; s++) {
         trk_pstep_t *buf = trk_pat_buf(tr, s);
         if (s == 0u) {
             for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&buf[i], &t->step[i]);
             trk_pat_len[tr][0] = t->p[P_SLEN];
             trk_pat_div[tr][0] = t->p[P_SDIV];
-
         } else {
             for (i = 0; i < TRK_PAT_STEPS; i++) {
                 memset(&buf[i], 0, sizeof(trk_pstep_t));
                 buf[i].meta = (uint8_t)(ST_REST << 3);
+
             }
             trk_pat_len[tr][s] = 16;
             trk_pat_div[tr][s] = t->p[P_SDIV];
@@ -1551,9 +1512,9 @@ static void trk_pat_apply(uint32_t tr, uint32_t dst)
     trk_pstep_t *cbuf, *dbuf;
     uint32_t cur, i;
     tr %= NTRK;
-    dst %= 5u;
+    dst %= TRK_PAT_SLOTS;
     trk_pat_ensure(tr);
-    cur = trk_pat_cur[tr] % 5u;
+    cur = trk_pat_cur[tr] % TRK_PAT_SLOTS;
     cbuf = trk_pat_buf(tr, cur);
     dbuf = trk_pat_buf(tr, dst);
     for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&cbuf[i], &t->step[i]);
@@ -1570,28 +1531,70 @@ static void trk_pat_apply(uint32_t tr, uint32_t dst)
     trk_pat_next[tr] = 0u;
 }
 
-/* step seq_idx starts (seq_tick; top: PLAY's or a SONG section's first): a loop's first counts it (seq_cond_miss), a
+static int trk_pat_has_notes(uint32_t tr, uint32_t s)
+{
+    uint32_t i;
+    tr %= NTRK;
+    s %= TRK_PAT_SLOTS;
+    if (!trk_pat_init[tr] || s == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+        const track_t *t = &trk[tr];
+        for (i = 0; i < TRK_PAT_STEPS; i++)
+            if (t->step[i].time == ST_NOTE && (t->step[i].n || t->step[i].hit))
+                return 1;
+        return 0;
+    } else {
+        const trk_pstep_t *buf = trk_pat_buf(tr, s);
+        for (i = 0; i < TRK_PAT_STEPS; i++)
+            if (((buf[i].meta >> 3) & 3u) == ST_NOTE && ((buf[i].meta & 3u) || buf[i].hit))
+                return 1;
+        return 0;
+    }
+}
 
+static uint32_t trk_pat_avail(uint32_t tr)
+{
+    uint32_t s, highest = 0u, any = 0u;
+    for (s = 0; s < TRK_PAT_SLOTS; s++) {
+        if (trk_pat_has_notes(tr, s)) {
+            highest = s;
+            any = 1u;
+        }
+    }
+    if (!any) return 1u;
+    return (highest + 2u) <= TRK_PAT_SLOTS ? (highest + 2u) : TRK_PAT_SLOTS;
+}
+
+/* step seq_idx starts (seq_tick; top: PLAY's or a SONG section's first): a loop's first counts it (seq_cond_miss), a
  * recorded note held ties into it (not inlined: once a step, off the audio ISR's loop) */
 static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32_t len)
 {
-
     uint32_t tr = trk_index(t);
-
     if (!t->seq_idx) {
         if (tr < NTRK) {
             if (trk_pat_next[tr]) {
                 trk_pat_apply(tr, (uint32_t)trk_pat_next[tr] - 1u);
                 len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
+            } else if (pat_chain_home && !(song.rec & (1u << tr))) {
+                uint32_t avail = trk_pat_avail(tr);
+                uint32_t span = (avail > 1u) ? (trk_pat_has_notes(tr, avail - 1u) ? avail : (avail - 1u)) : 1u;
+                if (span > 1u) {
+                    uint32_t cur = trk_pat_cur[tr] % span;
+                    uint32_t dst = (cur + 1u) % span;
+                    if (dst != (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+                        trk_pat_apply(tr, dst);
+                        len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
+                    }
+                }
             } else if (trk_chain_len[tr] > 1u && !(song.rec & (1u << tr))) {
                 uint32_t pos = trk_chain_pos[tr] % trk_chain_len[tr];
                 uint32_t hold = trk_chain_bars[tr][pos] ? trk_chain_bars[tr][pos] : 1u;
                 if (++trk_chain_cnt[tr] >= hold) {
                     uint32_t npos = (pos + 1u) % trk_chain_len[tr];
-                    uint32_t dst = trk_chain_slot[tr][npos] % 5u;
+                    uint32_t dst = trk_chain_slot[tr][npos] % TRK_PAT_SLOTS;
                     trk_chain_pos[tr] = (uint8_t)npos;
                     trk_chain_cnt[tr] = 0u;
-                    if (dst != (trk_pat_cur[tr] % 5u)) {
+                    if (dst != (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+
                         trk_pat_apply(tr, dst);
                         len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
                     }
