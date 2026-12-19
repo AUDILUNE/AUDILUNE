@@ -2017,7 +2017,6 @@ static void audilune_knob4_turn(int32_t s)
                 if (!((mask >> k) & 1u)) continue;
                 song.fx_var[k][19u] = (uint8_t)((st + 3) % 5);
                 if (song.fx_val[k][19u] == 0u) song.fx_val[k][19u] = 44u;
-
                 song.fx_on[k] |= (1u << 19u);
                 audilune_mutate_apply(k, song.fx_val[k][19u]);
                 if (song.playing && (song.rec & (1u << k))) mut_snap_ok[k] = 0u;
@@ -2047,22 +2046,30 @@ static void audilune_knob4_turn(int32_t s)
         uint8_t sc = song.page_scope % 3u;
         step_t *st = &t->step[ui.cursor % NSTEP];
         if (r == 1u) {
+            static const uint8_t LEN_P[5] = {8u, 16u, 32u, 64u, 128u};
+            uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k, pi = 3u, bi;
+            int32_t cur_l = clamp(t->p[P_SLEN], 1, NSTEP);
+            for (bi = 0; bi < 5u; bi++)
+                if (cur_l >= (int32_t)LEN_P[bi]) pi = bi;
+            if (dir < 0 && cur_l > (int32_t)LEN_P[pi]) pi = (pi + 1u) % 5u;
+            pi = (pi + (dir > 0 ? 1u : 4u)) % 5u;
+            for (k = 0; k < NTRK; k++)
+                if ((mask >> k) & 1u)
+                    trk[k].p[P_SLEN] = (int16_t)LEN_P[pi];
+            if (ui.cursor >= LEN_P[pi]) ui.cursor = (uint8_t)(LEN_P[pi] - 1u);
+        } else if (r == 2u) {
             song.vis_mode ^= 4u;
         } else if (sc == 2u) {
-            if (r == 2u) song.trk_trim[tr] = (uint8_t)clamp((int32_t)(song.trk_trim[tr] ? song.trk_trim[tr] : 100) + dir * 2, 5, 100);
-            else if (r == 3u) song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + (dir > 0 ? 1u : 3u)) % 4u);
+            if (r == 3u) song.trk_pmode[tr] = (uint8_t)((song.trk_pmode[tr] + (dir > 0 ? 1u : 3u)) % 4u);
             else if (r == 4u) song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + (dir > 0 ? 1u : 16u)) % 17u);
             else if (r == 5u) t->p[P_TRANS] = (int16_t)clamp((int32_t)t->p[P_TRANS] + dir, -24, 24);
             else if (r == 6u) t->p[P_E2] = (int16_t)clamp((int32_t)t->p[P_E2] + dir * 8, 0, 127);
             else if (r == 7u) t->p[P_E4] = (int16_t)clamp((int32_t)t->p[P_E4] + dir * 4, 0, 127);
         } else if (sc == 1u) {
-            if (r == 2u) {
-                uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
-                uint32_t nxt = ((len - 1u + (uint32_t)(dir > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
-                t->p[P_SLEN] = (int16_t)nxt;
-
-                if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
+            if (r == 3u) {
+                step_nudge_set(st, step_nudge(st) == 0 ? 1 : 0);
             }
+
             else if (r == 3u) step_set_nudge(st, 0);
             else if (r == 4u) step_set_nudge(st, clamp(step_nudge(st) + dir, -8, 7));
 
