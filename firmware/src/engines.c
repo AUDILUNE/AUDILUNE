@@ -227,6 +227,87 @@ static const engine_t ENG_DARKANJL = {
     .poly = 4,
 };
 
+static void bass_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    uint32_t inc = m->inc, i, p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2];
+    int32_t lp = v->s[0], bp = v->s[1], penv = v->s[2];
+    int32_t sub_amt = p[P_E0] * 258, wave_mix = p[P_E1] * 258;
+    int32_t base_cut = 1400 + clamp((p[P_E2] << 7) + (m->cutoff >> 1), 0, 18000);
+    int32_t res = p[P_E3] * 220;
+    int32_t env_amt = p[P_E4] * 140;
+    int32_t grit = 4096 + p[P_E5] * 110;
+    int32_t harp = p[P_E6] * 258;
+    uint32_t det = (uint32_t)(p[P_E6] * 4200u + 1800u);
+    int is_bounce = (p[P_E1] == 82 && p[P_E3] == 86);
+    for (i = 0; i < n; i++) {
+        int32_t sub = sine_i(p2);
+        int32_t saw = (int32_t)(p0 >> 16) - 32768;
+        int32_t sqr = (p1 & 0x80000000u) ? 24000 : -24000;
+        int32_t osc = saw + (((sqr - saw) * wave_mix) >> 15);
+        int32_t drift = (sine_i(p2 >> 1) * harp) >> 16;
+        int32_t b_drop = is_bounce ? ((int32_t)((inc >> 2) * (uint32_t)penv) >> 14) : 0;
+        int32_t h3 = (sine_i((p0 * 3u) + (uint32_t)drift) * ((harp * penv) >> 15)) >> 15;
+        int32_t cut = clamp(base_cut + ((env_amt * penv) >> 15), 1100, 22000);
+        int32_t fb = res ? (((lp - bp) * res) >> 15) : 0;
+        int32_t raw, mix;
+        penv -= is_bounce ? (penv >> 8) : (penv >> 9);
+        raw = soft_knee(((osc + h3) * grit) >> 12, 22000);
+        lp += (((raw + fb) - lp) * cut) >> 15;
+        bp += ((lp - bp) * (cut >> 1)) >> 15;
+        mix = lp + ((sub * sub_amt) >> 15);
+        p0 += inc + (uint32_t)b_drop + (uint32_t)(drift >> 2);
+        p1 += inc + (uint32_t)b_drop - det;
+        p2 += (inc >> 1) + (uint32_t)(b_drop >> 1) - (uint32_t)(drift >> 3);
+        out[i] += voice_amp(soft_knee(mix, 28000), m, i);
+    }
+    v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2;
+    v->s[0] = lp; v->s[1] = bp; v->s[2] = penv;
+}
+
+static const preset_t BASS_PRESETS[] = {
+    /* 1..4: Short Acoustic & Percussive Plucks */
+    {"UPRIGHT",    {108, 18, 42, 16, 54, 18, 12, 0}, {2, 34, 0, 18}, 0, 0, FX(0, 14, 6, 18), PAT(1)},
+    {"PLUCK",      {96, 36, 48, 28, 78, 24, 8, 0},  {0, 28, 0, 14}, 0, 0, FX(0, 10, 8, 14), PAT(1)},
+    {"SLAP",       {88, 64, 68, 52, 92, 42, 16, 0}, {0, 32, 0, 16}, 0, 0, FX(0, 12, 10, 16), PAT(1)},
+    {"BOUNCE",     {114, 82, 58, 86, 104, 44, 18, 0},{0, 30, 0, 14}, 0, 0, FX(0, 16, 12, 20), PAT(1)},
+    /* 5..10: Snappy & Expressive Synth Basses */
+    {"FRETLESS",   {102, 26, 54, 34, 48, 22, 18, 0},{10, 56, 52, 34}, 24, 0, FX(0, 22, 14, 26), PAT(1)},
+    {"SH101",      {114, 58, 52, 46, 86, 32, 6, 0}, {0, 44, 38, 20}, 0, 0, FX(0, 12, 8, 16), PAT(1)},
+    {"ACID303",    {84, 44, 46, 114, 112, 62, 4, 0},{0, 38, 24, 16}, 18, 0, FX(0, 14, 18, 22), PAT(1)},
+    {"MOOG",       {118, 48, 58, 42, 76, 46, 14, 0},{2, 54, 68, 28}, 12, 0, FX(0, 16, 10, 20), PAT(1)},
+    {"JUNO",       {112, 86, 60, 26, 58, 20, 22, 0},{4, 60, 84, 36}, 0, 0, FX(0, 34, 12, 24), PAT(1)},
+    {"BRASS",      {106, 38, 66, 38, 72, 36, 26, 0},{14, 66, 92, 42}, 0, 0, FX(0, 28, 14, 28), PAT(1)},
+    /* 11..16: Heavy Long-Sustain & Signature Original */
+    {"SUB808",     {127, 8, 34, 10, 40, 28, 4, 0},  {2, 84, 116, 48}, 16, 0, FX(0, 10, 6, 14), PAT(1)},
+    {"NEURO",      {116, 32, 54, 44, 52, 68, 64, 0},{8, 88, 122, 52}, 22, 0, FX(0, 26, 16, 26), PAT(4)},
+    {"HOOVER",     {114, 76, 64, 54, 64, 74, 78, 0},{12, 90, 124, 56}, 28, 0, FX(0, 32, 20, 30), PAT(4)},
+    {"WOBBLE",     {122, 52, 48, 88, 84, 64, 38, 0},{6, 92, 126, 54}, 0, 0, FX(0, 18, 16, 24), PAT(4)},
+    {"INDUSTRIAL", {118, 68, 62, 66, 74, 114, 44, 0},{4, 94, 126, 56}, 0, 0, FX(0, 20, 18, 28), PAT(4)},
+    {"SUBHARP",    {127, 22, 52, 36, 68, 34, 118, 0},{6, 104, 127, 72}, 14, 0, FX(0, 34, 22, 42), PAT(4)},
+};
+
+static const engine_t ENG_BASS = {
+    .name = "BASS",
+    .page_title = {"SUB", "GRIT"},
+    .edit = {
+        {"SUB", F_PCT, 0, 127, 112, 0, 0},
+        {"WAVE", F_PCT, 0, 127, 48, 0, 0},
+        {"CUT", F_PCT, 0, 127, 54, 0, 0},
+        {"RES", F_PCT, 0, 127, 44, 0, 0},
+        {"ENV", F_PCT, 0, 127, 72, 0, 0},
+        {"GRIT", F_PCT, 0, 127, 36, 0, 0},
+        {"HARP", F_PCT, 0, 127, 24, 0, 0},
+        {"RAND", F_PCT, 0, 127, 0, 0, 0},
+    },
+    .presets = BASS_PRESETS,
+    .npresets = NELEM(BASS_PRESETS),
+    .note_on = kiasmos_note_on,
+    .render = bass_render,
+    .knob = {P_E0, P_E1, P_E2, P_E3},
+    .poly = 4,
+};
+
 /* the editor protocol, user presets and projects store these indices: append, never reorder */
 static const engine_t *const ENGINES[NENGINES] = {
     &ENG_ANALOG,                 /* 0 */
@@ -255,7 +336,7 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_KIASMOS,                /* 15 */
     &ENG_LIGHTANJL,              /* 16 */
     &ENG_DARKANJL,               /* 17 */
-
+    &ENG_BASS,                   /* 18 */
 };
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
@@ -288,6 +369,8 @@ static const char *snd_missing(const track_t *t, uint32_t *code)
 {
     const engine_t *e = ENGINES[eng_idx(t->eng_req)];
     uint32_t si = (uint32_t)t->p[P_E0] % SMP_NALL;
+
+
 #if FELUCCA_SLICE
     if (e == &ENG_SLICE) {
         si = slc_src_of(t->p);
