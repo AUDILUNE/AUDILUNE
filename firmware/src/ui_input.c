@@ -1548,7 +1548,8 @@ static uint32_t audilune_page_total(uint32_t fam)
 
 static uint32_t audilune_fx_row(uint32_t raw)
 {
-    return (song.page_scope != 0u && raw >= 15u) ? ((raw + 1u) % 22u) : (raw % 22u);
+    uint32_t r = (song.page_scope != 0u && raw >= 15u) ? ((raw + 1u) % 22u) : (raw % 22u);
+    return (r == 21u) ? 19u : (r >= 19u) ? (r + 1u) : r;
 }
 
 static step_t edit_hist[3][32];
@@ -1558,6 +1559,7 @@ static void edit_hist_push(const track_t *t)
 {
     uint32_t i;
     if (edit_hist_idx < 2u)
+
         edit_hist_idx++;
     else {
         uint32_t k;
