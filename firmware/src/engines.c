@@ -198,37 +198,6 @@ static void darkanjl_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
 }
 
 static const preset_t DARKANJL_PRESETS[] = {
-    {"TECHSTEP", {68, 124, 108, 76, 84, 84, 64, 0}, {2, 68, 120, 26}, 0, 1, FX(0, 22, 18, 28), PAT(4)},
-    {"REESE",    {84, 127, 116, 88, 92, 92, 72, 0}, {6, 76, 124, 34}, 0, 1, FX(0, 28, 22, 32), PAT(4)},
-    {"JUNGLE",   {54, 127, 94, 62, 76, 76, 56, 0}, {0, 62, 118, 20}, 0, 1, FX(0, 18, 14, 24), PAT(4)},
-    {"SUBZERO",  {42, 127, 82, 48, 68, 68, 48, 0}, {4, 72, 122, 30}, 0, 1, FX(0, 14, 12, 22), PAT(4)},
-    {"SQUELCH",  {6, 94, 92, 34, 124, 112, 64, 0}, {0, 36, 38, 16}, 58, 1, FX(0, 16, 14, 24), PAT(1)},
-};
-
-static const engine_t ENG_DARKANJL = {
-    .name = "DARKANJL",
-    .page_title = {"GRIME", "SUB"},
-    .edit = {
-        {"DETUNE", F_PCT, 0, 127, 68, 0, 0},
-        {"SUB", F_PCT, 0, 127, 118, 0, 0},
-        {"GRIME", F_PCT, 0, 127, 104, 0, 0},
-        {"SWEEP", F_PCT, 0, 127, 74, 0, 0},
-        {"TUBE", F_PCT, 0, 127, 88, 0, 0},
-        {"NEURO", F_PCT, 0, 127, 76, 0, 0},
-
-        {"WEIGHT", F_PCT, 0, 127, 64, 0, 0},
-        {"RAND", F_PCT, 0, 127, 0, 0, 0},
-    },
-    .presets = DARKANJL_PRESETS,
-    .npresets = NELEM(DARKANJL_PRESETS),
-    .note_on = kiasmos_note_on,
-    .render = darkanjl_render,
-    .knob = {P_E0, P_E1, P_E2, P_E3},
-    .poly = 4,
-};
-
-/* {DETUNE, SUB, GRIME, SWEEP, TUBE, NEURO, WEIGHT, RAND}: 16 Studio Basses (Short Pluck -> Long Sustain) */
-static const preset_t BASS_PRESETS[] = {
     /* 1..4: Short Acoustic & Percussive Plucks */
     {"UPRIGHT",    {4, 122, 18, 32, 24, 24, 88, 0},  {2, 34, 0, 18}, 0, 0, FX(0, 14, 6, 18), PAT(1)},
     {"PLUCK",      {6, 110, 34, 42, 48, 36, 76, 0},  {0, 28, 0, 14}, 0, 0, FX(0, 10, 8, 14), PAT(1)},
@@ -241,31 +210,35 @@ static const preset_t BASS_PRESETS[] = {
     {"MOOG",       {14, 126, 64, 56, 78, 76, 96, 0}, {2, 54, 68, 28}, 12, 0, FX(0, 16, 10, 20), PAT(1)},
     {"JUNO",       {22, 120, 44, 60, 42, 48, 88, 0}, {4, 60, 84, 36}, 0, 0, FX(0, 34, 12, 24), PAT(1)},
     {"BRASS",      {28, 112, 58, 68, 64, 68, 84, 0}, {14, 66, 92, 42}, 0, 0, FX(0, 28, 14, 28), PAT(1)},
-    /* 11..16: Heavy Long-Sustain & Signature Original */
+    /* 11..21: Heavy Long-Sustain, DnB & Signature Original */
     {"SUB808",     {2, 127, 14, 28, 20, 22, 116, 0}, {2, 84, 116, 48}, 16, 0, FX(0, 10, 6, 14), PAT(1)},
     {"NEURO",      {64, 122, 98, 72, 88, 92, 86, 0}, {8, 88, 122, 52}, 22, 0, FX(0, 26, 16, 26), PAT(4)},
     {"HOOVER",     {88, 118, 92, 82, 84, 88, 82, 0}, {12, 90, 124, 56}, 28, 0, FX(0, 32, 20, 30), PAT(4)},
     {"WOBBLE",     {38, 126, 86, 52, 112, 104, 98, 0},{6, 92, 126, 54}, 0, 0, FX(0, 18, 16, 24), PAT(4)},
     {"INDUSTRIAL", {46, 120, 124, 78, 98, 110, 90, 0},{4, 94, 126, 56}, 0, 0, FX(0, 20, 18, 28), PAT(4)},
+    {"TECHSTEP",   {68, 124, 108, 76, 84, 84, 64, 0}, {2, 68, 120, 26}, 0, 1, FX(0, 22, 18, 28), PAT(4)},
+    {"REESE",      {84, 127, 116, 88, 92, 92, 72, 0}, {6, 76, 124, 34}, 0, 1, FX(0, 28, 22, 32), PAT(4)},
+    {"JUNGLE",     {54, 127, 94, 62, 76, 76, 56, 0}, {0, 62, 118, 20}, 0, 1, FX(0, 18, 14, 24), PAT(4)},
+    {"SUBZERO",    {42, 127, 82, 48, 68, 68, 48, 0}, {4, 72, 122, 30}, 0, 1, FX(0, 14, 12, 22), PAT(4)},
+    {"SQUELCH",    {6, 94, 92, 34, 124, 112, 64, 0}, {0, 36, 38, 16}, 58, 1, FX(0, 16, 14, 24), PAT(1)},
     {"SUBHARP",    {52, 127, 42, 64, 104, 96, 122, 0},{6, 104, 127, 72}, 14, 0, FX(0, 34, 22, 42), PAT(4)},
 };
 
-static const engine_t ENG_BASS = {
-    .name = "BASS",
+static const engine_t ENG_DARKANJL = {
+    .name = "DARKANJL",
     .page_title = {"GRIME", "SUB"},
     .edit = {
-        {"DETUNE", F_PCT, 0, 127, 24, 0, 0},
+        {"DETUNE", F_PCT, 0, 127, 68, 0, 0},
         {"SUB", F_PCT, 0, 127, 118, 0, 0},
-
-        {"GRIME", F_PCT, 0, 127, 56, 0, 0},
-        {"SWEEP", F_PCT, 0, 127, 54, 0, 0},
-        {"TUBE", F_PCT, 0, 127, 78, 0, 0},
-        {"NEURO", F_PCT, 0, 127, 72, 0, 0},
-        {"WEIGHT", F_PCT, 0, 127, 88, 0, 0},
+        {"GRIME", F_PCT, 0, 127, 104, 0, 0},
+        {"SWEEP", F_PCT, 0, 127, 74, 0, 0},
+        {"TUBE", F_PCT, 0, 127, 88, 0, 0},
+        {"NEURO", F_PCT, 0, 127, 76, 0, 0},
+        {"WEIGHT", F_PCT, 0, 127, 64, 0, 0},
         {"RAND", F_PCT, 0, 127, 0, 0, 0},
     },
-    .presets = BASS_PRESETS,
-    .npresets = NELEM(BASS_PRESETS),
+    .presets = DARKANJL_PRESETS,
+    .npresets = NELEM(DARKANJL_PRESETS),
     .note_on = kiasmos_note_on,
     .render = darkanjl_render,
     .knob = {P_E0, P_E1, P_E2, P_E3},
@@ -288,7 +261,6 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_WHEEL,                  /* 7 */
     &ENG_GRAIN,                  /* 8 */
     &ENG_PHYS,                   /* 9 (ENGI_PHYS) */
-
     &ENG_DRUM,                   /* 10 (ENGI_DRUM) */
     &ENG_NOISE,                  /* 11 */
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
@@ -301,8 +273,8 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_KIASMOS,                /* 15 */
     &ENG_LIGHTANJL,              /* 16 */
     &ENG_DARKANJL,               /* 17 */
-    &ENG_BASS,                   /* 18 */
 };
+
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
 static inline uint32_t eng_idx(uint32_t e) { return e < NENGINES ? e : 0u; }
