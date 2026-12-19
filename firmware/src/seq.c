@@ -1217,10 +1217,47 @@ static __attribute__((noinline)) void seq_play_on(track_t *t, uint32_t period)
  * 7/16 of the step, the shortest swung step is 0.6 of it); an early one never before the late one of the step before.
  * Not across the end of a song row's pattern (the next row's pattern is not there yet): such a step plays on its
  * start. QUANTIZE ON (the default), or every nudge 0 (every older pattern): each step plays on its start, as before. */
+static __attribute__((noinline)) void seq_nd_due(track_t *t, uint32_t period, uint32_t len, uint32_t cur_len, uint32_t n)
+{
+    if (t->nd_late != ND_NONE && (t->seq_pos >= t->nd_late - 1u || t->seq_pos >= cur_len)) {
+        t->nd_late = ND_NONE;
+        seq_play(t, t->seq_idx, period);
+    }
+    if (t->nd_early != ND_NONE && t->seq_pos >= t->nd_early - 1u && t->seq_pos != 0x7FFFFFFFu + n) {
+        uint32_t nx = (t->seq_idx + 1u) % len;
+        t->nd_early = ND_NONE;
+        t->nd_fired = (uint8_t)(nx + 1u);
+        seq_play(t, nx, period);
+    }
+}
+
+static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, uint32_t len)
+{
+    uint32_t nx = (t->seq_idx + 1u) % len;
+    int32_t d;
+    t->nd_early = ND_NONE;
+    if (t->nd_fired == t->seq_idx + 1u) {
+        ;
+    } else {
+        uint32_t h = seq_time(t, t->seq_idx, period);
+        d = seq_nudge(t, &seq_steps(t)[t->seq_idx]);
+        if (d > 0 || h)
+            t->nd_late = (uint32_t)(d > 0 ? d : 0) * period / NUDGE_DIV + h + 1u;
+        else
+            seq_play(t, t->seq_idx, period);
+    }
+    t->nd_fired = 0;
+    if ((!chain.running || nx) && (d = seq_nudge(t, &seq_steps(t)[nx])) < 0) {
+        uint32_t at = step_samples(t, period, t->seq_idx), back = (uint32_t)-d * period / NUDGE_DIV;
+        at = (at > back ? at - back : 0u) + 1u;
+        t->nd_early = at < t->nd_late ? t->nd_late : at;
+    }
+}
+
 #define TRK_PAT_STEPS NSTEP
 #define TRK_PAT_SLOTS 16u
 typedef struct { uint8_t n0, n1, hit, meta; } trk_pstep_t;
-static trk_pstep_t trk_pat_mem[NTRK][TRK_PAT_SLOTS][TRK_PAT_STEPS];
+static trk_pstep_t trk_pat_mem[NTRK][TRK_PAT_SLOTS][TRK_PAT_STEPS] __attribute__((section(".pool")));
 static int16_t trk_pat_len[NTRK][TRK_PAT_SLOTS], trk_pat_div[NTRK][TRK_PAT_SLOTS];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 static volatile uint8_t pat_chain_home = 1u;
@@ -1243,6 +1280,7 @@ static void trk_pat_unpack(step_t *d, const trk_pstep_t *s)
 {
     memset(d, 0, sizeof *d);
     d->note[0] = s->n0;
+
     d->note[1] = s->n1;
     d->hit = s->hit;
     d->n = s->meta & 3u;
