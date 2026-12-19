@@ -2173,15 +2173,22 @@ static void audilune_draw_5row(uint16_t acc)
                     else if (is_arm) str_cpy(foot, "ARMED: AUDIO / PLAY", sizeof foot);
                     else if (tool == 0u) {
                         str_cpy(foot, "TRIM START ", sizeof foot);
-
                         fmt_int(foot + str_len(foot), (int32_t)st_pct);
-                        str_cpy(foot + str_len(foot), "%  END ", sizeof foot);
+                        str_cpy(foot + str_len(foot), "%", 2);
+                    } else if (tool == 1u) {
+                        str_cpy(foot, "TRIM END ", sizeof foot);
                         fmt_int(foot + str_len(foot), (int32_t)en_pct);
-                        str_cpy(foot + str_len(foot), "%", sizeof foot);
-                    } else if (mode == 1u) {
-                        str_cpy(foot, "AUTO 16 CHOPS (KEYS 1-16)", sizeof foot);
+                        str_cpy(foot + str_len(foot), "%", 2);
+                    } else if (tool == 2u) {
+                        str_cpy(foot, "PLAYHEAD ", sizeof foot);
+                        fmt_int(foot + str_len(foot), (int32_t)play_pct);
+                        str_cpy(foot + str_len(foot), "%", 2);
                     } else {
-                        str_cpy(foot, "MAN CHOPS (TAP KEYS 1-16)", sizeof foot);
+                        uint32_t s_cnt = (mode == 1u) ? 16u : (uint32_t)clamp(song.fx_var[tr][13u] ? song.fx_var[tr][13u] : 16u, 1u, 16u);
+                        str_cpy(foot, mode == 2u ? "MAN CHOP " : "AUTO CHOP ", sizeof foot);
+                        fmt_int(foot + str_len(foot), (int32_t)((ui.cursor % s_cnt) + 1u));
+                        str_cpy(foot + str_len(foot), "/", 2);
+                        fmt_int(foot + str_len(foot), (int32_t)s_cnt);
                     }
                     cv_text(6, 106, &AF_S, foot, is_rec ? 0xF800u : (is_arm ? white : acc));
                 }
@@ -2233,6 +2240,7 @@ static void audilune_draw_5row(uint16_t acc)
             const track_t *t = &trk[tr];
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             int bar_sel = (song.row_cur == 0u);
+
             uint16_t bar_bg = bar_sel ? white : bg;
             uint16_t tfg = bar_sel ? bg : white;
             cv_begin(232, rh, bar_bg);
