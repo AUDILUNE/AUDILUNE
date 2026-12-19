@@ -2791,7 +2791,7 @@ static void ui_input(void)
             "DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES",
             "DRONES", "PATTERNS", "TRACKS", "PROJECTS", "SAMPLES", "MODULAR"
         };
-        static const char *const CAT_E[6] = {"DRUM", "ANALOG", "FM6", "LOFI", "GRAIN", "PHYS"};
+        static const char *const CAT_E[6] = {"DRUM", "DARKANJL", "FM6", "LOFI", "GRAIN", "PHYS"};
         static uint8_t cat_idx[NTRK], user_idx[NTRK], cat_armed[NTRK];
         uint32_t tr = song.sel % NTRK;
         if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 11-category quick-jump + name flash */
@@ -2803,6 +2803,7 @@ static void ui_input(void)
                 al_ms[tr] = fm1_ms | 1u;
                 al_dir[tr] = (int8_t)dir;
                 cat_idx[tr] = (uint8_t)cat;
+
                 user_idx[tr] = 0u;
                 cat_armed[tr] = 1u;
                 if (cat < 6u) {
