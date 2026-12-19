@@ -2037,15 +2037,16 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
 static void audilune_draw_5row(uint16_t acc)
 {
     const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
-    uint32_t sub_pg = (!ui.home && cur_page()->fam == FAM_EDIT) ? (song.vis_mode & 3u) : 0u;
+    uint32_t sub_pg = (song.rec_src & 0x80u) ? 1u : ((!ui.home && cur_page()->fam == FAM_EDIT) ? (song.vis_mode & 3u) : 0u);
     uint32_t fam = sub_pg ? (0xF0u + sub_pg) : (ui.home ? FAM_HOME : cur_page()->fam), i;
-    const char *title = sub_pg == 1u ? "TRIM" : sub_pg == 2u ? "LOOP" : sub_pg == 3u ? "CHOP" :
+    const char *title = (song.rec_src & 0x80u) ? "USB-C SAMPLE / CHOP" :
+                        sub_pg == 1u ? "TRIM" : sub_pg == 2u ? "LOOP" : sub_pg == 3u ? "CHOP" :
                         fam == FAM_HOME ? "HOME" : fam == FAM_SEQ ? "SEQ" : fam == FAM_ARP ? "ARP" :
                         fam == FAM_FX ? "FX" : fam == FAM_ENV ? "ENV" : fam == FAM_LFO ? "LFO" :
                         fam == FAM_EDIT ? "EDIT" :
                         fam == FAM_SAVE ? "SAVE" : "GLO";
     uint32_t edit_tot = song.page_scope == 2u ? 8u : song.page_scope == 1u ? 9u : 11u;
-    uint32_t total = fam == FAM_FX ? 22u : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
+    uint32_t total = fam == FAM_FX ? (song.page_scope != 0u ? 21u : 22u) : fam == FAM_ENV ? 6u : fam == FAM_LFO ? 8u :
                      fam == FAM_EDIT ? edit_tot : fam == FAM_SAVE ? 3u : 5u;
     uint32_t cur = (fam == FAM_HOME || fam == FAM_SEQ || fam == FAM_ARP || sub_pg) ? (song.sel % 5u) : (song.row_cur % total);
 
@@ -2063,6 +2064,7 @@ static void audilune_draw_5row(uint16_t acc)
         audilune_last_view = fam;
     }
     audilune_header(title, acc);
+
     for (i = 0; i < 5u; i++) {
         uint32_t idx = (top + i) % total;
         uint32_t ry = 50u + i * 34u;
