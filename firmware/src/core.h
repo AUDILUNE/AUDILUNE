@@ -35,7 +35,7 @@
 #if FELUCCA_ADPCM && !FELUCCA_SLICE
 #error "FELUCCA_ADPCM needs FELUCCA_SLICE (ADPCM is engine 14, after SLICE)"
 #endif
-#define NENGINES (17 + FELUCCA_SLICE + FELUCCA_ADPCM)   /* SLICE (13), ADPCM (14), then KIASMOS, LIGHTANJL, DARKANJL, BASS */
+#define NENGINES (16 + FELUCCA_SLICE + FELUCCA_ADPCM)   /* SLICE (13), ADPCM (14), then KIASMOS, LIGHTANJL, DARKANJL */
 #define ENGI_ADPCM 14u
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4)   /* the engines one can pick: PRESETS, the EDIT layer, the editor,
