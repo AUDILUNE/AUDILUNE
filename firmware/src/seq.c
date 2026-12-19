@@ -1616,6 +1616,14 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
         }
         t->cond_loop = (uint8_t)(top || t->cond_loop + 1u >= COND_LOOPS ? 0u : t->cond_loop + 1u);
     }
+    if (tr < NTRK && (song.rec & (1u << tr)) && (song.fx_on[tr] & (1u << 19u)) && song.fx_val[tr][19u] > 0u) {
+        uint32_t sidx = t->seq_idx % TRK_PAT_STEPS;
+        trk_pstep_t *pbuf = trk_pat_buf(tr, trk_pat_cur[tr] % 5u);
+        trk_pat_pack(&mut_base[tr][sidx], &t->step[sidx]);
+        mut_vel[tr][sidx] = t->step[sidx].vel;
+        trk_pat_pack(&pbuf[sidx], &t->step[sidx]);
+        trk_pat_len[tr][trk_pat_cur[tr] % 5u] = t->p[P_SLEN];
+    }
     rec_hold(t, t->seq_idx, len);
 }
 
@@ -1623,6 +1631,7 @@ static uint8_t trk_pchain_qsub[NTRK];
 
 static void seq_tick(track_t *t, uint32_t n)
 {
+
     uint32_t period, len, top;
     if (song.g[G_CLOCK])
 
