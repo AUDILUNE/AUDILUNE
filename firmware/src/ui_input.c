@@ -2787,19 +2787,19 @@ static void ui_input(void)
      * and the page under it (HOME's sound, motion recorded), PRESETS could load a sound. They stay for the next pass */
     kq |= lay;
     {
-        static const char *const CAT_N[10] = {
+        static const char *const CAT_N[11] = {
             "DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES",
-            "DRONES", "PATTERNS", "TRACKS", "PROJECTS", "SAMPLES"
+            "DRONES", "PATTERNS", "TRACKS", "PROJECTS", "SAMPLES", "MODULAR"
         };
         static const char *const CAT_E[6] = {"DRUM", "ANALOG", "FM6", "LOFI", "GRAIN", "PHYS"};
         static uint8_t cat_idx[NTRK], user_idx[NTRK];
         uint32_t tr = song.sel % NTRK;
-        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 10-category quick-jump + name flash */
+        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 11-category quick-jump + name flash */
             static uint32_t al_ms[NTRK];
             static int8_t al_dir[NTRK];
             int32_t dir = s > 0 ? 1 : -1;
             if (!(al_ms[tr] && (uint32_t)(fm1_ms - al_ms[tr]) < 20u && (int32_t)al_dir[tr] != dir)) {
-                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 9u)) % 10u, ei;
+                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 10u)) % 11u, ei;
                 al_ms[tr] = fm1_ms | 1u;
                 al_dir[tr] = (int8_t)dir;
                 cat_idx[tr] = (uint8_t)cat;
@@ -2815,6 +2815,16 @@ static void ui_input(void)
                     if (TSEL->preset)
                         preset_step(-(int32_t)TSEL->preset);
                     song.octave = (cat == 1u) ? -1 : 0;
+                } else if (cat == 10u) {
+                    mod2600_ensure();
+                    for (ei = 0; ei < NENGINES; ei++) {
+                        if (str_eq(ENGINES[ei]->name, "ANALOG")) {
+                            if (TSEL->eng_req != ei)
+                                select_engine(ei);
+                            break;
+                        }
+                    }
+                    song.octave = 0;
                 } else {
                     song.load_type = (uint8_t)(cat - 6u);
                     song.load_slot = 0u;
@@ -2885,12 +2895,20 @@ static void ui_input(void)
                 static int8_t pr_dir;
                 int32_t dir = s > 0 ? 1 : -1;
                 if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
-                    uint32_t cat = cat_idx[tr] % 10u;
+                    uint32_t cat = cat_idx[tr] % 11u;
                     pr_ms = fm1_ms | 1u;
                     pr_dir = (int8_t)dir;
                     ui.msg_t = 0;
                     ui.msg[0] = 0;
-                    if (cat == 6u) {
+                    if (cat == 10u) {
+                        uint32_t ms = (user_idx[tr] + 1u) & 1u;
+                        mod2600_ensure();
+                        user_idx[tr] = (uint8_t)ms;
+                        mod2600.slot[ms].out_trk = (uint8_t)tr;
+                        ui_message(ms == 0u ? "MODULAR A" : "MODULAR B");
+                        ui.msg_t = 65u;
+                        ui.force = 1;
+                    } else if (cat == 6u) {
                         uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr);
                         for (k = 0; k < NTRK; k++) {
                             uint32_t nxt;
@@ -2923,6 +2941,7 @@ static void ui_input(void)
                         uint32_t smp = (((song.rec_src >> 4) & 7u) + (dir > 0 ? 1u : 7u)) & 7u;
                         uint32_t ei;
                         song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | (smp << 4));
+
                         for (ei = 0; ei < NENGINES; ei++) {
                             if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
                                 if (TSEL->eng_req != ei) select_engine(ei);
