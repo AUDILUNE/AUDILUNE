@@ -2898,12 +2898,14 @@ static void ui_input(void)
                 int32_t dir = s > 0 ? 1 : -1;
                 if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
                     uint32_t cat = cat_idx[tr] % 11u;
+                    uint8_t first_pick = cat_armed[tr];
+                    cat_armed[tr] = 0u;
                     pr_ms = fm1_ms | 1u;
                     pr_dir = (int8_t)dir;
                     ui.msg_t = 0;
                     ui.msg[0] = 0;
                     if (cat == 10u) {
-                        uint32_t ms = (user_idx[tr] + 1u) & 1u;
+                        uint32_t ms = first_pick ? 0u : ((user_idx[tr] + 1u) & 1u);
                         mod2600_ensure();
                         user_idx[tr] = (uint8_t)ms;
                         mod2600.slot[ms].out_trk = (uint8_t)tr;
@@ -2915,7 +2917,7 @@ static void ui_input(void)
                         for (k = 0; k < NTRK; k++) {
                             uint32_t nxt;
                             if (!((mask >> k) & 1u)) continue;
-                            nxt = (trk_pat_slot[k] + (dir > 0 ? 1u : 4u)) % 5u;
+                            nxt = first_pick ? 0u : ((trk_pat_slot[k] + (dir > 0 ? 1u : 4u)) % 5u);
                             trk_pat_slot[k] = (uint8_t)nxt;
                             if (k == tr) song.pat_slot = (uint8_t)nxt;
                             fm1_irq_off();
@@ -2929,18 +2931,18 @@ static void ui_input(void)
                         }
                         ui_say("PAT ", (char[]){(char)('A' + trk_pat_slot[tr]), 0});
                     } else if (cat == 7u) {
-                        uint32_t u = (user_idx[tr] + (dir > 0 ? 1u : 7u)) % 8u;
+                        uint32_t u = first_pick ? 0u : ((user_idx[tr] + (dir > 0 ? 1u : 7u)) % 8u);
                         user_idx[tr] = (uint8_t)u;
                         up_ui(0u, u);
                         ui_say("TRK ", (char[]){(char)('1' + u), 0});
                     } else if (cat == 8u) {
-                        uint32_t sl = (user_idx[tr] + (dir > 0 ? 1u : 4u)) % 5u;
+                        uint32_t sl = first_pick ? 0u : ((user_idx[tr] + (dir > 0 ? 1u : 4u)) % 5u);
                         user_idx[tr] = (uint8_t)sl;
                         song.load_slot = (uint8_t)sl;
                         project_load(sl % 4u);
                         ui_say("PROJ ", (char[]){(char)('1' + sl), 0});
                     } else if (cat == 9u) {
-                        uint32_t smp = (((song.rec_src >> 4) & 7u) + (dir > 0 ? 1u : 7u)) & 7u;
+                        uint32_t smp = first_pick ? 0u : ((((song.rec_src >> 4) & 7u) + (dir > 0 ? 1u : 7u)) & 7u);
                         uint32_t ei;
                         song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | (smp << 4));
 
@@ -2963,11 +2965,16 @@ static void ui_input(void)
                                 pchain_p0[k] = trk[k].preset;
                             }
                             song.sel = (uint8_t)k;
-                            preset_step(dir);
+                            if (first_pick) {
+                                if (trk[k].preset) preset_step(-(int32_t)trk[k].preset);
+                            } else {
+                                preset_step(dir);
+                            }
                             if (song.playing && (song.rec & (1u << k))) {
                                 pchain_pend[k] = 1u;
                                 pchain_ms[k] = fm1_ms | 1u;
                             }
+
                         }
                         song.sel = saved_sel;
                         en = ENGINES[TSEL->eng_req % NENGINES]->name;
