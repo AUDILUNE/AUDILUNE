@@ -1387,35 +1387,10 @@ static uint32_t autosave_sig(void)
         h = as_mix(h, &t->preset, 1);
         h = as_mix(h, t->step, sizeof t->step);
         h = as_mix(h, fm6_patch[i], sizeof fm6_patch[i]);
-    }
-    for (i = 0; i < G_COUNT; i++)
-        if (i != G_SLOT && i != G_NAME && i != G_LOAD && i != G_SAVE)
-            h = as_mix(h, &song.g[i], sizeof song.g[i]);
-    h = as_mix(h, song.mch, sizeof song.mch);           /* (1.5.5: MIDI IN TRACK's channels, the project's) */
-    h = as_mix(h, &song.load_slot, sizeof song.load_slot);
-    h = as_mix(h, song.fx_on, sizeof song.fx_on);
-    h = as_mix(h, song.fx_val, sizeof song.fx_val);
-    h = as_mix(h, song.fx_var, sizeof song.fx_var);
-    h = as_mix(h, song.env_on, sizeof song.env_on);
-    h = as_mix(h, song.lfo_on, sizeof song.lfo_on);
-    h = as_mix(h, song.trk_pmode, sizeof song.trk_pmode);
-    h = as_mix(h, song.trk_rev, sizeof song.trk_rev);
-    h = as_mix(h, song.trk_trim, sizeof song.trk_trim);
-    h = as_mix(h, &motion, sizeof motion);
-    h = as_mix(h, &chain_config, sizeof chain_config);
-    return as_mix(h, proj_name, sizeof proj_name);
-}
-
-/* 1.8: the music as a stored project holds it, when it last was one (a PROJECT load or save, CLEAR ALL, power-on):
- * PROJECT LOAD asks first when it has changed since (ui_input.c CF_LOAD_PROJ) */
-static uint32_t proj_kept;
-static void proj_kept_now(void) { proj_kept = autosave_sig(); }
-static int proj_changed(void) { return autosave_sig() != proj_kept; }
-
 /* nothing going on on the panel that would race with a flash write */
 static int autosave_quiet(void)
 {
-    if (fm1_in.notes || fm1_in.buttons || panel_moved)
+    if (song.playing || chain_busy() || seq_counting() || fm1_in.notes || fm1_in.buttons || panel_moved)
         return 0;
     return 1;
 }
@@ -1431,13 +1406,13 @@ static void autosave_poll(void)
         return;
     as.poll = fm1_ms;
     sig = autosave_sig();
-    if (sig != as.seen || song.rec) {
+    if (sig != as.seen || song.rec || !autosave_quiet()) {
         as.seen = sig;
         as.t = fm1_ms;
         return;
     }
-    if (sig == as.saved || fm1_ms - as.t < 150u ||
-        (as.wrote && fm1_ms - as.last < (as.err ? 600u : 300u)))
+    if (sig == as.saved || fm1_ms - as.t < 2500u ||
+        (as.wrote && fm1_ms - as.last < (as.err ? 2000u : 2500u)))
         return;
     autosave_now();
 #endif
