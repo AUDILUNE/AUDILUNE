@@ -1256,9 +1256,9 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
 
 #define TRK_PAT_STEPS 128u
 #define TRK_PAT_SLOTS 10u
-typedef struct { uint8_t b[3]; } trk_pstep_t;
-static trk_pstep_t trk_pat_lo[NTRK][6][TRK_PAT_STEPS];
-static trk_pstep_t trk_pat_hi[NTRK][4][TRK_PAT_STEPS] __attribute__((section(".pool")));
+typedef struct { uint16_t w; } trk_pstep_t;
+static trk_pstep_t trk_pat_lo[NTRK][8][TRK_PAT_STEPS];
+static trk_pstep_t trk_pat_hi[NTRK][2][TRK_PAT_STEPS] __attribute__((section(".pool")));
 static int16_t trk_pat_len[NTRK][TRK_PAT_SLOTS], trk_pat_div[NTRK][TRK_PAT_SLOTS];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 static volatile uint8_t pat_chain_home = 1u;
@@ -1266,30 +1266,25 @@ static volatile uint8_t pat_chain_home = 1u;
 static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
 {
     uint32_t ti = tr % NTRK, si = s % TRK_PAT_SLOTS;
-    return si < 6u ? trk_pat_lo[ti][si] : trk_pat_hi[ti][si - 6u];
+    return si < 8u ? trk_pat_lo[ti][si] : trk_pat_hi[ti][si - 8u];
 }
 
 static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
 {
-    uint32_t v = ((uint32_t)(s->note[0] & 0x7Fu)) |
-                 ((uint32_t)(s->note[1] & 0x7Fu) << 7) |
-                 ((uint32_t)(s->hit & 0x3Fu) << 14) |
-                 ((uint32_t)((s->n > 2u ? 2u : s->n) & 3u) << 20) |
-                 ((uint32_t)(s->time & 3u) << 22);
-    d->b[0] = (uint8_t)v;
-    d->b[1] = (uint8_t)(v >> 8);
-    d->b[2] = (uint8_t)(v >> 16);
+    d->w = (uint16_t)(((uint32_t)(s->note[0] & 0x7Fu)) |
+                      ((uint32_t)(s->hit & 0x3Fu) << 7) |
+                      ((uint32_t)(s->time & 3u) << 13) |
+                      ((uint32_t)(s->n ? 1u : 0u) << 15));
 }
 
 static void trk_pat_unpack(step_t *d, const trk_pstep_t *s)
 {
-    uint32_t v = (uint32_t)s->b[0] | ((uint32_t)s->b[1] << 8) | ((uint32_t)s->b[2] << 16);
+    uint32_t v = s->w;
     memset(d, 0, sizeof *d);
     d->note[0] = (uint8_t)(v & 0x7Fu);
-    d->note[1] = (uint8_t)((v >> 7) & 0x7Fu);
-    d->hit = (uint8_t)((v >> 14) & 0x3Fu);
-    d->n = (uint8_t)((v >> 20) & 3u);
-    d->time = (uint8_t)((v >> 22) & 3u);
+    d->hit = (uint8_t)((v >> 7) & 0x3Fu);
+    d->time = (uint8_t)((v >> 13) & 3u);
+    d->n = (uint8_t)((v >> 15) & 1u);
     d->vel = 96u;
     d->probability = 100u;
 }
@@ -1308,11 +1303,8 @@ static void trk_pat_ensure(uint32_t tr)
             trk_pat_len[tr][0] = t->p[P_SLEN];
             trk_pat_div[tr][0] = t->p[P_SDIV];
         } else {
-            for (i = 0; i < TRK_PAT_STEPS; i++) {
-                buf[i].b[0] = 0u;
-                buf[i].b[1] = 0u;
-                buf[i].b[2] = (uint8_t)(ST_REST << 6);
-            }
+            for (i = 0; i < TRK_PAT_STEPS; i++)
+                buf[i].w = (uint16_t)(ST_REST << 13);
             trk_pat_len[tr][s] = 16;
             trk_pat_div[tr][s] = t->p[P_SDIV];
         }
@@ -1327,27 +1319,28 @@ static uint8_t trk_chain_bars[NTRK][16];
 static uint8_t trk_chain_len[NTRK];
 static uint8_t trk_chain_pos[NTRK];
 static uint8_t trk_chain_cnt[NTRK];
-static uint8_t trk_chain_hist_slot[3][NTRK][16] __attribute__((section(".pool")));
-static uint8_t trk_chain_hist_bars[3][NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_chain_hist_slot[3][NTRK][16];
+static uint8_t trk_chain_hist_bars[3][NTRK][16];
 static uint8_t trk_chain_hist_len[3][NTRK];
 
 static uint8_t trk_chain_hist_idx, trk_chain_hist_cnt;
 
-static uint8_t trk_pchain_eng[NTRK][16] __attribute__((section(".pool")));
-static uint8_t trk_pchain_pre[NTRK][16] __attribute__((section(".pool")));
-static uint8_t trk_pchain_bars[NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_pchain_eng[NTRK][16];
+static uint8_t trk_pchain_pre[NTRK][16];
+static uint8_t trk_pchain_bars[NTRK][16];
 static uint8_t trk_pchain_len[NTRK];
 static uint8_t trk_pchain_pos[NTRK];
 static uint8_t trk_pchain_cnt[NTRK];
 static uint8_t trk_pchain_req[NTRK];
 
-static trk_pstep_t mut_base[NTRK][32] __attribute__((section(".pool")));
-static uint8_t mut_vel[NTRK][32] __attribute__((section(".pool")));
+static trk_pstep_t mut_base[NTRK][32];
+static uint8_t mut_vel[NTRK][32];
 static uint8_t mut_base_preset[NTRK];
 static volatile uint8_t mut_preset_req[NTRK];
 
 static int16_t mut_base_flt[NTRK], mut_base_rev[NTRK], mut_base_bpm;
 static uint8_t mut_snap_ok[NTRK], mut_cur_amt[NTRK], mut_bars[NTRK], mut_epoch[NTRK];
+
 
 static int mut_step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }
 static void mut_step_clear(step_t *st) { memset(st, 0, sizeof(step_t)); st->time = ST_REST; }
