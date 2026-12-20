@@ -1865,13 +1865,13 @@ static void audilune_knob3_turn(int32_t s)
             track_select(nxt);
         } else {
             uint32_t avail = trk_pat_avail(tr);
-            uint32_t cur_p = trk_pat_cur[tr] % avail;
+            uint32_t cur_p = (trk_pat_next[tr] ? (uint32_t)(trk_pat_next[tr] - 1u) : trk_pat_cur[tr]) % avail;
             uint32_t nxt = (cur_p + (s > 0 ? 1u : (avail - 1u))) % avail;
             trk_pat_slot[tr] = (uint8_t)nxt;
             song.pat_slot = (uint8_t)nxt;
             fm1_irq_off();
             trk_pat_ensure(tr);
-            if (!song.playing) trk_pat_apply(tr, nxt);
+            if (!song.playing || t->p[P_QUANT] == 0) trk_pat_apply(tr, nxt);
             else trk_pat_next[tr] = (nxt == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) ? 0u : (uint8_t)(nxt + 1u);
             fm1_irq_on();
         }
@@ -1883,6 +1883,7 @@ static void audilune_knob3_turn(int32_t s)
             if (!(song.rec_src & 2u)) {
                 song.load_slot = (uint8_t)((song.load_slot + (s > 0 ? 1u : 4u)) % 5u);
             } else {
+
                 song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + (s > 0 ? 1u : 2u)) % 3u);
                 if (song.fx_var[tr][18u] == 1u) song.fx_var[tr][19u] = 3u;
                 else if (song.fx_var[tr][18u] == 2u) song.fx_var[tr][19u] = 3u;
