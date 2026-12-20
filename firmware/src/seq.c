@@ -1583,11 +1583,12 @@ static int trk_pat_has_notes(uint32_t tr, uint32_t s)
     } else {
         const trk_pstep_t *buf = trk_pat_buf(tr, s);
         for (i = 0; i < TRK_PAT_STEPS; i++) {
-            uint32_t v = (uint32_t)buf[i].b[0] | ((uint32_t)buf[i].b[1] << 8) | ((uint32_t)buf[i].b[2] << 16);
-            if (((v >> 22) & 3u) == ST_NOTE && (((v >> 20) & 3u) || ((v >> 14) & 0x3Fu)))
+            uint32_t v = buf[i].w;
+            if (((v >> 13) & 3u) == ST_NOTE && (((v >> 15) & 1u) || ((v >> 7) & 0x3Fu)))
                 return 1;
         }
         return 0;
+
     }
 }
 
