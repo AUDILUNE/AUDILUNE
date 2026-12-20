@@ -1254,7 +1254,7 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
     }
 }
 
-#define TRK_PAT_STEPS 48u
+#define TRK_PAT_STEPS 32u
 #define TRK_PAT_SLOTS 16u
 typedef struct { uint8_t n0, n1, hit, meta; } trk_pstep_t;
 static trk_pstep_t trk_pat_mem[NTRK][TRK_PAT_SLOTS][TRK_PAT_STEPS];
@@ -1263,6 +1263,7 @@ static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 static volatile uint8_t pat_chain_home = 1u;
 
 static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
+
 {
     return trk_pat_mem[tr % NTRK][s % TRK_PAT_SLOTS];
 }
