@@ -1735,11 +1735,12 @@ static void audilune_header(const char *title, uint16_t acc)
         str_cpy(hdr + str_len(hdr), "S", 2);
         cv_text_r(234, 4, &AF_M, hdr, white, bg);
     } else {
-        uint32_t pslot = (trk_pat_cur[tr] % TRK_PAT_SLOTS) + 1u;
+        uint32_t pcur = trk_pat_next[tr] ? ((uint32_t)(trk_pat_next[tr] - 1u) % TRK_PAT_SLOTS) : (trk_pat_cur[tr] % TRK_PAT_SLOTS);
+        uint32_t pslot = pcur + 1u;
         int s0 = top_bar_sel && (top_bar_col % 3u) == 0u;
         int s1 = top_bar_sel && (top_bar_col % 3u) == 1u;
         int s2 = top_bar_sel && (top_bar_col % 3u) == 2u;
-        trk_pat_slot[tr] = (uint8_t)(trk_pat_cur[tr] % TRK_PAT_SLOTS);
+        trk_pat_slot[tr] = (uint8_t)pcur;
         if (s0) cv_rect(4, 2, 68, 20, acc);
         if (s1) cv_rect(90, 2, 60, 20, acc);
         if (s2) cv_rect(168, 2, 68, 20, acc);
@@ -1763,6 +1764,7 @@ static void audilune_header(const char *title, uint16_t acc)
             if (tcap[ox] >= 'a' && tcap[ox] <= 'z')
                 tcap[ox] = (char)(tcap[ox] - 32);
         if (!timer_done && (str_eq(tcap, "FX") || str_eq(tcap, "ENV") || str_eq(tcap, "LFO") || str_eq(tcap, "EDIT"))) {
+
             static const char *const CTX_TAG[3] = {" PATTERN", " STEP", " SAMPLE"};
             str_cpy(tcap + str_len(tcap), CTX_TAG[song.page_scope % 3u], sizeof tcap - str_len(tcap));
         }
