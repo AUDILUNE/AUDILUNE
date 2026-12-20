@@ -2519,17 +2519,76 @@ static void ui_input(void)
     else if (save == BT_HOLD)                                /* SAVE held: undo the last sound load */
         undo_swap();
     else if (save == BT_TAP && !ui.confirm) {
-        if (cur_fam() == FAM_SAVE) {
-            project_save(song.save_slot % 4u);
-            ui_message("SAVED");
+        uint32_t tr = song.sel % NTRK;
+        ui.pg_down = 0;
+        top_bar_sel = 0u;
+        song.rec_src &= 0x7Fu;
+        mod2600.view = 0u;
+        song.vis_active = 0;
+        if (!ui.home && cur_page()->fam == FAM_SAVE) {
+            uint32_t row = song.row_cur % 4u;
+            uint32_t from = song.save_slot % 5u;
+            uint32_t to = (song.save_slot / 5u) % 5u;
+            char msg[20];
+            if (row == 0u) {
+                uint32_t s_from = from % TRK_PAT_SLOTS, s_to = to % TRK_PAT_SLOTS, i;
+                fm1_irq_off();
+                trk_pat_ensure(tr);
+                if (s_from == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+                    trk_pstep_t *cbuf = trk_pat_buf(tr, s_from);
+                    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&cbuf[i], &trk[tr].step[i]);
+                    trk_pat_len[tr][s_from] = trk[tr].p[P_SLEN];
+                    trk_pat_div[tr][s_from] = trk[tr].p[P_SDIV];
+                }
+                memcpy(trk_pat_buf(tr, s_to), trk_pat_buf(tr, s_from), sizeof(trk_pstep_t) * TRK_PAT_STEPS);
+                trk_pat_len[tr][s_to] = trk_pat_len[tr][s_from];
+                trk_pat_div[tr][s_to] = trk_pat_div[tr][s_from];
+                if (s_to == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+                    const trk_pstep_t *dbuf = trk_pat_buf(tr, s_to);
+                    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_unpack(&trk[tr].step[i], &dbuf[i]);
+                    trk[tr].p[P_SLEN] = trk_pat_len[tr][s_to];
+                    trk[tr].p[P_SDIV] = trk_pat_div[tr][s_to];
+                }
+                fm1_irq_on();
+                str_cpy(msg, "SAVED PAT 1>1", sizeof msg);
+                msg[10] = (char)('1' + from); msg[12] = (char)('1' + to);
+                ui_message(msg);
+            } else if (row == 1u) {
+                track_t *src_t = &trk[from], *dst_t = &trk[to];
+                fm1_irq_off();
+                dst_t->eng_req = src_t->eng_req;
+                dst_t->preset = src_t->preset;
+                memcpy(dst_t->p, src_t->p, sizeof dst_t->p);
+                memcpy(dst_t->step, src_t->step, sizeof dst_t->step);
+                trk_pat_init[to] = 0u;
+                fm1_irq_on();
+                str_cpy(msg, "SAVED TRK 1>1", sizeof msg);
+                msg[10] = (char)('1' + from); msg[12] = (char)('1' + to);
+                ui_message(msg);
+            } else if (row == 2u) {
+                project_save(to % 4u);
+                str_cpy(msg, "SAVED PROJ 1", sizeof msg);
+                msg[11] = (char)('1' + to);
+                ui_message(msg);
+            } else {
+                song.trk_trim[to] = song.trk_trim[from];
+                song.fx_var[to][17u] = song.fx_var[from][17u];
+                song.fx_var[to][18u] = song.fx_var[from][18u];
+                str_cpy(msg, "SAVED SMP 1>1", sizeof msg);
+                msg[10] = (char)('1' + from); msg[12] = (char)('1' + to);
+                ui_message(msg);
+            }
+            autosave_now();
         } else {
-            uint32_t tr = song.sel % 5u, pt = song.pat_slot % 5u;
-            save_grid_mask = 1u << (tr * 5u + pt);
-            save_grid_col = (uint8_t)pt;
-            song.save_type = 1u;
-            open_family(FAM_SAVE);
-            song.row_cur = (uint8_t)tr;
-            song.row_top = 0;
+            for (k = 0; k < NPAGES; k++) {
+                if (PAGES[k].fam == FAM_SAVE) {
+                    ui.page = (uint8_t)k;
+                    ui.home = 0;
+                    break;
+                }
+            }
+            song.row_cur = 0u;
+            song.row_top = 0u;
         }
         ui.force = 1;
     }
@@ -2538,6 +2597,7 @@ static void ui_input(void)
             uint32_t kind = ui.confirm;
             ui.confirm = 0;
             ui.force = 1;
+
             if (kind == CF_OVR_PROJ) {                  /* overwrite: the NAME screen writes it */
                 name_open(NK_PROJ_SAVE, ui.confirm_trk & 3u);
             } else if (kind == CF_OVR_USER) {
