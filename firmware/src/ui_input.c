@@ -1671,7 +1671,6 @@ static void audilune_select_exec(void)
     } else if (fam == FAM_EDIT) {
         uint8_t sc = song.page_scope % 3u;
         if (r == 0u) {
-            edit_hist_push(t);
             if (sc == 2u) {
                 song.trk_trim[tr] = 100u;
                 song.trk_pmode[tr] = 0u;
@@ -1683,6 +1682,7 @@ static void audilune_select_exec(void)
 
                 if (save_grid_mask) {
                     uint32_t s_i;
+
                     for (s_i = 0; s_i < 32u; s_i++)
                         if ((save_grid_mask >> s_i) & 1u) step_clear(&t->step[s_i]);
                     save_grid_mask = 0u;
