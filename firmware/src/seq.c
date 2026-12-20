@@ -1257,14 +1257,16 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
 #define TRK_PAT_STEPS 128u
 #define TRK_PAT_SLOTS 10u
 typedef struct { uint8_t b[3]; } trk_pstep_t;
-static trk_pstep_t trk_pat_mem[NTRK][TRK_PAT_SLOTS][TRK_PAT_STEPS] __attribute__((section(".pool")));
+static trk_pstep_t trk_pat_lo[NTRK][6][TRK_PAT_STEPS];
+static trk_pstep_t trk_pat_hi[NTRK][4][TRK_PAT_STEPS] __attribute__((section(".pool")));
 static int16_t trk_pat_len[NTRK][TRK_PAT_SLOTS], trk_pat_div[NTRK][TRK_PAT_SLOTS];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 static volatile uint8_t pat_chain_home = 1u;
 
 static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
 {
-    return trk_pat_mem[tr % NTRK][s % TRK_PAT_SLOTS];
+    uint32_t ti = tr % NTRK, si = s % TRK_PAT_SLOTS;
+    return si < 6u ? trk_pat_lo[ti][si] : trk_pat_hi[ti][si - 6u];
 }
 
 static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
@@ -1343,6 +1345,7 @@ static trk_pstep_t mut_base[NTRK][32] __attribute__((section(".pool")));
 static uint8_t mut_vel[NTRK][32] __attribute__((section(".pool")));
 static uint8_t mut_base_preset[NTRK];
 static volatile uint8_t mut_preset_req[NTRK];
+
 static int16_t mut_base_flt[NTRK], mut_base_rev[NTRK], mut_base_bpm;
 static uint8_t mut_snap_ok[NTRK], mut_cur_amt[NTRK], mut_bars[NTRK], mut_epoch[NTRK];
 
