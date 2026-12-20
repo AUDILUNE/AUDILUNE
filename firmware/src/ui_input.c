@@ -2526,73 +2526,53 @@ static void ui_input(void)
         mod2600.view = 0u;
         song.vis_active = 0;
         if (!ui.home && cur_page()->fam == FAM_SAVE) {
-            uint32_t row = song.row_cur % 4u;
-            uint32_t from = song.save_slot % 5u;
-            uint32_t to = (song.save_slot / 5u) % 5u;
-            char msg[20];
+            uint32_t row = song.row_cur % 4u, from = song.save_slot % 5u, to = (song.save_slot / 5u) % 5u, i;
             if (row == 0u) {
-                uint32_t s_from = from % TRK_PAT_SLOTS, s_to = to % TRK_PAT_SLOTS, i;
                 fm1_irq_off();
                 trk_pat_ensure(tr);
-                if (s_from == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
-                    trk_pstep_t *cbuf = trk_pat_buf(tr, s_from);
+                if (from == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+                    trk_pstep_t *cbuf = trk_pat_buf(tr, from);
                     for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&cbuf[i], &trk[tr].step[i]);
-                    trk_pat_len[tr][s_from] = trk[tr].p[P_SLEN];
-                    trk_pat_div[tr][s_from] = trk[tr].p[P_SDIV];
+                    trk_pat_len[tr][from] = trk[tr].p[P_SLEN];
+                    trk_pat_div[tr][from] = trk[tr].p[P_SDIV];
                 }
-                memcpy(trk_pat_buf(tr, s_to), trk_pat_buf(tr, s_from), sizeof(trk_pstep_t) * TRK_PAT_STEPS);
-                trk_pat_len[tr][s_to] = trk_pat_len[tr][s_from];
-                trk_pat_div[tr][s_to] = trk_pat_div[tr][s_from];
-                if (s_to == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
-                    const trk_pstep_t *dbuf = trk_pat_buf(tr, s_to);
+                memcpy(trk_pat_buf(tr, to), trk_pat_buf(tr, from), sizeof(trk_pstep_t) * TRK_PAT_STEPS);
+                trk_pat_len[tr][to] = trk_pat_len[tr][from];
+                trk_pat_div[tr][to] = trk_pat_div[tr][from];
+                if (to == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+                    const trk_pstep_t *dbuf = trk_pat_buf(tr, to);
                     for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_unpack(&trk[tr].step[i], &dbuf[i]);
-                    trk[tr].p[P_SLEN] = trk_pat_len[tr][s_to];
-                    trk[tr].p[P_SDIV] = trk_pat_div[tr][s_to];
+                    trk[tr].p[P_SLEN] = trk_pat_len[tr][to];
+                    trk[tr].p[P_SDIV] = trk_pat_div[tr][to];
                 }
                 fm1_irq_on();
-                str_cpy(msg, "SAVED PAT 1>1", sizeof msg);
-                msg[10] = (char)('1' + from); msg[12] = (char)('1' + to);
-                ui_message(msg);
+                ui_message("SAVED PAT");
             } else if (row == 1u) {
-                track_t *src_t = &trk[from], *dst_t = &trk[to];
                 fm1_irq_off();
-                dst_t->eng_req = src_t->eng_req;
-                dst_t->preset = src_t->preset;
-                memcpy(dst_t->p, src_t->p, sizeof dst_t->p);
-                memcpy(dst_t->step, src_t->step, sizeof dst_t->step);
+                trk[to].eng_req = trk[from].eng_req;
+                trk[to].preset = trk[from].preset;
+                memcpy(trk[to].p, trk[from].p, sizeof trk[to].p);
+                memcpy(trk[to].step, trk[from].step, sizeof trk[to].step);
                 trk_pat_init[to] = 0u;
                 fm1_irq_on();
-                str_cpy(msg, "SAVED TRK 1>1", sizeof msg);
-                msg[10] = (char)('1' + from); msg[12] = (char)('1' + to);
-                ui_message(msg);
+                ui_message("SAVED TRK");
             } else if (row == 2u) {
                 project_save(to % 4u);
-                str_cpy(msg, "SAVED PROJ 1", sizeof msg);
-                msg[11] = (char)('1' + to);
-                ui_message(msg);
             } else {
                 song.trk_trim[to] = song.trk_trim[from];
                 song.fx_var[to][17u] = song.fx_var[from][17u];
                 song.fx_var[to][18u] = song.fx_var[from][18u];
-                str_cpy(msg, "SAVED SMP 1>1", sizeof msg);
-                msg[10] = (char)('1' + from); msg[12] = (char)('1' + to);
-                ui_message(msg);
+                ui_message("SAVED SMP");
             }
         } else {
-            for (k = 0; k < NPAGES; k++) {
-                if (PAGES[k].fam == FAM_SAVE) {
-                    ui.page = (uint8_t)k;
-                    ui.home = 0;
-                    break;
-                }
-            }
-            song.row_cur = 0u;
-            song.row_top = 0u;
+            for (k = 0; k < NPAGES; k++)
+                if (PAGES[k].fam == FAM_SAVE) { ui.page = (uint8_t)k; ui.home = 0; break; }
+            song.row_cur = song.row_top = 0u;
         }
-
         ui.force = 1;
     }
     if (ui.confirm) {                                   /* OCT- cancels, OCT+ does it; nothing else reacts */
+
         if (oct & 2u) {
             uint32_t kind = ui.confirm;
             ui.confirm = 0;
