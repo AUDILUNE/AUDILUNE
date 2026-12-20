@@ -1554,26 +1554,6 @@ static uint32_t audilune_fx_row(uint32_t raw)
     return (r == 21u) ? 19u : (r >= 19u) ? (r + 1u) : r;
 }
 
-static step_t edit_hist[3][32];
-static uint8_t edit_hist_cnt, edit_hist_idx;
-
-static void edit_hist_push(const track_t *t)
-{
-    uint32_t i;
-    if (edit_hist_idx < 2u)
-        edit_hist_idx++;
-    else {
-
-        uint32_t k;
-        for (k = 0; k < 2u; k++)
-            for (i = 0; i < 32u; i++)
-                edit_hist[k][i] = edit_hist[k + 1u][i];
-    }
-    for (i = 0; i < 32u; i++)
-        edit_hist[edit_hist_idx][i] = t->step[i];
-    edit_hist_cnt = edit_hist_idx;
-}
-
 static void audilune_select_exec(void)
 {
 
@@ -1593,6 +1573,7 @@ static void audilune_select_exec(void)
             else if (song.fx_var[tr][18u] == 2u) ui_message("MAN TAP CHOP");
             else ui_message("TRIM MODE");
         }
+
         ui.force = 1;
         return;
     }
