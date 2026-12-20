@@ -1317,6 +1317,41 @@ static void trk_pat_ensure(uint32_t tr)
     }
 }
 
+static uint8_t trk_lock;
+static uint8_t copy_mode, copy_trk, copy_pat, copy_step;
+static step_t copy_step_buf;
+static uint8_t trk_chain_slot[NTRK][16];
+static uint8_t trk_chain_bars[NTRK][16];
+static uint8_t trk_chain_len[NTRK];
+static uint8_t trk_chain_pos[NTRK];
+static uint8_t trk_chain_cnt[NTRK];
+static uint8_t trk_chain_hist_slot[3][NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_chain_hist_bars[3][NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_chain_hist_len[3][NTRK];
+
+static uint8_t trk_chain_hist_idx, trk_chain_hist_cnt;
+
+static uint8_t trk_pchain_eng[NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_pchain_pre[NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_pchain_bars[NTRK][16] __attribute__((section(".pool")));
+static uint8_t trk_pchain_len[NTRK];
+static uint8_t trk_pchain_pos[NTRK];
+static uint8_t trk_pchain_cnt[NTRK];
+static uint8_t trk_pchain_req[NTRK];
+
+static trk_pstep_t mut_base[NTRK][32] __attribute__((section(".pool")));
+static uint8_t mut_vel[NTRK][32] __attribute__((section(".pool")));
+static uint8_t mut_base_preset[NTRK];
+static volatile uint8_t mut_preset_req[NTRK];
+static int16_t mut_base_flt[NTRK], mut_base_rev[NTRK], mut_base_bpm;
+static uint8_t mut_snap_ok[NTRK], mut_cur_amt[NTRK], mut_bars[NTRK], mut_epoch[NTRK];
+
+static int mut_step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }
+static void mut_step_clear(step_t *st) { memset(st, 0, sizeof(step_t)); st->time = ST_REST; }
+static void mut_restore_steps(uint32_t tr)
+{
+    uint32_t i;
+    for (i = 0; i < 32u; i++) {
         trk_pat_unpack(&trk[tr].step[i], &mut_base[tr][i]);
         trk[tr].step[i].vel = mut_vel[tr][i] ? mut_vel[tr][i] : 96u;
     }
@@ -1326,6 +1361,7 @@ static uint8_t mut_scale_deg(const track_t *t, int32_t base_note, int32_t deg)
 {
     uint16_t mask = SCALE_MASK[(uint32_t)t->p[P_SCALE] % 22u];
     int32_t root = t->p[P_ROOT] % 12, n = clamp(base_note, 28, 104);
+
     int32_t dir = deg >= 0 ? 1 : -1, left = deg >= 0 ? deg : -deg;
     while (left > 0 && n > 28 && n < 104) {
         n += dir;
