@@ -1254,8 +1254,8 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
     }
 }
 
-#define TRK_PAT_STEPS 64u
-#define TRK_PAT_SLOTS 8u
+#define TRK_PAT_STEPS 48u
+#define TRK_PAT_SLOTS 16u
 typedef struct { uint8_t n0, n1, hit, meta; } trk_pstep_t;
 static trk_pstep_t trk_pat_mem[NTRK][TRK_PAT_SLOTS][TRK_PAT_STEPS];
 static int16_t trk_pat_len[NTRK][TRK_PAT_SLOTS], trk_pat_div[NTRK][TRK_PAT_SLOTS];
@@ -1328,6 +1328,7 @@ static uint8_t trk_chain_cnt[NTRK];
 static uint8_t trk_chain_hist_slot[3][NTRK][16] __attribute__((section(".pool")));
 static uint8_t trk_chain_hist_bars[3][NTRK][16] __attribute__((section(".pool")));
 static uint8_t trk_chain_hist_len[3][NTRK];
+
 static uint8_t trk_chain_hist_idx, trk_chain_hist_cnt;
 
 static uint8_t trk_pchain_eng[NTRK][16] __attribute__((section(".pool")));
@@ -1571,7 +1572,6 @@ static void trk_pat_apply(uint32_t tr, uint32_t dst)
     trk_pat_cur[tr] = (uint8_t)dst;
     trk_pat_next[tr] = 0u;
 }
-
 static int trk_pat_has_notes(uint32_t tr, uint32_t s)
 {
     uint32_t i;
@@ -1594,15 +1594,8 @@ static int trk_pat_has_notes(uint32_t tr, uint32_t s)
 
 static uint32_t trk_pat_avail(uint32_t tr)
 {
-    uint32_t s, highest = 0u, any = 0u;
-    for (s = 0; s < TRK_PAT_SLOTS; s++) {
-        if (trk_pat_has_notes(tr, s)) {
-            highest = s;
-            any = 1u;
-        }
-    }
-    if (!any) return 1u;
-    return (highest + 2u) <= TRK_PAT_SLOTS ? (highest + 2u) : TRK_PAT_SLOTS;
+    (void)tr;
+    return TRK_PAT_SLOTS;
 }
 
 /* step seq_idx starts (seq_tick; top: PLAY's or a SONG section's first): a loop's first counts it (seq_cond_miss), a
@@ -1616,12 +1609,17 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
                 trk_pat_apply(tr, (uint32_t)trk_pat_next[tr] - 1u);
                 len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
             } else if (pat_chain_home && !(song.rec & (1u << tr))) {
-                uint32_t avail = trk_pat_avail(tr);
-                uint32_t span = (avail > 1u) ? (trk_pat_has_notes(tr, avail - 1u) ? avail : (avail - 1u)) : 1u;
-                if (span > 1u) {
-                    uint32_t cur = trk_pat_cur[tr] % span;
-                    uint32_t dst = (cur + 1u) % span;
-                    if (dst != (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+                uint32_t cur = trk_pat_cur[tr] % TRK_PAT_SLOTS;
+                uint32_t k, dst = cur;
+                for (k = 1u; k < TRK_PAT_SLOTS; k++) {
+                    uint32_t cand = (cur + k) % TRK_PAT_SLOTS;
+                    if (trk_pat_has_notes(tr, cand)) {
+                        dst = cand;
+                        break;
+                    }
+                }
+                if (dst != cur) {
+
                         trk_pat_apply(tr, dst);
                         len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
                     }
