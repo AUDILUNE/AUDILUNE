@@ -3071,18 +3071,7 @@ static void ui_input(void)
                             }
                             fm1_irq_on();
                         }
-                        ui_say("PAT ", (char[]){(char)('A' + trk_pat_slot[tr]), 0});
-                    } else if (cat == 7u) {
-                        uint32_t u = first_pick ? 0u : ((user_idx[tr] + (dir > 0 ? 1u : 7u)) % 8u);
-                        user_idx[tr] = (uint8_t)u;
-                        up_ui(0u, u);
-                        ui_say("TRK ", (char[]){(char)('1' + u), 0});
-                    } else if (cat == 8u) {
-                        uint32_t sl = first_pick ? 0u : ((user_idx[tr] + (dir > 0 ? 1u : 4u)) % 5u);
-                        user_idx[tr] = (uint8_t)sl;
-                        song.load_slot = (uint8_t)sl;
-                        project_load(sl % 4u);
-                        ui_say("PROJ ", (char[]){(char)('1' + sl), 0});
+                        ui_say("PAT ", (char[]){(char)('1' + trk_pat_slot[tr]), 0});
                     } else if (cat == 9u) {
                         uint32_t smp = first_pick ? 0u : ((((song.rec_src >> 4) & 7u) + (dir > 0 ? 1u : 7u)) & 7u);
                         uint32_t ei;
@@ -3090,6 +3079,7 @@ static void ui_input(void)
 
                         for (ei = 0; ei < NENGINES; ei++) {
                             if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
+
                                 if (TSEL->eng_req != ei) select_engine(ei);
                                 break;
                             }
