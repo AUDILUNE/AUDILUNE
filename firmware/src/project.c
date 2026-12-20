@@ -1185,14 +1185,16 @@ static void project_load(uint32_t slot)
     song.load_slot = (uint8_t)sl;
     song.save_slot = (uint8_t)sl;
 #if FELUCCA_FLASH
-    if (flash_ok && !proj_import(&proj_scratch, &proj_slot[sl & 3u], sizeof(project_store_t))) proj_fetch(sl & 3u);
+    if (sl < 4u && flash_ok && !proj_import(&proj_scratch, &proj_slot[sl], sizeof(project_store_t))) proj_fetch(sl);
 #endif
-    if (!proj_import(&proj_scratch, &proj_slot[sl & 3u], sizeof(project_store_t))) {
-        ui_message("EMPTY SLOT");
+    if (sl >= 4u || !proj_import(&proj_scratch, &proj_slot[sl], sizeof(project_store_t))) {
+        project_new();
+        ui_message("EMPTY PROJ");
         autosave_now();
         return;
     }
     proj_bound(&proj_scratch);                          /* a retained RAM slot of an older format: as from flash */
+    proj_scratch.sum = proj_sum(&proj_scratch);
     if (!project_restore_runtime(&proj_scratch)) {
         proj_cur = (uint8_t)(sl & 3u);
         pat_from_set((sl & 3u) + 1u);
@@ -1203,6 +1205,7 @@ static void project_load(uint32_t slot)
 /* settings + learned panel table: one flash object. The flash copy wins at
  * boot (the .noinit copies are garbage after a power-off). */
 #include "settings_persist.c"
+
 #if FELUCCA_FLASH && FELUCCA_SLICE
 #include "slice_store.c"                          /* SLICE's MAN slices, kept in the user slots */
 #endif
@@ -1477,6 +1480,7 @@ static int autosave_boot(int allowed)
         if (n > 0 && proj_import(&proj_scratch, &proj_wire, n)) {
             uint8_t saved_slot = (uint8_t)(proj_scratch.rsv % 5u);
             proj_bound(&proj_scratch);
+            proj_scratch.sum = proj_sum(&proj_scratch);
             if (!project_restore_runtime(&proj_scratch)) {
                 song.load_slot = saved_slot;
                 song.save_slot = saved_slot;
@@ -1490,6 +1494,7 @@ static int autosave_boot(int allowed)
 #endif
 
     as.saved = as.seen = autosave_sig();
+
     as.t = fm1_ms;
     proj_kept_now();
     return rc;
