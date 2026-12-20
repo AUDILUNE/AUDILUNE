@@ -1254,41 +1254,40 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
     }
 }
 
-#define TRK_PAT_STEPS 32u
-#define TRK_PAT_SLOTS 16u
-typedef struct { uint8_t n0, n1, hit, meta; } trk_pstep_t;
-static trk_pstep_t trk_pat_mem[NTRK][TRK_PAT_SLOTS][TRK_PAT_STEPS];
+#define TRK_PAT_STEPS 128u
+#define TRK_PAT_SLOTS 10u
+typedef struct { uint8_t b[3]; } trk_pstep_t;
+static trk_pstep_t trk_pat_mem[NTRK][TRK_PAT_SLOTS][TRK_PAT_STEPS] __attribute__((section(".pool")));
 static int16_t trk_pat_len[NTRK][TRK_PAT_SLOTS], trk_pat_div[NTRK][TRK_PAT_SLOTS];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 static volatile uint8_t pat_chain_home = 1u;
 
 static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
-
 {
     return trk_pat_mem[tr % NTRK][s % TRK_PAT_SLOTS];
 }
 
 static void trk_pat_pack(trk_pstep_t *d, const step_t *s)
 {
-    d->n0 = s->note[0];
-
-
-    d->n1 = s->note[1];
-    d->hit = s->hit;
-
-    d->meta = (uint8_t)(((s->n > 2u ? 2u : s->n) & 3u) | ((s->time & 3u) << 3) | ((s->flags & 3u) << 5));
+    uint32_t v = ((uint32_t)(s->note[0] & 0x7Fu)) |
+                 ((uint32_t)(s->note[1] & 0x7Fu) << 7) |
+                 ((uint32_t)(s->hit & 0x3Fu) << 14) |
+                 ((uint32_t)((s->n > 2u ? 2u : s->n) & 3u) << 20) |
+                 ((uint32_t)(s->time & 3u) << 22);
+    d->b[0] = (uint8_t)v;
+    d->b[1] = (uint8_t)(v >> 8);
+    d->b[2] = (uint8_t)(v >> 16);
 }
 
 static void trk_pat_unpack(step_t *d, const trk_pstep_t *s)
 {
+    uint32_t v = (uint32_t)s->b[0] | ((uint32_t)s->b[1] << 8) | ((uint32_t)s->b[2] << 16);
     memset(d, 0, sizeof *d);
-    d->note[0] = s->n0;
-
-    d->note[1] = s->n1;
-    d->hit = s->hit;
-    d->n = s->meta & 3u;
-    d->time = (s->meta >> 3) & 3u;
-    d->flags = (s->meta >> 5) & 3u;
+    d->note[0] = (uint8_t)(v & 0x7Fu);
+    d->note[1] = (uint8_t)((v >> 7) & 0x7Fu);
+    d->hit = (uint8_t)((v >> 14) & 0x3Fu);
+    d->n = (uint8_t)((v >> 20) & 3u);
+    d->time = (uint8_t)((v >> 22) & 3u);
     d->vel = 96u;
     d->probability = 100u;
 }
@@ -1308,9 +1307,9 @@ static void trk_pat_ensure(uint32_t tr)
             trk_pat_div[tr][0] = t->p[P_SDIV];
         } else {
             for (i = 0; i < TRK_PAT_STEPS; i++) {
-                memset(&buf[i], 0, sizeof(trk_pstep_t));
-                buf[i].meta = (uint8_t)(ST_REST << 3);
-
+                buf[i].b[0] = 0u;
+                buf[i].b[1] = 0u;
+                buf[i].b[2] = (uint8_t)(ST_REST << 6);
             }
             trk_pat_len[tr][s] = 16;
             trk_pat_div[tr][s] = t->p[P_SDIV];
@@ -1318,41 +1317,6 @@ static void trk_pat_ensure(uint32_t tr)
     }
 }
 
-static uint8_t trk_lock;
-static uint8_t copy_mode, copy_trk, copy_pat, copy_step;
-static step_t copy_step_buf;
-static uint8_t trk_chain_slot[NTRK][16];
-static uint8_t trk_chain_bars[NTRK][16];
-static uint8_t trk_chain_len[NTRK];
-static uint8_t trk_chain_pos[NTRK];
-static uint8_t trk_chain_cnt[NTRK];
-static uint8_t trk_chain_hist_slot[3][NTRK][16] __attribute__((section(".pool")));
-static uint8_t trk_chain_hist_bars[3][NTRK][16] __attribute__((section(".pool")));
-static uint8_t trk_chain_hist_len[3][NTRK];
-
-static uint8_t trk_chain_hist_idx, trk_chain_hist_cnt;
-
-static uint8_t trk_pchain_eng[NTRK][16] __attribute__((section(".pool")));
-static uint8_t trk_pchain_pre[NTRK][16] __attribute__((section(".pool")));
-static uint8_t trk_pchain_bars[NTRK][16] __attribute__((section(".pool")));
-static uint8_t trk_pchain_len[NTRK];
-static uint8_t trk_pchain_pos[NTRK];
-static uint8_t trk_pchain_cnt[NTRK];
-static uint8_t trk_pchain_req[NTRK];
-
-static trk_pstep_t mut_base[NTRK][32] __attribute__((section(".pool")));
-static uint8_t mut_vel[NTRK][32] __attribute__((section(".pool")));
-static uint8_t mut_base_preset[NTRK];
-static volatile uint8_t mut_preset_req[NTRK];
-static int16_t mut_base_flt[NTRK], mut_base_rev[NTRK], mut_base_bpm;
-static uint8_t mut_snap_ok[NTRK], mut_cur_amt[NTRK], mut_bars[NTRK], mut_epoch[NTRK];
-
-static int mut_step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }
-static void mut_step_clear(step_t *st) { memset(st, 0, sizeof(step_t)); st->time = ST_REST; }
-static void mut_restore_steps(uint32_t tr)
-{
-    uint32_t i;
-    for (i = 0; i < 32u; i++) {
         trk_pat_unpack(&trk[tr].step[i], &mut_base[tr][i]);
         trk[tr].step[i].vel = mut_vel[tr][i] ? mut_vel[tr][i] : 96u;
     }
@@ -1586,14 +1550,17 @@ static int trk_pat_has_notes(uint32_t tr, uint32_t s)
         return 0;
     } else {
         const trk_pstep_t *buf = trk_pat_buf(tr, s);
-        for (i = 0; i < TRK_PAT_STEPS; i++)
-            if (((buf[i].meta >> 3) & 3u) == ST_NOTE && ((buf[i].meta & 3u) || buf[i].hit))
+        for (i = 0; i < TRK_PAT_STEPS; i++) {
+            uint32_t v = (uint32_t)buf[i].b[0] | ((uint32_t)buf[i].b[1] << 8) | ((uint32_t)buf[i].b[2] << 16);
+            if (((v >> 22) & 3u) == ST_NOTE && (((v >> 20) & 3u) || ((v >> 14) & 0x3Fu)))
                 return 1;
+        }
         return 0;
     }
 }
 
 static uint32_t trk_pat_avail(uint32_t tr)
+
 {
     (void)tr;
     return TRK_PAT_SLOTS;
