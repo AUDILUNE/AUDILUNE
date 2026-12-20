@@ -1548,56 +1548,7 @@ static uint32_t audilune_page_total(uint32_t fam)
 
 static int up_store_cat(uint32_t k, const char *name, uint32_t cat);
 
-static __attribute__((noinline)) void audilune_save_exec(void)
-{
-    static const char *const SN[4] = {"PAT", "TRK", "PROJ", "SMP"};
-    uint32_t row = song.row_cur % 4u;
-    uint32_t from = song.save_slot % 5u;
-    uint32_t to = (song.save_slot / 5u) % 5u;
-    uint32_t tr = song.sel % NTRK, k;
-    char msg[24];
-    if (row == 0u) {
-        fm1_irq_off();
-        trk_pat_ensure(tr);
-        if (from != (trk_pat_cur[tr] % 5u)) trk_pat_apply(tr, from);
-        trk_pat_cur[tr] = (uint8_t)to;
-        trk_pat_slot[tr] = (uint8_t)to;
-        song.pat_slot = (uint8_t)to;
-        trk_pat_len[tr][to] = trk[tr].p[P_SLEN];
-        trk_pat_div[tr][to] = trk[tr].p[P_SDIV];
-        {
-            trk_pstep_t *dbuf = trk_pat_buf(tr, to);
-            for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_pack(&dbuf[k], &trk[tr].step[k]);
-        }
-        fm1_irq_on();
-    } else if (row == 1u) {
-        uint8_t saved_sel = song.sel;
-        song.sel = (uint8_t)(from % NTRK);
-        up_store_cat(to, 0, 0);
-        song.sel = saved_sel;
-    } else if (row == 2u) {
-        song.load_slot = (uint8_t)to;
-        project_save(to % 4u);
-    } else {
-        song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | ((to & 7u) << 4));
-
-    }
-    str_cpy(msg, "SAVED ", sizeof msg);
-    str_cpy(msg + 6, SN[row], sizeof msg - 6);
-    {
-        uint32_t l = str_len(msg);
-        msg[l++] = ' ';
-        msg[l++] = (char)('1' + from);
-        msg[l++] = '>';
-        msg[l++] = (char)('1' + to);
-        msg[l] = 0;
-    }
-    open_family(FAM_HOME);
-    ui_message(msg);
-}
-
 static uint32_t audilune_fx_row(uint32_t raw)
-
 {
     uint32_t r = (song.page_scope != 0u && raw >= 15u) ? ((raw + 1u) % 22u) : (raw % 22u);
     return (r == 21u) ? 19u : (r >= 19u) ? (r + 1u) : r;
@@ -1610,9 +1561,9 @@ static void edit_hist_push(const track_t *t)
 {
     uint32_t i;
     if (edit_hist_idx < 2u)
-
         edit_hist_idx++;
     else {
+
         uint32_t k;
         for (k = 0; k < 2u; k++)
             for (i = 0; i < 32u; i++)
