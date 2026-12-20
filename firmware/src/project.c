@@ -1405,7 +1405,6 @@ static uint32_t autosave_sig(void)
     h = as_mix(h, &chain_config, sizeof chain_config);
     return as_mix(h, proj_name, sizeof proj_name);
 }
-
 static uint32_t proj_kept;
 static void proj_kept_now(void) { proj_kept = autosave_sig(); }
 static int proj_changed(void) { return autosave_sig() != proj_kept; }
@@ -1418,6 +1417,14 @@ static int autosave_quiet(void)
     return 1;
 }
 
+static void autosave_hold(void) { as.t = fm1_ms; }   /* the editor's transfers: their staging RAM is proj_wire */
+
+/* main loop, every pass (after settings_poll) */
+static void autosave_poll(void)
+{
+#if FELUCCA_FLASH
+    uint32_t sig;
+    if (!flash_ok || fm1_ms - as.poll < 80u)
         return;
     as.poll = fm1_ms;
     sig = autosave_sig();
@@ -1434,6 +1441,7 @@ static int autosave_quiet(void)
 }
 
 static void autosave_now(void)
+
 {
 #if FELUCCA_FLASH
     uint32_t sl = song.load_slot % 5u;
