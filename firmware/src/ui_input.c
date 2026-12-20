@@ -2578,7 +2578,6 @@ static void ui_input(void)
                 msg[10] = (char)('1' + from); msg[12] = (char)('1' + to);
                 ui_message(msg);
             }
-            autosave_now();
         } else {
             for (k = 0; k < NPAGES; k++) {
                 if (PAGES[k].fam == FAM_SAVE) {
@@ -2590,6 +2589,7 @@ static void ui_input(void)
             song.row_cur = 0u;
             song.row_top = 0u;
         }
+
         ui.force = 1;
     }
     if (ui.confirm) {                                   /* OCT- cancels, OCT+ does it; nothing else reacts */
