@@ -2731,28 +2731,12 @@ static void ui_input(void)
                         pb == B_EDIT ? FAM_EDIT : pb == B_SEQ ? FAM_SEQ : pb == B_ARP ? FAM_ARP :
                         pb == B_GLO ? FAM_GLO : FAM_HOME);
             ui.force = 1;
-
         }
-    if (save == BT_TAP) {
-        song.vis_active = 0;
-        song.vis_mode = 0;
-        song.rec_src &= 1u;
-        if (cur_fam() == FAM_SAVE) {
-            audilune_save_exec();
-        } else {
-            uint32_t tr = song.sel % NTRK;
-            uint32_t def_s = trk_pat_slot[tr] % 5u;
-            song.save_slot = (uint8_t)(def_s + def_s * 5u);
-            song.row_cur = 0;
-            song.row_top = 0;
-            open_family(FAM_SAVE);
-        }
-        ui.force = 1;
-    }
 
     if (act_cols() && (oct & 2u)) {                     /* action pages: OCT+ does the picked action, */
         act_do();
     } else if (act_cols() && (oct & 1u)) {              /* OCT- drops it, or (none picked) goes HOME */
+
         if (cur_page()->graph != GR_PATS && ui.act)
             ui.act = 0;
         else
