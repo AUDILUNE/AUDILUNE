@@ -2279,10 +2279,16 @@ static void audilune_draw_5row(uint16_t acc)
         } else if (fam == FAM_HOME) {
             const track_t *t = &trk[idx];
             int muted = t->p[P_MUTE] != 0;
-            uint16_t row_fg = (is_copied || is_cur) ? acc_fg : (locked ? bg : white);
+            int at_cur = (idx == cur) && (i < total);
+            uint16_t base_bg = is_copied ? copy_acc : (locked ? white : bg);
+            uint16_t row_fg = is_copied ? acc_fg : (locked ? bg : white);
+            uint16_t trk_fg = at_cur ? acc_fg : (muted ? dim : row_fg);
             uint16_t fg = muted ? dim : row_fg;
+            rbg = base_bg;
+            cv_rect(0, 0, 232, rh, base_bg);
+            if (at_cur) cv_rect(0, 1, 50, 23, acc);
             lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + idx); lbl[5] = 0;
-            cv_text(0, 4, &AF_M, lbl, fg);
+            cv_text(2, 4, &AF_M, lbl, trk_fg);
             if ((idx == cur) && ui.msg_t && ui.msg[0]) {
                 str_cpy(sub, ui.msg, sizeof sub);
                 audilune_caps(sub);
@@ -2293,21 +2299,22 @@ static void audilune_draw_5row(uint16_t acc)
             {
                 char fit[16];
                 text_fit(fit, sizeof fit, sub[0] ? sub : "---", &AF_M, 102);
-                cv_text_in(54, 4, 104, &AF_M, fit, fg, rbg);
+                cv_text_in(54, 4, 104, &AF_M, fit, fg, base_bg);
             }
-            if (muted) cv_text_r(232, 4, &AF_M, "MUTE", dim, rbg);
+            if (muted) cv_text_r(232, 4, &AF_M, "MUTE", dim, base_bg);
             else {
                 int32_t pct = (int32_t)trk_level(idx) * 100 / 127;
                 int32_t vw;
                 fmt_int(val, pct);
                 str_cpy(val + str_len(val), "%", 2);
                 vw = text_w(&AF_M, val);
-                cv_text_r(232 - vw - 3, 6, &AF_S, "VOL", row_fg, rbg);
-                cv_text_r(232, 4, &AF_M, val, row_fg, rbg);
+                cv_text_r(232 - vw - 3, 6, &AF_S, "VOL", row_fg, base_bg);
+                cv_text_r(232, 4, &AF_M, val, row_fg, base_bg);
             }
-            cv_rect(0, 26, 232, 4, sel ? 0xCE59u : 0x18E3u);
+            cv_rect(0, 26, 232, 4, (locked || at_cur) ? 0xCE59u : 0x18E3u);
             {
                 uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
+
 
                 uint32_t pos = song.playing ? ((t->seq_idx % len) + 1u) * 232u / len : 0u;
                 if (pos) cv_rect(0, 26, (int32_t)pos, 4, muted ? dim : (sel ? bg : acc));
