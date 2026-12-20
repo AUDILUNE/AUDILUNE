@@ -1626,7 +1626,6 @@ static void audilune_select_exec(void)
     } else if (fam == FAM_HOME) {
         t->p[P_MUTE] = t->p[P_MUTE] ? 0 : 1;
     } else if (fam == FAM_SEQ) {
-        edit_hist_push(t);
         if (drum_track(t)) {
             uint32_t ln = ui.lane % DV_NLANE, si = ui.cursor % NSTEP;
             grid_hit(t, si, ln, !((step_lanes(&t->step[si]) >> ln) & 1u));
