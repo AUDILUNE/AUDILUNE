@@ -2745,7 +2745,6 @@ static void ui_input(void)
                         copy_step_buf = trk[tr].step[si];
                         ui_message("STEP COPIED");
                     } else {
-                        edit_hist_push(&trk[tr]);
                         trk[tr].step[si] = copy_step_buf;
                         copy_mode = 0u;
                         ui_message("STEP PASTED");
@@ -2756,6 +2755,7 @@ static void ui_input(void)
         } else {
             ed_hold_t0 = 0;
         }
+
     }
     {   /* Hold FX button (>450 ms) on FX page resets the currently selected effect to 0 */
         static uint32_t fx_hold_t0;
