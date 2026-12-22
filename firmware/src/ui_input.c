@@ -2687,6 +2687,8 @@ static void ui_input(void)
             }
             song.row_cur = 0;
             song.row_top = 0;
+            if (pb == B_HOME)
+                autosave_req = 1u;
             open_family(pb == B_ENV ? FAM_ENV : pb == B_LFO ? FAM_LFO : pb == B_FX ? FAM_FX :
                         pb == B_EDIT ? FAM_EDIT : pb == B_SEQ ? FAM_SEQ : pb == B_ARP ? FAM_ARP :
                         pb == B_GLO ? FAM_GLO : FAM_HOME);
@@ -2699,8 +2701,10 @@ static void ui_input(void)
 
         if (cur_page()->graph != GR_PATS && ui.act)
             ui.act = 0;
-        else
+        else {
+            autosave_req = 1u;
             go_home();
+        }
     } else if (ui.ml.on && oct) {                          /* MIDI LEARN: OCT- clears the picked CC, OCT+ done */
         ml_oct(oct);
     }
