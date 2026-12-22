@@ -1262,8 +1262,10 @@ static trk_pstep_t trk_pat_hi[NTRK][1][TRK_PAT_STEPS] __attribute__((section(".p
 static int16_t trk_pat_len[NTRK][TRK_PAT_SLOTS], trk_pat_div[NTRK][TRK_PAT_SLOTS];
 static uint8_t trk_pat_init[NTRK], trk_pat_cur[NTRK], trk_pat_next[NTRK];
 static volatile uint8_t pat_chain_home = 1u;
+static volatile uint8_t autosave_req;
 
 static trk_pstep_t *trk_pat_buf(uint32_t tr, uint32_t s)
+
 {
     uint32_t ti = tr % NTRK, si = s % TRK_PAT_SLOTS;
     return si < 9u ? trk_pat_lo[ti][si] : trk_pat_hi[ti][0];
