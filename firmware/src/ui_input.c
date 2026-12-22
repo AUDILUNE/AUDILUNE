@@ -608,6 +608,7 @@ static int rec_tap(void)                                /* 1: the arming changed
     ui.entry_open = 0;
 
     motion_unguard(f);
+    autosave_req = 1u;
     ui.force = 1;
     ui_say(song.rec & bit ? "REC ARMED T" : "REC OFF T", (char[]){(char)('1' + song.sel), 0});
     return 1;
@@ -618,6 +619,7 @@ static int live_rec_sel(void)
 {
     return (((song.rec & ~step_record_mask) >> song.sel) & 1u) && (song.playing || transport_req == 1u || seq_counting());
 }
+
 
 /* SEQ held + REC tapped on the piano roll: choose cursor entry independently
  * of transport. Changing mode with held input notes would split their recording. */
