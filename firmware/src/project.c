@@ -1424,7 +1424,14 @@ static void autosave_poll(void)
 {
 #if FELUCCA_FLASH
     uint32_t sig;
-    if (!flash_ok || fm1_ms - as.poll < 80u)
+    if (!flash_ok)
+        return;
+    if (autosave_req) {
+        autosave_req = 0u;
+        autosave_now();
+        return;
+    }
+    if (fm1_ms - as.poll < 80u)
         return;
     as.poll = fm1_ms;
     sig = autosave_sig();
@@ -1443,6 +1450,7 @@ static void autosave_poll(void)
 static void autosave_now(void)
 
 {
+
 #if FELUCCA_FLASH
     uint32_t sl = song.load_slot % 5u;
     if (!flash_ok)
