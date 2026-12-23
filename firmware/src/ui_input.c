@@ -1978,14 +1978,17 @@ static void audilune_knob3_turn(int32_t s)
                     trk[k].p[P_SLEN] = (int16_t)nxt;
             if (ui.cursor >= nxt) ui.cursor = (uint8_t)(nxt - 1u);
 
-        } else if (r == 5u) {
+        } else if (r == 6u) {
+            t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (s > 0 ? 1 : 9)) % 10);
+        } else if (r == 7u) {
             t->p[P_ROOT] = (int16_t)((t->p[P_ROOT] + (s > 0 ? 1 : 11)) % 12);
             if (!t->p[P_QUANT]) t->p[P_QUANT] = 1;
-        } else if (r == 6u) {
+        } else if (r == 8u) {
             t->p[P_SCALE] = (int16_t)((t->p[P_SCALE] + (s > 0 ? 1 : 21)) % 22);
             if (!t->p[P_QUANT]) t->p[P_QUANT] = 1;
         } else if (r == 9u) t->p[P_TRANS] = (int16_t)clamp(t->p[P_TRANS] + s, -24, 24);
         else if (r == 11u) t->p[P_SGATE] = (int16_t)clamp(t->p[P_SGATE] + d, 1, 127);
+
     } else if (fam == FAM_SAVE) {
         uint32_t from = ((song.save_slot % 5u) + (s > 0 ? 1u : 4u)) % 5u;
         uint32_t to = (song.save_slot / 5u) % 5u;
