@@ -888,7 +888,7 @@ typedef struct {
 
 
 } al_fx_t;
-static al_fx_t al_fx[NTRK] __attribute__((section(".pool")));
+static al_fx_t al_fx[NTRK];
 
 static __attribute__((noinline, section(".pool"))) void audilune_track_fx(track_t *t, int32_t *b, uint32_t n)
 {
