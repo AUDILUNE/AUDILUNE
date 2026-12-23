@@ -2724,10 +2724,10 @@ static void ui_input(void)
                 ed_hold_t0 |= 2u;
                 ui.pg_down &= (uint16_t)~(1u << ed_id);
                 if (ui.home || efam == FAM_HOME) {
-                    uint32_t slot = trk_pat_slot[tr] % 5u, k;
+                    uint32_t slot = trk_pat_slot[tr] % TRK_PAT_SLOTS, k;
                     fm1_irq_off();
                     trk_pat_ensure(tr);
-                    if (slot == (trk_pat_cur[tr] % 5u)) {
+                    if (slot == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
                         trk_pstep_t *cbuf = trk_pat_buf(tr, slot);
                         for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_pack(&cbuf[k], &trk[tr].step[k]);
                         trk_pat_len[tr][slot] = trk[tr].p[P_SLEN];
@@ -2746,10 +2746,13 @@ static void ui_input(void)
                         for (k = 0; k < TRK_PAT_STEPS; k++) dbuf[k] = sbuf[k];
                         trk_pat_len[tr][slot] = trk_pat_len[copy_trk][copy_pat];
                         trk_pat_div[tr][slot] = trk_pat_div[copy_trk][copy_pat];
-                        if (slot == (trk_pat_cur[tr] % 5u)) {
+                        if (slot == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
                             for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_unpack(&trk[tr].step[k], &dbuf[k]);
                             trk[tr].p[P_SLEN] = trk_pat_len[tr][slot];
                             trk[tr].p[P_SDIV] = trk_pat_div[tr][slot];
+                        }
+                        autosave_req = 1u;
+
                         }
                         copy_mode = 0u;
                         ui_message("PAT PASTED");
