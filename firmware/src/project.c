@@ -1492,7 +1492,6 @@ static int autosave_boot(int allowed)
                 song.save_slot = saved_slot;
                 proj_cur = (uint8_t)(saved_slot & 3u);
                 pat_from_set((saved_slot & 3u) + 1u);
-                ui_message("RESTORED");
                 rc = 1;
             }
         }
@@ -1511,4 +1510,3 @@ _Static_assert(sizeof(project_store_t) <= ST_PAYLOAD_MAX, "project does not fit 
 _Static_assert(sizeof(persist_t) <= ST_PAYLOAD_MAX, "settings do not fit one flash sector");
 #endif
 #endif /* PROJ_HOST */
-
