@@ -2093,14 +2093,15 @@ static void audilune_knob4_turn(int32_t s)
                 if (song.playing && (song.rec & (1u << k))) mut_snap_ok[k] = 0u;
             }
         } else if (r == 15u) {
-            uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr), k;
-            int32_t nv = clamp((int32_t)(song.fx_var[tr][15u] % 5u) + dir, 0, 4);
-            for (k = 0; k < NTRK; k++) {
-                if (!((mask >> k) & 1u)) continue;
-                song.fx_var[k][15u] = (uint8_t)nv;
-                if (nv == 0) {
-                    song.fx_on[k] &= ~(1u << 15u);
-                    song.trk_rev[k] = 0u;
+            int32_t cur = song.fx_var[tr][15u] ? (int32_t)song.fx_var[tr][15u] : 64;
+            int32_t nv = clamp(cur + dir * 2, 1, 127);
+            song.fx_var[tr][15u] = (uint8_t)nv;
+            if (nv == 64) {
+                song.fx_on[tr] &= ~(1u << 15u);
+            } else {
+                song.fx_on[tr] |= (1u << 15u);
+                if (0) {
+
                 } else {
                     song.fx_on[k] |= (1u << 15u);
                 }
