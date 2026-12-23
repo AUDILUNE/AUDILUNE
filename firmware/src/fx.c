@@ -931,9 +931,10 @@ typedef struct {
 } al_fx_t;
 static al_fx_t al_fx[NTRK] __attribute__((section(".pool")));
 
-static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, uint32_t n)
+static __attribute__((noinline, section(".pool"))) void audilune_track_fx(track_t *t, int32_t *b, uint32_t n)
 {
     uint32_t tr = (uint32_t)(t - trk) % NTRK, mask = song.fx_on[tr], i;
+
     al_fx_t *s = &al_fx[tr];
 
     const uint8_t *v = song.fx_val[tr], *vr = song.fx_var[tr];
