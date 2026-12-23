@@ -2359,30 +2359,45 @@ static void audilune_draw_5row(uint16_t acc)
                 uint32_t base_bar = (cur_s / 16u) * 16u;
                 uint32_t r_idx, c_idx;
 
-                cv_begin(232, 136, bg);
-                for (r_idx = 0; r_idx < DV_NLANE; r_idx++) {
-                    int32_t gy = 2 + (int32_t)r_idx * 16;
-                    int lane_sel = !bar_sel && (r_idx == (ui.lane % DV_NLANE));
-                    if (lane_sel)
-                        cv_rect(0, gy - 1, 20, 13, white);
-                    cv_text(1, gy - 1, &AF_S, drum_lane_abbr(t, r_idx), lane_sel ? bg : white);
-                    for (c_idx = 0; c_idx < 16u; c_idx++) {
-                        uint32_t si = base_bar + c_idx;
-                        int32_t gx = 22 + (int32_t)c_idx * 13;
-                        int hit = 0, is_cur = 0, is_play = 0;
-                        if (si < len) {
-                            const step_t *st = &seq_steps(t)[si];
-                            hit = ((step_lanes(st) >> r_idx) & 1u) != 0u;
-                            is_cur = !bar_sel && lane_sel && (si == cur_s);
-                            is_play = song.playing && (si == (t->seq_idx % len));
-                        }
-                        cv_rect(gx, gy, 10, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
-                        if (is_play)
-                            cv_rect(gx + 3, gy + 3, 4, 5, white);
+                {
+                    static uint16_t ghost_mask;
+                    static uint8_t ghost_bar = 0xFFu;
+                    uint8_t cur_bar = (uint8_t)(base_bar >> 4);
+                    if (cur_bar != ghost_bar || !song.playing) {
+                        ghost_bar = cur_bar;
+                        ghost_mask = 0u;
+                    }
+                    if (song.playing && fm1_in.notes) {
+                        uint32_t ps = t->seq_idx % len;
+                        if ((ps >> 4) == cur_bar)
+                            ghost_mask |= (uint16_t)(1u << (ps & 15u));
+                    }
+                    cv_begin(232, 136, bg);
+                    for (r_idx = 0; r_idx < DV_NLANE; r_idx++) {
+                        int32_t gy = 2 + (int32_t)r_idx * 16;
+                        int lane_sel = !bar_sel && (r_idx == (ui.lane % DV_NLANE));
+                        if (lane_sel)
+                            cv_rect(0, gy - 1, 20, 13, white);
+                        cv_text(1, gy - 1, &AF_S, drum_lane_abbr(t, r_idx), lane_sel ? bg : white);
+                        for (c_idx = 0; c_idx < 16u; c_idx++) {
+                            uint32_t si = base_bar + c_idx;
+                            int32_t gx = 22 + (int32_t)c_idx * 13;
+                            int hit = 0, is_cur = 0, is_play = 0, ghost = 0;
+                            if (si < len) {
+                                const step_t *st = &seq_steps(t)[si];
+                                hit = ((step_lanes(st) >> r_idx) & 1u) != 0u;
+                                is_cur = !bar_sel && lane_sel && (si == cur_s);
+                                is_play = song.playing && (si == (t->seq_idx % len));
+                                ghost = !hit && lane_sel && ((ghost_mask >> c_idx) & 1u);
+                            }
+                            cv_rect(gx, gy, 10, 11, hit ? acc : (ghost ? 0x4B56u : (si < len ? 0x2104u : 0x1082u)));
+                            if (is_play)
+                                cv_rect(gx + 3, gy + 3, 4, 5, white);
 
-                        if (is_cur || (si < 32u && ((save_grid_mask >> si) & 1u))) {
-                            cv_rect(gx, gy, 10, 1, white);
-                            cv_rect(gx, gy + 10, 10, 1, white);
+                            if (is_cur || (si < 32u && ((save_grid_mask >> si) & 1u))) {
+                                cv_rect(gx, gy, 10, 1, white);
+                                cv_rect(gx, gy + 10, 10, 1, white);
+
                             cv_rect(gx, gy, 1, 11, white);
                             cv_rect(gx + 9, gy, 1, 11, white);
                         }
