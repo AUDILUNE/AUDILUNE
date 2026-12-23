@@ -2404,10 +2404,12 @@ static void audilune_draw_5row(uint16_t acc)
                     }
                 }
                 cv_blit(4, 84);
+                }
             } else {
                 uint32_t rows = (len + 15u) / 16u, r_idx, c_idx;
                 if (rows > 8u) rows = 8u;
                 cv_begin(232, 136, bg);
+
                 for (r_idx = 0; r_idx < rows; r_idx++) {
                     int32_t gy = 4 + (int32_t)r_idx * 16;
                     for (c_idx = 0; c_idx < 16u; c_idx++) {
