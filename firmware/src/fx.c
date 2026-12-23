@@ -1024,8 +1024,9 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
     }
 }
 
-static void mix_part(track_t *t, uint32_t n SM_DECL)
+static __attribute__((noinline, section(".pool"))) void mix_part(track_t *t, uint32_t n SM_DECL)
 {
+
     int32_t *b = SM(b);
     uint32_t i;
 #if FELUCCA_CPU2
