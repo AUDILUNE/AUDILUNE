@@ -982,7 +982,51 @@ static __attribute__((noinline, section(".pool"))) void audilune_track_fx(track_
         }
         fade_q[tr] = fq;
     }
+    {
+        int32_t m0 = vr[10u] ? (int32_t)vr[10u] - 64 : 0;
+        int32_t m1 = vr[11u] ? (int32_t)vr[11u] - 64 : 0;
+        int32_t m2 = vr[12u] ? (int32_t)vr[12u] - 64 : 0;
+        if (m0 | m1 | m2) {
+            static uint32_t bph[NTRK] __attribute__((section(".pool")));
+            static int32_t blp[NTRK] __attribute__((section(".pool")));
+            static int32_t benv[NTRK] __attribute__((section(".pool")));
+            static int8_t bsub[NTRK] __attribute__((section(".pool")));
+            static int16_t bprev[NTRK] __attribute__((section(".pool")));
+            for (i = 0; i < n; i++) {
+                int32_t val = b[i];
+                if (m0 < 0) {
+                    bph[tr] += (uint32_t)(28000000 + (-m0) * 1800000);
+                    int32_t rm = (val * osc_sine(bph[tr])) >> 15;
+                    val += ((rm - val) * (-m0)) >> 6;
+                } else if (m0 > 0) {
+                    bph[tr] += (uint32_t)(36000000 + (val * m0 * 90));
+                    val += (osc_sine(bph[tr]) * m0) >> 3;
+                }
+                if (m1 < 0) {
+                    bph[tr] += (uint32_t)(12000000 + (-m1) * 900000);
+                    if ((bph[tr] & 0x0FFFFFFFu) < 0x01000000u) blp[tr] = val;
+                    val += ((blp[tr] - val) * (-m1)) >> 6;
+                } else if (m1 > 0) {
+                    int32_t av = val < 0 ? -val : val;
+                    benv[tr] += (av - benv[tr]) >> 6;
+                    int32_t k = clamp(12 + ((benv[tr] * m1) >> 14), 4, 240);
+                    blp[tr] += ((val - blp[tr]) * k) >> 8;
+                    val = blp[tr];
+                }
+                if (m2 < 0) {
+                    int32_t wf = ins_shape(IT_FOLD, val + ((val * (-m2)) >> 5), 0u);
+                    val += ((wf - val) * (-m2)) >> 6;
+                } else if (m2 > 0) {
+                    if (bprev[tr] <= 0 && val > 0) bsub[tr] = (int8_t)(bsub[tr] ? -bsub[tr] : 1);
+                    bprev[tr] = (int16_t)clamp(val, -32768, 32767);
+                    val += (bsub[tr] * 9000 * m2) >> 6;
+                }
+                b[i] = clamp(val, -32768, 32767);
+            }
+        }
+    }
 }
+
 
 static __attribute__((noinline, optimize("Oz"))) void mix_part(track_t *t, uint32_t n SM_DECL)
 {
