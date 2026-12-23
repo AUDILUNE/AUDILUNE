@@ -1947,13 +1947,14 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
 {
     static const char *const EDIT_PAT_N[11] = {
         "CLEAR", "LENGTH", "UNDO", "QUANTIZE", "SWING",
-        "GATE", "DIVISION", "KEY", "SCALE", "TRANSPOSE", "GLIDE"
+        "GATE", "RATE", "KEY", "SCALE", "TRANSPOSE", "GLIDE"
     };
     static const char *const EDIT_STP_N[9] = {
         "CLEAR", "LENGTH", "UNDO", "QUANTIZE", "SWING",
-        "GATE", "DIVISION", "PROBABILITY", "GLIDE"
+        "GATE", "RATE", "PROBABILITY", "GLIDE"
     };
     static const char *const EDIT_SMP_N[8] = {
+
         "CLEAR", "LENGTH", "UNDO", "PLAY MODE", "SLICE",
         "TUNE", "BITS", "CUTOFF"
     };
