@@ -2115,6 +2115,7 @@ static void audilune_draw_5row(uint16_t acc)
             break;
         }
         for (m = 0u; m < 3u; m++) {
+            uint32_t tr = song.sel % NTRK;
             int32_t by = 8 + (int32_t)m * 42;
             int32_t raw = song.fx_var[tr][10u + m] ? (int32_t)song.fx_var[tr][10u + m] : 64;
             int32_t off = ((raw - 64) * 90) / 63;
@@ -2122,6 +2123,7 @@ static void audilune_draw_5row(uint16_t acc)
             cv_text(6, by, &AF_S, m == 0u ? "RING" : m == 1u ? "S+H" : "FOLD", is_sel ? acc : dim);
             cv_text(192, by, &AF_S, m == 0u ? "FM" : m == 1u ? "ENV" : "SUB", is_sel ? acc : dim);
             cv_rect(16, by + 18, 200, 8, 0x2104u);
+
             cv_rect(115, by + 16, 2, 12, white);
             if (off < 0) cv_rect(116 + off, by + 18, -off, 8, is_sel ? white : acc);
             else if (off > 0) cv_rect(116, by + 18, off, 8, is_sel ? white : acc);
