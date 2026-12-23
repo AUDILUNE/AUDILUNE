@@ -2100,14 +2100,10 @@ static void audilune_knob4_turn(int32_t s)
                 song.fx_on[tr] &= ~(1u << 15u);
             } else {
                 song.fx_on[tr] |= (1u << 15u);
-                if (0) {
-
-                } else {
-                    song.fx_on[k] |= (1u << 15u);
-                }
             }
         } else {
             song.fx_var[tr][r] = (uint8_t)((song.fx_var[tr][r] + (dir > 0 ? 1u : 4u)) % 5u);
+
         }
     } else if (fam == FAM_LFO) {
 
