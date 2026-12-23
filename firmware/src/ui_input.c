@@ -2752,14 +2752,13 @@ static void ui_input(void)
                             trk[tr].p[P_SDIV] = trk_pat_div[tr][slot];
                         }
                         autosave_req = 1u;
-
-                        }
                         copy_mode = 0u;
                         ui_message("PAT PASTED");
                     }
                     fm1_irq_on();
                 } else {
                     uint32_t si = ui.cursor % NSTEP;
+
                     if (copy_mode != 2u) {
                         copy_mode = 2u;
                         copy_trk = (uint8_t)tr;
