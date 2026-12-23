@@ -2001,13 +2001,14 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
             else if (r == 3u) str_cpy(val, step_nudge(st) == 0 ? "GRID" : "SNAP", 12);
             else if (r == 4u) fmt_int(val, step_nudge(st));
             else if (r == 5u) { fmt_int(val, t->p[P_SGATE]); str_cpy(val + str_len(val), "%", 2); }
-            else if (r == 6u) { str_cpy(val, "X", 2); fmt_int(val + 1, (int32_t)step_ratchet(st)); }
+            else if (r == 6u) str_cpy(val, N_DIV[t->p[P_SDIV] % 10], 12);
             else if (r == 7u) { fmt_int(val, (int32_t)step_chance(st)); str_cpy(val + str_len(val), "%", 2); }
             else str_cpy(val, (st->flags & SF_SLIDE) ? "ON" : "OFF", 12);
         } else {
             uint32_t r = idx % 11u;
             str_cpy(lbl, EDIT_PAT_N[r], 16);
             if (r == 0u) str_cpy(val, "SELECT", 12);
+
             else if (r == 1u) {
                 int32_t sl = t->p[P_SLEN];
                 str_cpy(sub, sl == 8 ? "1/2 BAR" : sl == 16 ? "1 BAR" : sl == 32 ? "2 BARS" : sl == 64 ? "4 BARS" : sl == 128 ? "8 BARS" : "FINE", 12);
