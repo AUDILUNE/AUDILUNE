@@ -961,12 +961,13 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
 
         }
         if (mask & ((1u << 7) | (1u << 8) | (1u << 9) | (1u << 12))) { /* PITCH / SHIMMER / GRANULAR / STRETCH */
-            int32_t st = (mask & (1u << 7)) ? ((int32_t)v[7] * 24 / 127 - 12) : (mask & (1u << 8)) ? 12 : -5;
-            uint32_t inc = (uint32_t)(256 + st * 14);
+            int32_t st = (mask & (1u << 7)) ? (((int32_t)v[7] - 64) * 6) : ((mask & (1u << 8)) ? 12 : -5) * 14;
+            uint32_t inc = (uint32_t)clamp(256 + st, 16, 1024);
             uint32_t d = (s->gph >> 8) & (AL_FX_LEN - 1u);
             int32_t g = (int32_t)s->buf[(s->wp - d) & (AL_FX_LEN - 1u)] << 2;
             int32_t amt = (mask & (1u << 7)) ? 127 : (mask & (1u << 8)) ? v[8] : (mask & (1u << 9)) ? v[9] : v[12];
             s->gph += inc;
+
             y = pf_mix(y, (mask & (1u << 8)) ? y + (g >> 1) : g, amt * 258);
         }
         if (mask & (1u << 14)) { /* GRAVITY */
