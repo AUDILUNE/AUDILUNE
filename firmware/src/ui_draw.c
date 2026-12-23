@@ -2333,12 +2333,16 @@ static void audilune_draw_5row(uint16_t acc)
 
             if (bar_sel && ui.msg_t && ui.msg[0]) {
                 str_cpy(sub, ui.msg, sizeof sub);
+            } else if (fam == FAM_ARP) {
+                static const char *const ARP_VAR[4] = {"STRAIGHT", "SKIP", "OCTAVE", "PEDAL"};
+                str_cpy(sub, ARP_VAR[song.fx_var[tr][16u] % 4u], sizeof sub);
             } else {
-                str_cpy(sub, N_DIV[(fam == FAM_SEQ ? t->p[P_SDIV] : t->p[P_ARATE]) % 10], sizeof sub);
+                str_cpy(sub, N_DIV[t->p[P_SDIV] % 10], sizeof sub);
             }
             audilune_caps(sub);
             cv_text_in(62, 4, 78, &AF_M, sub, (bar_sel && !bar_right) ? bg : white, (bar_sel && !bar_right) ? white : bg);
             if (fam == FAM_SEQ) {
+
                 str_cpy(val, "LEN ", sizeof val);
                 fmt_int(val + 4, (int32_t)len);
             } else {
