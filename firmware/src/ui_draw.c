@@ -2112,50 +2112,24 @@ static void audilune_draw_5row(uint16_t acc)
             uint32_t mr = m / 3u, mc = m % 3u;
             int32_t bx = 2 + (int32_t)mc * 77, by = 2 + (int32_t)mr * 68;
             int32_t bw = 73, bh = 64;
-            int is_sel = (rcur == mr + 1u) && ((mod2600.col % 3u) == mc);
-            int is_arm = (mod2600.arm == m + 1u);
-            uint16_t bdr = is_sel ? acc : dim;
-            int32_t fv = (int32_t)(mp->fader[m] % 101u);
-            int32_t fh = (fv * 34) / 100;
-            char pv[8];
-            cv_rect(bx, by, bw, 1, bdr);
-            cv_rect(bx, by + bh - 1, bw, 1, bdr);
-            cv_rect(bx, by, 1, bh, bdr);
-            cv_rect(bx + bw - 1, by, 1, bh, bdr);
-            if (is_sel) cv_rect(bx + 1, by + 1, bw - 2, 14, acc);
-            cv_text(bx + 5, by + 2, &AF_S, MOD_N[m], is_sel ? bg : white);
-            /* Top OUT jack & Bottom IN jack */
-            cv_rect(bx + bw - 14, by + 4, 8, 8, is_arm ? white : dim);
-            cv_rect(bx + bw - 12, by + 6, 4, 4, is_arm ? 0xF800u : bg);
-            cv_rect(bx + bw - 14, by + bh - 12, 8, 8, dim);
-            cv_rect(bx + bw - 12, by + bh - 10, 4, 4, bg);
-            /* Vertical ARP 2600 Fader */
-            cv_rect(bx + 14, by + 20, 4, 36, 0x2104u);
-            if (fh > 0) cv_rect(bx + 14, by + 56 - fh, 4, fh, is_sel ? white : acc);
-            cv_rect(bx + 10, by + 54 - fh, 12, 4, white);
-            fmt_int(pv, fv);
-            str_cpy(pv + str_len(pv), "%", 2);
-            cv_text(bx + 26, by + 32, &AF_S, pv, is_sel ? white : dim);
+            break;
         }
-        for (m = 0; m < 6u; m++) {
-            uint8_t s = mp->cable_src[m], d = mp->cable_dst[m];
-            if (s >= 1u && s <= 6u && d >= 1u && d <= 6u && s != d) {
-                uint32_t s0 = s - 1u, d0 = d - 1u;
-                int32_t sx = 2 + (int32_t)(s0 % 3u) * 77 + 63;
-                int32_t sy = 2 + (int32_t)(s0 / 3u) * 68 + 8;
-                int32_t dx = 2 + (int32_t)(d0 % 3u) * 77 + 63;
-                int32_t dy = 2 + (int32_t)(d0 / 3u) * 68 + 56;
-                int32_t mx = (sx + dx) / 2 + ((int32_t)m - 2) * 3;
-                uint16_t cc = CABLE_C[m];
-                cv_line_t(sx, sy, mx, (sy + dy) / 2, cc, 2);
-                cv_line_t(mx, (sy + dy) / 2, dx, dy, cc, 2);
-                cv_rect(sx - 2, sy - 2, 5, 5, cc);
-                cv_rect(dx - 2, dy - 2, 5, 5, cc);
-            }
+        for (m = 0u; m < 3u; m++) {
+            int32_t by = 8 + (int32_t)m * 42;
+            int32_t raw = song.fx_var[tr][10u + m] ? (int32_t)song.fx_var[tr][10u + m] : 64;
+            int32_t off = ((raw - 64) * 90) / 63;
+            int is_sel = (rcur == m);
+            cv_text(6, by, &AF_S, m == 0u ? "RING" : m == 1u ? "S+H" : "FOLD", is_sel ? acc : dim);
+            cv_text(192, by, &AF_S, m == 0u ? "FM" : m == 1u ? "ENV" : "SUB", is_sel ? acc : dim);
+            cv_rect(16, by + 18, 200, 8, 0x2104u);
+            cv_rect(115, by + 16, 2, 12, white);
+            if (off < 0) cv_rect(116 + off, by + 18, -off, 8, is_sel ? white : acc);
+            else if (off > 0) cv_rect(116, by + 18, off, 8, is_sel ? white : acc);
         }
         cv_blit(4, 82);
         return;
     }
+
 
     pat_chain_home = (fam == FAM_HOME) ? 1u : 0u;
     for (i = 0; i < 5u; i++) {
