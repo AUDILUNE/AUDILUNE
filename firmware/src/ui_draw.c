@@ -2334,8 +2334,9 @@ static void audilune_draw_5row(uint16_t acc)
             if (bar_sel && ui.msg_t && ui.msg[0]) {
                 str_cpy(sub, ui.msg, sizeof sub);
             } else if (fam == FAM_ARP) {
-                uint32_t av = song.fx_var[tr][16u] & 3u;
-                str_cpy(sub, av == 0u ? "STR" : av == 1u ? "SKIP" : av == 2u ? "OCT" : "PED", sizeof sub);
+                sub[0] = 'V';
+                sub[1] = (char)('1' + (song.fx_var[tr][16u] & 3u));
+                sub[2] = 0;
             } else {
                 str_cpy(sub, N_DIV[t->p[P_SDIV] % 10], sizeof sub);
             }
