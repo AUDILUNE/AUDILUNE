@@ -470,7 +470,8 @@ static uint32_t arp_list(const track_t *t, uint32_t *list, uint32_t *cnt)
  * ISR's loop over the tracks (tests/target_budget.py) */
 static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
 {
-    uint32_t cnt, list[64], len, j;
+    uint32_t cnt, list[64], len, j, av;
+    int32_t nn;
     if (!(len = arp_list(t, list, &cnt))) {        /* (every key silent now: QNT WHITE's black keys) */
         if (t->arp_note)
             arp_off(t);
@@ -479,6 +480,11 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
     }
     t->arp_idx++;
     j = t->p[P_AMODE] == AM_CHORD ? 0u : arp_pick(t, list, len);
+    av = song.fx_var[trk_index(t)][16u] & 3u;
+    if (av == 1u)
+        j = (j + (t->arp_idx & 1u)) % len;
+    else if (av == 3u && !(t->arp_idx & 1u))
+        j = 0u;
     if (t->arp_note)
         arp_off(t);
     if ((uint32_t)(rng() & 127u) <= (uint32_t)t->p[P_APROB]) {
@@ -487,11 +493,21 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
             arp_chord(t, list, cnt);
             return;
         }
-        t->arp_note = (uint8_t)list[j];
+        nn = (int32_t)list[j];
+        if ((t->p[P_AMODE] % 8) == 7) {
+            int32_t axis = 2 * ((nn / 12) * 12 + (t->p[P_ROOT] % 12)) + 7;
+            nn = axis - nn;
+            while (nn < (int32_t)list[j] - 6) nn += 12;
+            while (nn > (int32_t)list[j] + 6) nn -= 12;
+        }
+        if (av == 2u && (t->arp_idx & 1u))
+            nn += 12;
+        t->arp_note = (uint8_t)clamp(nn, 0, 127);
         if (rec_on(t))
             rec_note(t, t->arp_note, 100);           /* recording: what the arp plays */
         trk_note_on(t, t->arp_note, 100);
     }
+
 }
 
 static __attribute__((noinline)) void arp_external_due(track_t *t, uint32_t period, int32_t sw)
