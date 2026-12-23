@@ -988,12 +988,13 @@ static __attribute__((noinline, section(".pool"))) void audilune_track_fx(track_
         int32_t m2 = vr[12u] ? (int32_t)vr[12u] - 64 : 0;
         if (m0 | m1 | m2) {
             static uint32_t bph[NTRK] __attribute__((section(".pool")));
-            static int32_t blp[NTRK] __attribute__((section(".pool")));
-            static int32_t benv[NTRK] __attribute__((section(".pool")));
-            static int8_t bsub[NTRK] __attribute__((section(".pool")));
-            static int16_t bprev[NTRK] __attribute__((section(".pool")));
+            static int32_t blp[NTRK];
+            static int32_t benv[NTRK];
+            static int8_t bsub[NTRK];
+            static int16_t bprev[NTRK];
             for (i = 0; i < n; i++) {
                 int32_t val = b[i];
+
                 if (m0 < 0) {
                     bph[tr] += (uint32_t)(28000000 + (-m0) * 1800000);
                     int32_t rm = (val * osc_sine(bph[tr])) >> 15;
