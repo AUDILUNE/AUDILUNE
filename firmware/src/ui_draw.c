@@ -2342,8 +2342,8 @@ static void audilune_draw_5row(uint16_t acc)
                 str_cpy(val, "LEN ", sizeof val);
                 fmt_int(val + 4, (int32_t)len);
             } else {
-                uint32_t am = (uint32_t)t->p[P_AMODE] % 15u;
-                str_cpy(val, !am ? "OFF" : str_eq(N_AMODE[am], "CHORD") ? "ARPHORD" : N_AMODE[am], sizeof val);
+                uint32_t am = (uint32_t)t->p[P_AMODE] % 8u;
+                str_cpy(val, am == 7u ? "NEG HARM" : !am ? "OFF" : str_eq(N_AMODE[am], "CHORD") ? "ARPHORD" : N_AMODE[am], sizeof val);
                 audilune_caps(val);
             }
             cv_text_r(228, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
@@ -2373,6 +2373,7 @@ static void audilune_draw_5row(uint16_t acc)
                         cv_rect(gx, gy, 10, 11, hit ? acc : (si < len ? 0x2104u : 0x1082u));
                         if (is_play)
                             cv_rect(gx + 3, gy + 3, 4, 5, white);
+
                         if (is_cur || (si < 32u && ((save_grid_mask >> si) & 1u))) {
                             cv_rect(gx, gy, 10, 1, white);
                             cv_rect(gx, gy + 10, 10, 1, white);
