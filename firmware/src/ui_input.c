@@ -1757,6 +1757,7 @@ static void audilune_knob3_turn(int32_t s)
     if (fam == FAM_FX) r = audilune_fx_row(r);
     if (top_bar_sel) {
         uint32_t col = top_bar_col % 3u;
+        autosave_req = 1u;
         if (col == 0u) {
             uint32_t prev = song.load_slot & 3u;
             uint32_t nxt = (song.load_slot + (s > 0 ? 1u : 4u)) % 5u;
@@ -1783,6 +1784,7 @@ static void audilune_knob3_turn(int32_t s)
             trk_pat_ensure(tr);
             if (!song.playing || t->p[P_QUANT] == 0) trk_pat_apply(tr, nxt);
             else trk_pat_next[tr] = (nxt == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) ? 0u : (uint8_t)(nxt + 1u);
+
             fm1_irq_on();
 
         }
