@@ -970,14 +970,15 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
             y = pf_mix(y, (mask & (1u << 8)) ? y + (g >> 1) : g, amt * 258);
         }
         if (mask & (1u << 14)) { /* GRAVITY */
-            int32_t pull = (int32_t)v[14] + 16;
-            if (env > 600) s->grav = clamp(s->grav + (pull >> 2), 0, 240 << 8);
-            else if (s->grav > 0) s->grav -= 64;
-            uint32_t gd = (uint32_t)(s->grav >> 8) & (AL_FX_LEN - 1u);
+            uint32_t gd = (uint32_t)v[14] & (AL_FX_LEN - 1u);
             uint32_t idx = vr[14] == 3u ? (s->wp + gd) : (s->wp - gd);
             int32_t gy = (int32_t)s->buf[idx & (AL_FX_LEN - 1u)] << 2;
             s->lp += (gy - s->lp) >> 2;
             y = pf_mix(y, vr[14] == 2u ? softclip(s->lp * 2) : s->lp, v[14] * 258);
+            (void)env;
+            s->grav = (int32_t)gd;
+            (void)s->grav;
+
         }
         if (mask & (1u << 11)) { /* STUTTER: crisp full-impact sync-locked gate/repeat */
             uint32_t bs = beat_samples();
