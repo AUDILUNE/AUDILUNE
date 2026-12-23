@@ -839,6 +839,50 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
     track_dist(t, b, n);
     if (t->p[P_ITYPE] | t->ins_run)
         track_insert(t, b, n);                          /* (the mono sum, as DIST) */
+    {
+        uint32_t tr = (uint32_t)(t - trk);
+        int32_t m0 = song.fx_var[tr][10u] ? (int32_t)song.fx_var[tr][10u] - 64 : 0;
+        int32_t m1 = song.fx_var[tr][11u] ? (int32_t)song.fx_var[tr][11u] - 64 : 0;
+        int32_t m2 = song.fx_var[tr][12u] ? (int32_t)song.fx_var[tr][12u] - 64 : 0;
+        if (m0 | m1 | m2) {
+            static uint32_t bph[NTRK] __attribute__((section(".pool")));
+            static int32_t blp[NTRK] __attribute__((section(".pool")));
+            static int32_t benv[NTRK] __attribute__((section(".pool")));
+            static int8_t bsub[NTRK] __attribute__((section(".pool")));
+            static int16_t bprev[NTRK] __attribute__((section(".pool")));
+            for (i = 0; i < n; i++) {
+                int32_t v = b[i];
+                if (m0 < 0) {
+                    bph[tr] += (uint32_t)(28000000 + (-m0) * 1800000);
+                    int32_t rm = (v * osc_sine(bph[tr])) >> 15;
+                    v += ((rm - v) * (-m0)) >> 6;
+                } else if (m0 > 0) {
+                    bph[tr] += (uint32_t)(36000000 + (v * m0 * 90));
+                    v += (osc_sine(bph[tr]) * m0) >> 3;
+                }
+                if (m1 < 0) {
+                    bph[tr] += (uint32_t)(12000000 + (-m1) * 900000);
+                    if ((bph[tr] & 0x0FFFFFFFu) < 0x01000000u) blp[tr] = v;
+                    v += ((blp[tr] - v) * (-m1)) >> 6;
+                } else if (m1 > 0) {
+                    int32_t av = v < 0 ? -v : v;
+                    benv[tr] += (av - benv[tr]) >> 6;
+                    int32_t k = clamp(12 + ((benv[tr] * m1) >> 14), 4, 240);
+                    blp[tr] += ((v - blp[tr]) * k) >> 8;
+                    v = blp[tr];
+                }
+                if (m2 < 0) {
+                    int32_t wf = ins_shape(IT_FOLD, v + ((v * (-m2)) >> 5), 0u);
+                    v += ((wf - v) * (-m2)) >> 6;
+                } else if (m2 > 0) {
+                    if (bprev[tr] <= 0 && v > 0) bsub[tr] = (int8_t)(bsub[tr] ? -bsub[tr] : 1);
+                    bprev[tr] = (int16_t)clamp(v, -32768, 32767);
+                    v += (bsub[tr] * 9000 * m2) >> 6;
+                }
+                b[i] = clamp(v, -32768, 32767);
+            }
+        }
+    }
     slicer_track_sd(t, b, d, n);
     if ((pf.mute >> (t - trk)) & 1u)
         perf_mute_sd((uint32_t)(t - trk), b, d, n);
@@ -863,6 +907,7 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
  * voice (ENG_VCOST: the host's instructions per sample, tests/regress.c CPU at 8 notes held less the idle mix, over the
  * engine's voices), and the DIST, INSERT and sends while it sounds or its tail runs. ENGINES[] order; DIGITAL as FM6
  * when built, nothing when retired. An estimate: it only steers the split, the sound does not depend on it */
+
 #if FELUCCA_CPU2
 static uint16_t part_cost[NTRK];                        /* the last block's, per part */
 static const uint16_t ENG_VCOST[NENGINES] = {163, FELUCCA_FM4 ? 181 : 0, 162, 67, 70, 174, 144, 143, 189, 309, 113, 134,
