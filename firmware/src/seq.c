@@ -494,15 +494,14 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
             return;
         }
         nn = (int32_t)list[j];
-        if ((t->p[P_AMODE] & 7) == 7) {
-            int32_t oct = nn / 12;
-            nn = oct * 12 + (2 * t->p[P_ROOT] + 31 - (nn - oct * 12)) % 12;
-        }
+        if ((t->p[P_AMODE] & 7) == 7)
+            nn = (2 * t->p[P_ROOT] + 127 - nn) & 127;
         if (av == 2u && (t->arp_idx & 1u) && nn < 116)
             nn += 12;
         t->arp_note = (uint8_t)nn;
         if (rec_on(t))
             rec_note(t, t->arp_note, 100);           /* recording: what the arp plays */
+
         trk_note_on(t, t->arp_note, 100);
 
     }
