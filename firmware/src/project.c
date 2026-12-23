@@ -1189,7 +1189,6 @@ static void project_load(uint32_t slot)
 #endif
     if (sl >= 4u || !proj_import(&proj_scratch, &proj_slot[sl], sizeof(project_store_t))) {
         project_new();
-        ui_message("EMPTY PROJ");
         autosave_now();
         return;
     }
@@ -1213,6 +1212,7 @@ static void project_load(uint32_t slot)
 static persist_t persist_saved __attribute__((section(".pool")));
 static uint8_t persist_pending;                 /* 1 requested, 2 waiting after a flash error */
 static uint32_t persist_retry_ms;
+
 #endif
 
 
