@@ -1063,9 +1063,11 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
     }
     if (!T_SPREAD(t)) {                                /* (the mix's values read after the calls: none is held over
                                                          * them, no spill in the loop: the ISR's cost as before 1.5) */
-        int32_t lvl = (LEVEL_Q12[t->p[P_LEVEL] & 127] * 3) >> 2, pan = t->p[P_PAN];
+        uint32_t tr = (uint32_t)(t - trk) % NTRK;
+        int32_t lvl = (LEVEL_Q12[t->p[P_LEVEL] & 127] * 3) >> 2, pan = clamp((int32_t)t->p[P_PAN] + (song.fx_var[tr][15u] ? (int32_t)song.fx_var[tr][15u] - 64 : 0), -64, 63);
         int32_t c = t->p[P_CHOR] * 258, d = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak;
         int32_t max_s = (c > d ? c : d) > r ? (c > d ? c : d) : r;
+
         int32_t dry_q12 = 4096 - ((max_s * 3) >> 5);
         int32_t gl = ((4096 - (pan > 0 ? pan * 64 : 0)) * dry_q12) >> 12;
         int32_t gr = ((4096 + (pan < 0 ? pan * 64 : 0)) * dry_q12) >> 12;
