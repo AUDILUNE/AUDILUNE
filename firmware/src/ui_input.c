@@ -1844,10 +1844,9 @@ static void audilune_knob3_turn(int32_t s)
     } else if (fam == FAM_ARP) {
         if (!song.row_cur) {
             if (!(song.rec_src & 2u)) {
-                t->p[P_ARATE] = (int16_t)((t->p[P_ARATE] + (s > 0 ? 1 : 9)) % 10);
+                song.fx_var[tr][16u] = (uint8_t)((song.fx_var[tr][16u] + (s > 0 ? 1u : 3u)) % 4u);
             } else {
-
-                t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (s > 0 ? 1 : 6)) % 7);
+                t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (s > 0 ? 1 : 7)) % 8);
             }
         } else {
             step_t *st = &t->step[ui.cursor % NSTEP];
