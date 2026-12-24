@@ -1427,8 +1427,10 @@ static void autosave_poll(void)
     if (!flash_ok)
         return;
     if (autosave_req) {
-        autosave_req = 0u;
-        autosave_now();
+        if (!song.rec && autosave_quiet()) {
+            autosave_req = 0u;
+            autosave_now();
+        }
         return;
     }
     if (fm1_ms - as.poll < 80u)
@@ -1441,8 +1443,7 @@ static void autosave_poll(void)
         return;
     }
     if (sig == as.saved || fm1_ms - as.t < 2500u ||
-        (as.wrote && fm1_ms - as.last < (as.err ? 2000u : 2500u)))
-        return;
+
     autosave_now();
 #endif
 }
