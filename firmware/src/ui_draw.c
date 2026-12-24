@@ -2088,9 +2088,7 @@ static void audilune_draw_5row(uint16_t acc)
     }
 
     audilune_header(title, acc);
-    if (mod2600.view) {
-        static const char *const MOD_N[6] = {"VCO", "RING", "S&H", "VCF", "ENV", "VCA"};
-        static const uint16_t CABLE_C[6] = {0x07F5u, 0xF800u, 0xFFE0u, 0x03BFu, 0x07E0u, 0xFD20u};
+    if (0) {
         uint32_t si = (mod2600.view - 1u) & 1u, m;
         const mod2600_patch_t *mp = &mod2600.slot[si];
         uint32_t rcur = song.row_cur % 3u;
@@ -2109,13 +2107,8 @@ static void audilune_draw_5row(uint16_t acc)
         cv_blit(4, 50);
 
         cv_begin(232, 138, bg);
-        for (m = 0; m < 6u; m++) {
-            uint32_t mr = m / 3u, mc = m % 3u;
-            int32_t bx = 2 + (int32_t)mc * 77, by = 2 + (int32_t)mr * 68;
-            int32_t bw = 73, bh = 64;
-            break;
-        }
         for (m = 0u; m < 3u; m++) {
+
             uint32_t tr = song.sel % NTRK;
             int32_t by = 8 + (int32_t)m * 42;
             int32_t raw = song.fx_var[tr][10u + m] ? (int32_t)song.fx_var[tr][10u + m] : 64;
