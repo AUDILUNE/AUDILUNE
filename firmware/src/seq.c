@@ -1358,7 +1358,8 @@ static volatile uint8_t mut_preset_req[NTRK];
 
 static int16_t mut_base_flt[NTRK], mut_base_rev[NTRK], mut_base_bpm;
 static uint8_t mut_snap_ok[NTRK], mut_cur_amt[NTRK], mut_bars[NTRK], mut_epoch[NTRK];
-
+static uint8_t mut_base_fx[NTRK][19], mut_base_fvar[NTRK][4];
+static int16_t mut_base_gate[NTRK], mut_base_swing[NTRK];
 
 static int mut_step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }
 static void mut_step_clear(step_t *st) { memset(st, 0, sizeof(step_t)); st->time = ST_REST; }
@@ -1402,6 +1403,11 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
             trk_pat_pack(&mut_base[tr][i], &t->step[i]);
             mut_vel[tr][i] = t->step[i].vel;
         }
+        for (i = 0; i < 19u; i++) mut_base_fx[tr][i] = song.fx_val[tr][i];
+        for (i = 0; i < 3u; i++) mut_base_fvar[tr][i] = song.fx_var[tr][10u + i];
+        mut_base_fvar[tr][3u] = song.fx_var[tr][15u];
+        mut_base_gate[tr] = t->p[P_SGATE];
+        mut_base_swing[tr] = t->p[P_SWING];
         mut_base_preset[tr] = t->preset;
         mut_base_flt[tr] = t->p[P_ED_FLT];
         mut_base_rev[tr] = t->p[P_REV];
@@ -1418,11 +1424,39 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
             t->preset = rp;
             mut_preset_req[tr] = (uint8_t)(rp + 1u);
         }
+        for (i = 0; i < 19u; i++) song.fx_val[tr][i] = mut_base_fx[tr][i];
+        for (i = 0; i < 3u; i++) song.fx_var[tr][10u + i] = mut_base_fvar[tr][i];
+        song.fx_var[tr][15u] = mut_base_fvar[tr][3u];
+        t->p[P_SGATE] = mut_base_gate[tr];
+        t->p[P_SWING] = mut_base_swing[tr];
         t->p[P_ED_FLT] = mut_base_flt[tr];
         t->p[P_REV] = mut_base_rev[tr];
         if (mut_base_len[tr] >= 1) t->p[P_SLEN] = mut_base_len[tr];
         mut_snap_ok[tr] = mut_cur_amt[tr] = mut_epoch[tr] = mut_bars[tr] = 0u;
         for (k = 0; k < NTRK; k++) if (mut_snap_ok[k]) any_left = 1u;
+    } else {
+        int32_t sgn = ((epoch + tr) & 1u) ? 1 : -1;
+        t->p[P_SGATE] = (int16_t)clamp((int32_t)mut_base_gate[tr] + (sgn * (int32_t)amt) / 5, 12, 127);
+        t->p[P_SWING] = (int16_t)clamp((int32_t)mut_base_swing[tr] + ((int32_t)(sec & 3u) * (int32_t)amt) / 16, 0, 75);
+        for (i = 0; i < 19u; i++) {
+            if (song.fx_on[tr] & (1u << i)) {
+                int32_t delta = (((int32_t)((epoch * 13u + i * 29u) & 31u) - 16) * (int32_t)amt) / 64;
+                song.fx_val[tr][i] = (uint8_t)clamp((int32_t)mut_base_fx[tr][i] + delta, 1, 127);
+            }
+        }
+        for (i = 0; i < 3u; i++) {
+            int32_t base_b = mut_base_fvar[tr][i] ? (int32_t)mut_base_fvar[tr][i] : 64;
+            int32_t off = (((int32_t)((epoch * 19u + i * 37u + style * 11u) & 63u) - 32) * (int32_t)amt) / 127;
+            song.fx_var[tr][10u + i] = (uint8_t)clamp(base_b + off, 1, 127);
+        }
+        {
+            int32_t base_p = mut_base_fvar[tr][3u] ? (int32_t)mut_base_fvar[tr][3u] : 64;
+            int32_t poff = (sgn * (int32_t)((sec + 1u) * 6u) * (int32_t)amt) / 127;
+            song.fx_var[tr][15u] = (uint8_t)clamp(base_p + poff, 1, 127);
+        }
+    }
+    if (amt == 0u) {
+
         if (!any_left && mut_base_bpm >= 40) song.g[G_BPM] = mut_base_bpm;
         return;
     }
