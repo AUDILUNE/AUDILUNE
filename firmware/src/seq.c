@@ -1716,7 +1716,7 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
         trk_pat_pack(&pbuf[sidx], &t->step[sidx]);
         trk_pat_len[tr][trk_pat_cur[tr] % 5u] = t->p[P_SLEN];
     }
-    if (tr < NTRK && mod2600.init) {
+    if (0) {
         uint32_t ms;
         for (ms = 0; ms < 2u; ms++) {
             const mod2600_patch_t *mp = &mod2600.slot[ms];
@@ -1733,6 +1733,7 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
                 else if (cs == 2u && cd == 4u) flt += ((int32_t)mp->fader[1] - 50) / 2;
                 else if (cs == 5u && cd == 1u) pit += ((int32_t)mp->fader[4] - 50) / 3;
                 else if (cs == 5u && cd == 6u) ot->p[P_DEC] = (int16_t)clamp(20 + (int32_t)mp->fader[4], 10, 127);
+
             }
             if (otr == tr || mod2600.view == ms + 1u) {
                 ot->p[P_ED_FLT] = (int16_t)clamp(flt, -64, 63);
