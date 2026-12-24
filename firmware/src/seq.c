@@ -468,12 +468,13 @@ static uint32_t arp_list(const track_t *t, uint32_t *list, uint32_t *cnt)
 
 /* an arp step starts (period: its length): the next note of the list. Not inlined: once a step, kept out of the audio
  * ISR's loop over the tracks (tests/target_budget.py) */
-static __attribute__((noinline, section(".pool"))) void arp_fire(track_t *t, uint32_t period)
+static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
 {
     uint32_t cnt, list[64], len, j, av;
     int32_t nn;
     if (!(len = arp_list(t, list, &cnt))) {        /* (every key silent now: QNT WHITE's black keys) */
         if (t->arp_note)
+
 
             arp_off(t);
 
