@@ -1447,7 +1447,7 @@ static void autosave_poll(void)
         return;
     autosave_now();
 #endif
-
+}
 
 static void autosave_now(void)
 
