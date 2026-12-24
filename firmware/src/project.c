@@ -1420,10 +1420,11 @@ static int autosave_quiet(void)
 static void autosave_hold(void) { as.t = fm1_ms; }   /* the editor's transfers: their staging RAM is proj_wire */
 
 /* main loop, every pass (after settings_poll) */
-static void autosave_poll(void)
+static __attribute__((noinline, section(".pool"))) void autosave_poll(void)
 {
 #if FELUCCA_FLASH
     uint32_t sig;
+
     if (!flash_ok)
         return;
     if (autosave_req) {
