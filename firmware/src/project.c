@@ -1426,26 +1426,27 @@ static void autosave_poll(void)
     uint32_t sig;
     if (!flash_ok)
         return;
+    if (song.rec || !autosave_quiet())
+        return;
     if (autosave_req) {
-        if (!song.rec && autosave_quiet())
-            autosave_req = 0u, autosave_now();
-        return;
-
+        autosave_req = 0u;
+    } else {
+        if (fm1_ms - as.poll < 80u)
+            return;
+        as.poll = fm1_ms;
+        sig = autosave_sig();
+        if (sig != as.seen) {
+            as.seen = sig;
+            as.t = fm1_ms;
+            return;
+        }
+        if (sig == as.saved || fm1_ms - as.t < 2500u ||
+            (as.wrote && fm1_ms - as.last < (as.err ? 2000u : 2500u)))
+            return;
     }
-    if (fm1_ms - as.poll < 80u)
-        return;
-    as.poll = fm1_ms;
-    sig = autosave_sig();
-    if (sig != as.seen || song.rec || !autosave_quiet()) {
-        as.seen = sig;
-        as.t = fm1_ms;
-        return;
-    }
-    if (sig == as.saved || fm1_ms - as.t < 2500u ||
-        (as.wrote && fm1_ms - as.last < (as.err ? 2000u : 2500u)))
-        return;
     autosave_now();
 #endif
+
 }
 
 static void autosave_now(void)
