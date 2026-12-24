@@ -880,18 +880,18 @@ static const uint16_t ENG_VCOST[NENGINES] = {163, FELUCCA_FM4 ? 181 : 0, 162, 67
 
 /* one synth part into the dry mix and the sends of sm (mx[0]; mx[1] on the second core); a part with no voice sounding costs
  * the LFO tick and a cleared buffer only (after the DIST tail has run out) */
-#define AL_FX_LEN 32u
+#define AL_FX_LEN 16u
 typedef struct {
     int16_t buf[AL_FX_LEN];
     uint32_t wp, ph, gph, stut, cnt;
     int32_t lp, hold, grav;
 
-
 } al_fx_t;
-static al_fx_t al_fx[NTRK];
+static al_fx_t al_fx[NTRK] __attribute__((section(".pool")));
 
 static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, uint32_t n)
 {
+
     uint32_t tr = (uint32_t)(t - trk) % NTRK, mask = song.fx_on[tr], i;
 
     al_fx_t *s = &al_fx[tr];
