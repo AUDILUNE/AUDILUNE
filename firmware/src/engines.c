@@ -35,11 +35,16 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #include "eng_grain.c"
 #include "eng_phys.c"           /* PHYS: DaisySP physical models (phys_dsp.c, MIT) */
 #include "eng_drum.c"           /* DRUM: the 8-lane kit (drum_voice.c) */
+#define ENG_NOISE ENG_NOISE_ORIG
 #include "../engines/src/eng_noise.c"
+#undef ENG_NOISE
+static preset_t NOISE_AL_PRESETS[5];
+static engine_t ENG_NOISE;
 #include "eng_fm6.c"            /* FM6: 6-operator FM, msfa ported (fm6_core.c, Apache-2.0) */
 #include "fm4_convert.c"        /* DIGITAL's tables, and its sounds -> FM6 */
 #if FELUCCA_FM4
 #include "eng_digital.c"        /* DIGITAL: four-operator FM (retired; FELUCCA_FM4=1 builds it) */
+
 #endif
 #if FELUCCA_SLICE
 #include "eng_slice.c"
