@@ -33,7 +33,8 @@ static const char *const PRESET_CAT[16] = {
                                   * HAND DRUM, TOMS, DRONE STRING, HARP, WIND CHIMES, SINGING BOWL, WATERPHONE,
                                   * SITAR DRONE, GAMELAN, STEEL PAN, SUB PULSE */
     "DDDD",                      /* 10 DRUM: DRUM KIT; 1.5.6: DEEP KIT, TIGHT KIT, PERC KIT */
-    "FFFF",                      /* 11 NOISE: WIND, RAIN, ARCADE, METAL */
+    "FFFFF",                     /* 11 NOISE: WIND, RAIN, THUNDER, ARCADE, METAL */
+
     "KUBLPUKU",                  /* 12 FM6: TINE EP, BELL, FM BASS, BRASS, PAD, MARIMBA, ORGAN, PLUCK */
 
     "DD",                        /* 13 SLICE: CHOP, STUTTER */
