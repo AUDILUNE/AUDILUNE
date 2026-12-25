@@ -1804,8 +1804,8 @@ static void seq_tick(track_t *t, uint32_t n)
     }
     for (;;) {
         uint32_t tr = trk_index(t);
-        uint32_t tt_on = (song.fx_on[tr] & (1u << 15u)) && (song.fx_var[tr][15u] % 5u) != 0u;
-        uint32_t tt_spd = song.fx_var[tr][15u] % 5u;
+        uint32_t tt_on = 0u;
+        uint32_t tt_spd = 0u;
         uint32_t cur_len = step_samples(t, period, t->seq_idx);
         if (tt_on) {
             if (tt_spd == 1u) cur_len *= 2u;
@@ -1813,6 +1813,7 @@ static void seq_tick(track_t *t, uint32_t n)
             else if (tt_spd == 3u) cur_len /= 2u;
             else if (tt_spd == 4u) cur_len /= 4u;
             if (cur_len < 64u) cur_len = 64u;
+
         }
         if (t->nd_late | t->nd_early)
             seq_nd_due(t, period, len, cur_len, n);
