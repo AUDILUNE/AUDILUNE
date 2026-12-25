@@ -285,9 +285,20 @@ static void eng_mem_claim(const track_t *t)
 {
     uint32_t p = (uint32_t)(t - trk), e, k, n;
     uint32_t *w;
+    if (!ENG_NOISE.name && ENG_NOISE_ORIG.npresets >= 4u) {
+        NOISE_AL_PRESETS[0] = ENG_NOISE_ORIG.presets[0];
+        NOISE_AL_PRESETS[1] = ENG_NOISE_ORIG.presets[1];
+        NOISE_AL_PRESETS[2] = (preset_t){"THUNDER", {18, 26, 48, 92, 64, 42, 78, 0}, {32, 108, 96, 114}, 0, 0, FX(0, 44, 52, 92), PAT(5)};
+        NOISE_AL_PRESETS[3] = ENG_NOISE_ORIG.presets[2];
+        NOISE_AL_PRESETS[4] = ENG_NOISE_ORIG.presets[3];
+        ENG_NOISE = ENG_NOISE_ORIG;
+        ENG_NOISE.presets = NOISE_AL_PRESETS;
+        ENG_NOISE.npresets = 5u;
+    }
     if (p >= NPART)
         return;
     e = eng_idx(t->engine);
+
     n = ENGINES[e]->mem;
     if (!n || eng_mem_owner[p] == e + 1u)
         return;
