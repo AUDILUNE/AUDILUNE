@@ -150,6 +150,7 @@ static void fm1_main(void)
         fm1_cpu1_start();
     }
 #endif
+    song.master_q12 = 0;
     audio_init();
     usb_start();
 #if FELUCCA_UART
@@ -164,20 +165,18 @@ static void fm1_main(void)
     if ((fm1_in.buttons & 3u) == 3u) {
         panel_setup();                        /* OCT- + OCT+ held at power-on */
         settings_save();
-
     }
     for (ms = 0; ms < 3800u; ms += 10u) {     /* 3.8s AUDILUNE v1.0 splash hold */
         fm1_wdt_feed();
-
         fm1_delay_ms(10);
-
-
-        master_poll();
+        if (ms >= 150u)
+            master_poll();
     }
 
     kb_boot_hold = 0;
     lcd_fill(0, 0, 240, 240, T_BG);
     scrn.idle = fm1_ms;                        /* (MENU > SCREEN OFF: from here) */
+
 
     for (;;) {
         uint32_t m = fm1_ms;
