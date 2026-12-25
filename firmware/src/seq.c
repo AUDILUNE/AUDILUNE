@@ -1324,7 +1324,7 @@ static void trk_pat_ensure(uint32_t tr)
         } else {
             for (i = 0; i < TRK_PAT_STEPS; i++)
                 buf[i].w = (uint16_t)(ST_REST << 13);
-            trk_pat_len[tr][s] = 16;
+            trk_pat_len[tr][s] = 64;
             trk_pat_div[tr][s] = t->p[P_SDIV];
         }
     }
