@@ -292,12 +292,14 @@ static void eng_mem_claim(const track_t *t)
         NOISE_AL_PRESETS[3] = ENG_NOISE_ORIG.presets[2];
         NOISE_AL_PRESETS[4] = ENG_NOISE_ORIG.presets[3];
         ENG_NOISE = ENG_NOISE_ORIG;
+        ENG_NOISE.keys = 0;
         ENG_NOISE.presets = NOISE_AL_PRESETS;
         ENG_NOISE.npresets = 5u;
     }
     if (p >= NPART)
         return;
-    e = eng_idx(t->engine);
+
+
 
     n = ENGINES[e]->mem;
     if (!n || eng_mem_owner[p] == e + 1u)
