@@ -1126,21 +1126,24 @@ static int project_restore_runtime(const project_t *input)
     for (k = 0; k < NTRK; k++) {                        /* the power-on sounds: format 1 (tracks 2..4), old drums */
         track_t *t = &trk[k];
         int16_t keep[P_COUNT];
+        uint32_t has_on = 0u;
         if (p->t[k].preset == PROJ_DEF_SOUND) {
             apply_preset_to(t, TRK_DEF[k][1]);
             track_defaults_steps(t);
         } else if (p->t[k].preset == PROJ_DEF_KEEP) {   /* the steps, LEVEL PAN MUTE, LEN DIV SWING GATE kept */
             memcpy(keep, t->p, sizeof keep);
             fm1_irq_off();                           /* publish the legacy sound as one bounded parameter batch */
-
             proj_legacy_drums(t);                     /* (keeps the SLICER: param_kept) */
             t->p[P_REV] = keep[P_REV];                  /* and the drums' reverb send */
             for (i = P_AMODE; i <= P_TRANS; i++)        /* the drum part had no arp or scale */
                 t->p[i] = TP[i].def;
             fm1_irq_on();
         }
+        for (i = 0; i < NSTEP; i++) if (t->step[i].time == ST_NOTE && (t->step[i].n || t->step[i].hit)) has_on = 1u;
+        if (!has_on) t->p[P_SLEN] = 64;
         pat_sig[k] = ~steps_sig(t);                     /* a project's steps are the user's */
     }
+
     undo_depth--;
     sync_reload = 1;
     ui.force = 1;
