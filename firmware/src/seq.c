@@ -543,15 +543,17 @@ static void arp_step(track_t *t, uint32_t n, uint32_t gate_n)
     period = div_samples((uint32_t)t->p[P_ARATE]);
     sw = t->p[P_ASWING] * (int32_t)period / 250;
     t->arp_pos += n;
-    if (t->arp_pos < period + (uint32_t)((t->arp_idx & 1u) ? sw : -sw) && t->arp_pos != 0xFFFFFFF + n)
+    uint32_t dur = period + (uint32_t)((t->arp_idx & 1u) ? sw : -sw);
+    if (t->arp_pos < dur && t->arp_pos != 0xFFFFFFF + n)
         return;
     if (song.g[G_CLOCK] && t->arp_pos != 0xFFFFFFFu + n) {
         arp_external_due(t, period, sw);
         return;
     }
     if (song.g[G_CLOCK]) midi_arp_grid[trk_index(t)].remainder = 0;
-    t->arp_pos = 0;
+    t->arp_pos = (t->arp_pos == 0xFFFFFFFu + n) ? (song.playing && period ? t->seq_pos % period : 0u) : (t->arp_pos - dur);
     arp_fire(t, period);
+
 }
 
 static void arp_tick(track_t *t, uint32_t n) { arp_step(t, n, n); }
