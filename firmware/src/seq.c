@@ -626,9 +626,9 @@ static void rec_note(track_t *t, uint32_t note, uint32_t vel)
         }
         return;
     }
-    if (s->time != ST_NOTE || !s->n || trk_vmode(t) != V_POLY) {
+    if (s->time != ST_NOTE || !s->n) {
         s->n = 0;                                   /* a fresh step */
-        s->flags = 0;
+        s->flags = (uint8_t)((t->rh_n && t->rh_start != idx) ? SF_SLIDE : 0u);
         s->vel = 0;
         step_set_nudge(s, off);
     }
@@ -642,6 +642,7 @@ static void rec_note(track_t *t, uint32_t note, uint32_t vel)
     s->time = ST_NOTE;
     if (vel > 110)
         s->flags |= SF_ACCENT;
+
     if (vel > s->vel)
         s->vel = (uint8_t)vel;
     t->seq_active = 1;
