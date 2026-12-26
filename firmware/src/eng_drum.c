@@ -281,9 +281,12 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         int32_t s = y[i];
         if (g)
             s = (softclip((s * g) >> 12) * mk) >> 15;
+        if (((uint32_t)v->s[0] & (DV_NLANE - 1u)) == DV_KICK)
+            s += s >> 1;
         out[i] += voice_amp(soft_knee(s << 1, 29000), m, i) << 2;
     }
 }
+
 
 /* 16 white keys left-to-right + 11 black keys muted (255 = KB_SILENT, zero melodic fallback) */
 static int32_t drum_keys(const track_t *t, uint32_t k)
