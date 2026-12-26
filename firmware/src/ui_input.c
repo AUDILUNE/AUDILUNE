@@ -2994,9 +2994,10 @@ static void ui_input(void)
                         song.sel = saved_sel;
                         (void)prev_cat;
 
-                        else if (str_eq(en, "LOFI") || str_eq(en, "SAMPLE") || str_eq(en, "VOICE") || str_eq(en, "KIASMOS") || str_eq(en, "LIGHTANJL")) cat_idx[tr] = 3u;
-                        else if (str_eq(en, "GRAIN") || str_eq(en, "NOISE")) cat_idx[tr] = 4u;
-                        else cat_idx[tr] = 5u;
+                        (void)0;
+                        (void)0;
+                        (void)0;
+
 
                     if (cat_idx[tr] != prev_cat)
                         song.octave = (cat_idx[tr] == 1u) ? -1 : 0;
