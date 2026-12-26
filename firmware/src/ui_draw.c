@@ -2298,34 +2298,30 @@ static void audilune_draw_5row(uint16_t acc)
             int bar_right = (song.rec_src & 2u) != 0u;
             cv_begin(232, rh, bg);
             if (bar_sel && !bar_right) cv_rect(60, 0, 82, rh, white);
-            if (bar_sel && bar_right) cv_rect(146, 0, 86, rh, white);
-            lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
-            cv_text(0, 4, &AF_M, lbl, white);
-
-            if (bar_sel && ui.msg_t && ui.msg[0]) {
-                str_cpy(sub, ui.msg, sizeof sub);
-            } else if (fam == FAM_ARP) {
-                sub[0] = 'V';
-                sub[1] = (char)('1' + (song.fx_var[tr][16u] & 3u));
-                sub[2] = 0;
-            } else {
-                str_cpy(sub, N_DIV[t->p[P_SDIV] % 10], sizeof sub);
-            }
-            audilune_caps(sub);
-            cv_text_in(62, 4, 78, &AF_M, sub, (bar_sel && !bar_right) ? bg : white, (bar_sel && !bar_right) ? white : bg);
-            if (fam == FAM_SEQ) {
-
-                str_cpy(val, "LEN ", sizeof val);
-                fmt_int(val + 4, (int32_t)len);
-            } else {
+            if (fam == FAM_ARP) {
+                if (bar_sel && bar_right) cv_rect(146, 0, 86, rh, white);
+                lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
+                cv_text(0, 4, &AF_M, lbl, white);
+                if (bar_sel && ui.msg_t && ui.msg[0]) {
+                    str_cpy(sub, ui.msg, sizeof sub);
+                } else {
+                    sub[0] = 'V';
+                    sub[1] = (char)('1' + (song.fx_var[tr][16u] & 3u));
+                    sub[2] = 0;
+                }
+                audilune_caps(sub);
+                cv_text_in(62, 4, 78, &AF_M, sub, (bar_sel && !bar_right) ? bg : white, (bar_sel && !bar_right) ? white : bg);
                 uint32_t am = (uint32_t)t->p[P_AMODE] % 8u;
                 str_cpy(val, am == 7u ? "NEG HARM" : !am ? "OFF" : str_eq(N_AMODE[am], "CHORD") ? "ARPHORD" : N_AMODE[am], sizeof val);
                 audilune_caps(val);
+                cv_text_r(228, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
+            } else {
+                cv_rect(0, 0, 232, rh, bg);
             }
-            cv_text_r(228, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
             cv_blit(4, ry);
             if (fam == FAM_SEQ && drum_track(t)) {
                 uint32_t cur_s = ui.cursor % len;
+
                 uint32_t base_bar = (cur_s / 16u) * 16u;
                 uint32_t r_idx, c_idx;
 
