@@ -1446,8 +1446,9 @@ static void autosave_poll(void)
             as.t = fm1_ms;
             return;
         }
-        if (sig == as.saved || fm1_ms - as.t < 2500u ||
-            (as.wrote && fm1_ms - as.last < (as.err ? 2000u : 2500u)))
+        if (sig == as.saved || fm1_ms - as.t < 800u ||
+            (as.wrote && fm1_ms - as.last < (as.err ? 2000u : 800u)))
+
             return;
     }
     autosave_now();
