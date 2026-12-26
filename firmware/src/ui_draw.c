@@ -2305,11 +2305,12 @@ static void audilune_draw_5row(uint16_t acc)
                 if (!am) {
                     str_cpy(out, "OFF", sizeof out);
                 } else {
-                    const char *mn = am == 5u ? "PRIME" : am == 6u ? "MAGIC 4" : am == 7u ? "NEG HARM" :
+                    const char *mn = am == 5u ? "PRIME" : am == 6u ? "MAGIC 4" : am == 7u ? "E728" :
                                      str_eq(N_AMODE[am], "CHORD") ? "ARPHORD" : N_AMODE[am];
                     uint32_t ml;
                     str_cpy(out, mn, sizeof out);
                     audilune_caps(out);
+
                     ml = str_len(out);
                     if (ml + 3u < sizeof out) {
                         out[ml] = ' '; out[ml + 1u] = 'V'; out[ml + 2u] = (char)('1' + vr); out[ml + 3u] = 0;
