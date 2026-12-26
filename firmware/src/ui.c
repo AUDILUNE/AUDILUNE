@@ -1392,12 +1392,16 @@ static void apply_preset_to(track_t *t, uint32_t pi)
         } else if (str_eq(pr->name, "FLOYD")) {
             t->p[P_DETUNE] = 34; t->p[P_SPRD] = 58; t->p[P_CHOR] = 68; t->p[P_DLY] = 62; t->p[P_REV] = 68;
             t->p[P_ATK] = 24; t->p[P_REL] = 94; t->p[P_LRATE] = 32; t->p[P_LD_FLT] = 30; t->p[P_LD_SHP] = 28; t->p[P_ED_FLT] = 34;
+        } else if (str_eq(pr->name, "ENYA")) {
+            t->p[P_LEVEL] = 118; t->p[P_DETUNE] = 24; t->p[P_SPRD] = 64; t->p[P_DIST] = 0; t->p[P_CHOR] = 66; t->p[P_DLY] = 36; t->p[P_REV] = 88;
+            t->p[P_ATK] = 32; t->p[P_DEC] = 96; t->p[P_SUS] = 118; t->p[P_REL] = 92; t->p[P_LRATE] = 22; t->p[P_LD_FLT] = 18; t->p[P_ED_FLT] = 38;
         }
         song.fx_val[tr][0u] = (uint8_t)t->p[P_REV];
         song.fx_val[tr][1u] = (uint8_t)t->p[P_DLY];
         song.fx_val[tr][2u] = (uint8_t)t->p[P_CHOR];
         song.fx_val[tr][5u] = (uint8_t)t->p[P_DIST];
     }
+
     fm6_track_loaded(t);                              /* FM6: the preset's patch (its SLOT) */
     load_end(t);
 }
