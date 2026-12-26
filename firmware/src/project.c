@@ -636,10 +636,11 @@ static int proj_pack(project_store_t *out, const project_t *q)
         }
         b[pos++] = q->t[t].engine; b[pos++] = q->t[t].preset;
 
-        for (i = 0; i < 32u; i++) {
+        for (i = 0; i < 64u; i++) {
             const step_t *s = &q->t[t].step[i];
             uint32_t r = step_ratchet(s) - 1u;          /* RATCH: bit 7 of the velocity and chance bytes (see the top) */
             uint32_t nd = (uint32_t)step_nudge(s) & 15u;   /* NUDGE (FUN10): bit j in bit 7 of note j */
+
             if (s->n > 4u || s->time > ST_REST || (s->flags & ~(3u | SF_RATCH | SF_NUDGE)) || s->probability >= COND_FIRST + NCOND)
                 return 0;
             for (uint32_t j = 0; j < 4u; j++)           /* what proj_unpack checks, so a saved project always loads: */
