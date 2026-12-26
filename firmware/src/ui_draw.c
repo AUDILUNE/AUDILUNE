@@ -2297,25 +2297,27 @@ static void audilune_draw_5row(uint16_t acc)
             int bar_sel = (song.row_cur == 0u);
             int bar_right = (song.rec_src & 2u) != 0u;
             cv_begin(232, rh, bg);
-            if (bar_sel && !bar_right) cv_rect(60, 0, 82, rh, white);
             if (fam == FAM_ARP) {
-                if (bar_sel && bar_right) cv_rect(146, 0, 86, rh, white);
-                lbl[0] = 'T'; lbl[1] = 'R'; lbl[2] = 'K'; lbl[3] = ' '; lbl[4] = (char)('1' + tr); lbl[5] = 0;
-                cv_text(0, 4, &AF_M, lbl, white);
-                if (bar_sel && ui.msg_t && ui.msg[0]) {
-                    str_cpy(sub, ui.msg, sizeof sub);
-                } else {
-                    sub[0] = 'V';
-                    sub[1] = (char)('1' + (song.fx_var[tr][16u] & 3u));
-                    sub[2] = 0;
-                }
-                audilune_caps(sub);
-                cv_text_in(62, 4, 78, &AF_M, sub, (bar_sel && !bar_right) ? bg : white, (bar_sel && !bar_right) ? white : bg);
                 uint32_t am = (uint32_t)t->p[P_AMODE] % 8u;
-                str_cpy(val, am == 7u ? "NEG HARM" : !am ? "OFF" : str_eq(N_AMODE[am], "CHORD") ? "ARPHORD" : N_AMODE[am], sizeof val);
-                audilune_caps(val);
-                cv_text_r(228, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
+                uint32_t vr = (uint32_t)song.fx_var[tr][16u] % 3u;
+                char out[16];
+                if (bar_sel) cv_rect(104, 0, 128, rh, white);
+                if (!am) {
+                    str_cpy(out, "OFF", sizeof out);
+                } else {
+                    const char *mn = am == 5u ? "PRIME" : am == 6u ? "MAGIC 4" : am == 7u ? "NEG HARM" :
+                                     str_eq(N_AMODE[am], "CHORD") ? "ARPHORD" : N_AMODE[am];
+                    uint32_t ml;
+                    str_cpy(out, mn, sizeof out);
+                    audilune_caps(out);
+                    ml = str_len(out);
+                    if (ml + 3u < sizeof out) {
+                        out[ml] = ' '; out[ml + 1u] = 'V'; out[ml + 2u] = (char)('1' + vr); out[ml + 3u] = 0;
+                    }
+                }
+                cv_text_r(228, 4, &AF_M, out, bar_sel ? bg : white, bar_sel ? white : bg);
             } else {
+
                 cv_rect(0, 0, 232, rh, bg);
             }
             cv_blit(4, ry);
