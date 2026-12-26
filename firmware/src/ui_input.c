@@ -2922,22 +2922,14 @@ static void ui_input(void)
                 static int8_t pr_dir;
                 int32_t dir = s > 0 ? 1 : -1;
                 if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
-                    uint32_t cat = cat_idx[tr] % 11u;
+                    uint32_t cat = cat_idx[tr] % 10u;
                     uint8_t first_pick = cat_armed[tr];
                     cat_armed[tr] = 0u;
                     pr_ms = fm1_ms | 1u;
                     pr_dir = (int8_t)dir;
                     ui.msg_t = 0;
                     ui.msg[0] = 0;
-                    if (cat == 10u) {
-                        uint32_t ms = first_pick ? 0u : ((user_idx[tr] + 1u) & 1u);
-                        mod2600_ensure();
-                        user_idx[tr] = (uint8_t)ms;
-                        mod2600.slot[ms].out_trk = (uint8_t)tr;
-                        ui_message(ms == 0u ? "MODULAR A" : "MODULAR B");
-                        ui.msg_t = 65u;
-                        ui.force = 1;
-                    } else if (cat == 6u) {
+                    if (cat == 6u) {
                         uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr);
                         for (k = 0; k < NTRK; k++) {
                             uint32_t nxt;
@@ -2959,21 +2951,19 @@ static void ui_input(void)
                         uint32_t smp = first_pick ? 0u : ((((song.rec_src >> 4) & 7u) + (dir > 0 ? 1u : 7u)) & 7u);
                         uint32_t ei;
                         song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | (smp << 4));
-
                         for (ei = 0; ei < NENGINES; ei++) {
                             if (str_eq(ENGINES[ei]->name, "SAMPLE")) {
-
                                 if (TSEL->eng_req != ei) select_engine(ei);
                                 break;
                             }
                         }
                         ui_say("SMP ", (char[]){(char)('1' + smp), 0});
                     } else {
-                        const char *en;
                         uint8_t prev_cat = cat_idx[tr];
                         uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr);
                         uint8_t saved_sel = song.sel;
                         for (k = 0; k < NTRK; k++) {
+                            uint32_t guard;
                             if (!((mask >> k) & 1u)) continue;
                             if (song.playing && (song.rec & (1u << k)) && !pchain_pend[k]) {
                                 pchain_e0[k] = trk[k].eng_req;
@@ -2983,19 +2973,27 @@ static void ui_input(void)
                             if (first_pick) {
                                 if (trk[k].preset) preset_step(-(int32_t)trk[k].preset);
                             } else {
-                                preset_step(dir);
+                                for (guard = 0; guard < 160u; guard++) {
+                                    const char *ec;
+                                    uint32_t c_now;
+                                    preset_step(dir);
+                                    ec = ENGINES[trk[k].eng_req % NENGINES]->name;
+                                    c_now = str_eq(ec, "DRUM") ? 0u :
+                                            (str_eq(ec, "ANALOG") || str_eq(ec, "DARKANJL")) ? 1u :
+                                            (str_eq(ec, "FM6") || str_eq(ec, "PHASE") || str_eq(ec, "TRIO") || str_eq(ec, "WHEEL")) ? 2u :
+                                            (str_eq(ec, "LOFI") || str_eq(ec, "SAMPLE") || str_eq(ec, "VOICE") || str_eq(ec, "KIASMOS") || str_eq(ec, "LIGHTANJL")) ? 3u :
+                                            (str_eq(ec, "GRAIN") || str_eq(ec, "NOISE")) ? 4u : 5u;
+                                    if (cat >= 6u || c_now == cat) break;
+                                }
                             }
                             if (song.playing && (song.rec & (1u << k))) {
                                 pchain_pend[k] = 1u;
                                 pchain_ms[k] = fm1_ms | 1u;
                             }
-
                         }
                         song.sel = saved_sel;
-                        en = ENGINES[TSEL->eng_req % NENGINES]->name;
-                        if (str_eq(en, "DRUM")) cat_idx[tr] = 0u;
-                        else if (str_eq(en, "ANALOG") || str_eq(en, "DARKANJL")) cat_idx[tr] = 1u;
-                        else if (str_eq(en, "FM6") || str_eq(en, "PHASE") || str_eq(en, "TRIO") || str_eq(en, "WHEEL")) cat_idx[tr] = 2u;
+                        (void)prev_cat;
+
                         else if (str_eq(en, "LOFI") || str_eq(en, "SAMPLE") || str_eq(en, "VOICE") || str_eq(en, "KIASMOS") || str_eq(en, "LIGHTANJL")) cat_idx[tr] = 3u;
                         else if (str_eq(en, "GRAIN") || str_eq(en, "NOISE")) cat_idx[tr] = 4u;
                         else cat_idx[tr] = 5u;
