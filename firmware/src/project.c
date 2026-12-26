@@ -709,9 +709,10 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
     uint32_t pos = 68u, t, i, magic, size, sum, np = b[66], v7 = st == PROJ_STORE_V7, v10 = st == PROJ_STORE_SIZE;
     uint32_t name_off = st - 4u - PROJ_NAME_LEN, end = v7 ? name_off : name_off - NTRK * FM6_PACKED;
     uint32_t mot = v10 ? sizeof q->motion : PROJ_MOTION_V9, chn = v10 ? sizeof q->chain : sizeof(chain_v9_t);
-    uint32_t nst = (68u + NTRK * (np + 2u + 32u * 9u) + chn + mot <= end) ? 32u : 0u;
+    uint32_t nst = (68u + NTRK * (np + 2u + 64u * 9u) + chn + mot <= end) ? 64u :
+                   (68u + NTRK * (np + 2u + 32u * 9u) + chn + mot <= end) ? 32u : 0u;
     memcpy(&magic, b, 4); memcpy(&size, b + 4, 4); memcpy(&sum, b + st - 4u, 4);
-    if (magic != (v7 ? PROJ_MAGIC_V7 : st == PROJ_STORE_V8 ? PROJ_MAGIC_V8 : st == PROJ_STORE_V9 ? PROJ_MAGIC_V9 : PROJ_MAGIC) ||
+
         size != st || sum != proj_hash(b, st - 4u) ||
         np < 8u || np > P_COUNT || !nst)
         return 0;
