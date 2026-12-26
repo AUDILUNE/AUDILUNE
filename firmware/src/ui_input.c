@@ -2832,7 +2832,7 @@ static void ui_input(void)
             static int8_t al_dir[NTRK];
             int32_t dir = s > 0 ? 1 : -1;
             if (!(al_ms[tr] && (uint32_t)(fm1_ms - al_ms[tr]) < 20u && (int32_t)al_dir[tr] != dir)) {
-                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 10u)) % 11u, ei;
+                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 9u)) % 10u, ei;
                 al_ms[tr] = fm1_ms | 1u;
                 al_dir[tr] = (int8_t)dir;
                 cat_idx[tr] = (uint8_t)cat;
@@ -2850,16 +2850,6 @@ static void ui_input(void)
                     if (TSEL->preset)
                         preset_step(-(int32_t)TSEL->preset);
                     song.octave = (cat == 1u) ? -1 : 0;
-                } else if (cat == 10u) {
-                    mod2600_ensure();
-                    for (ei = 0; ei < NENGINES; ei++) {
-                        if (str_eq(ENGINES[ei]->name, "ANALOG")) {
-                            if (TSEL->eng_req != ei)
-                                select_engine(ei);
-                            break;
-                        }
-                    }
-                    song.octave = 0;
                 } else {
                     song.load_type = (uint8_t)(cat - 6u);
                     song.load_slot = 0u;
@@ -2870,6 +2860,7 @@ static void ui_input(void)
                 }
                 ui.force = 1;
             }
+
         }
 
         if (grav_on && (uint32_t)(fm1_ms - grav_last_ms) >= 220u) {
