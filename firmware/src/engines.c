@@ -298,11 +298,12 @@ static void eng_mem_claim(const track_t *t)
     }
     if (p >= NPART)
         return;
-
+    e = eng_idx(t->engine);
 
 
     n = ENGINES[e]->mem;
     if (!n || eng_mem_owner[p] == e + 1u)
+
         return;
     w = (uint32_t *)ENG_MEM(p);
     for (k = 0; k < (n + 3u) / 4u; k++)
