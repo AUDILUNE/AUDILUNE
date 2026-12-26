@@ -328,18 +328,19 @@ static void arp_off(track_t *t)                  /* the sounding arp note(s) end
 /* the place in the note list (len notes) the step arp_idx plays (not inlined, as arp_chord); UP+8 adds its note */
 static __attribute__((noinline)) uint32_t arp_pick(track_t *t, uint32_t *list, uint32_t len)
 {
+    static const uint8_t PRIMES[16] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53};
+    static const uint8_t MAGIC4[16] = {3, 3, 5, 4, 4, 3, 5, 5, 4, 3, 6, 6, 8, 8, 7, 7};
+    static const uint8_t E728[16] = {1, 2, 6, 2, 12, 10, 6, 3, 14, 7, 15, 5, 11, 4, 9, 8};
     uint32_t i = t->arp_idx, m = (uint32_t)t->p[P_AMODE], cyc, k, w;
+    if (m == 5u) return PRIMES[i & 15u] % len;
+    if (m == 6u) return MAGIC4[i & 15u] % len;
+    if (m == 7u) return E728[i & 15u] % len;
     if (m == AM_UP8 && len < 64u)                   /* UP+8: the first note again over the top */
         list[len++] = (uint32_t)clamp((int32_t)list[0] + 12 * t->p[P_AOCT], 0, 127);
     cyc = len > 1u ? 2u * len - 2u : 1u;
     k = i % cyc;
     switch (m) {
-    case AM_DN:
-        return len - 1u - i % len;
-    case AM_UPDN:
-        return k < len ? k : cyc - k;
-    case AM_DNUP:
-        return k < len ? len - 1u - k : k - (len - 1u);
+
     case AM_RND:
         return rng() % len;
     case AM_CONV:
