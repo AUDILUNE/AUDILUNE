@@ -947,12 +947,13 @@ static __attribute__((noinline)) void audilune_track_fx(track_t *t, int32_t *b, 
             uint32_t mult = 1u + ((uint32_t)v[11] >> 5);
             uint32_t per = base / mult;
             if (per < 64u) per = 64u;
-            if (++s->stut >= per) s->stut = 0;
+            s->stut = song.playing ? ((t->seq_pos + i) % per) : ((s->stut + 1u) % per);
             if (s->stut >= (per >> 1)) y = 0;
         }
         if (mask & (1u << 13)) { /* BITCRUSH */
             uint32_t dec = 1u + ((uint32_t)v[13] >> 3), sh = 1u + ((uint32_t)v[13] >> 4);
             if (!s->cnt) { s->hold = (y >> sh) << sh; s->cnt = dec; }
+
             s->cnt--;
             y = s->hold;
         }
