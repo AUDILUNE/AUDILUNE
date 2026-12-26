@@ -255,10 +255,12 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     k.accent = (uint8_t)clamp(acc >> 9, 0, 127);         /* (Q16 -> 0..127) */
     k.tune = (int16_t)(L->st * 16 + (p[P_E1] - 64) * 3);   /* +-12 semitones */
     if (r == DV_HATO || r == DV_BELL) {
-        if (k.tone > 46u) k.tone = 46u;
+        uint8_t cap = r == DV_BELL ? 26u : 46u;
+        if (k.tone > cap) k.tone = cap;
         if (k.decay > 54u) k.decay = 54u;
-        if (k.extra > 48u) k.extra = 48u;
+        if (k.extra > cap) k.extra = cap;
     }
+
     if (((const uint32_t *)&k)[0] != ((const uint32_t *)&L->key)[0] ||
         ((const uint32_t *)&k)[1] != ((const uint32_t *)&L->key)[1]) {
         dv_setup(&L->c, &k);                             /* (a parameter moved) */
