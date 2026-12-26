@@ -1813,27 +1813,24 @@ static void audilune_knob3_turn(int32_t s)
     } else if (fam == FAM_HOME) {
         t->p[P_LEVEL] = (int16_t)clamp(t->p[P_LEVEL] + d, 0, 127);
     } else if (fam == FAM_SEQ) {
-
-        if (!song.row_cur) {
-            if (!(song.rec_src & 2u)) {
-
-                t->p[P_SDIV] = (int16_t)((t->p[P_SDIV] + (s > 0 ? 1 : 9)) % 10);
-            } else {
-                uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
-                uint32_t nxt = ((len - 1u + (uint32_t)(s > 0 ? 1 : (int32_t)NSTEP - 1)) % (uint32_t)NSTEP) + 1u;
-                t->p[P_SLEN] = (int16_t)nxt;
-            }
+        step_t *st = &t->step[ui.cursor % NSTEP];
+        char vb[8];
+        if (drum_track(t)) {
+            uint32_t ln = ui.lane % DV_NLANE;
+            int32_t lv = clamp((int32_t)t->p[P_LN0 + ln] + d, 0, 127);
+            t->p[P_LN0 + ln] = (int16_t)lv;
+            if ((step_lanes(st) >> ln) & 1u)
+                ev_sput(st, EVK_VEL, clamp(lv, 1, 127));
+            fmt_int(vb, lv);
+            ui_say("LVL ", vb);
         } else {
-            step_t *st = &t->step[ui.cursor % NSTEP];
             int32_t nv = clamp(ev_sval(st, EVK_VEL) + d, 1, 127);
-
-            char vb[8];
             ev_sput(st, EVK_VEL, nv);
-
             fmt_int(vb, nv);
             ui_say("VEL ", vb);
         }
     } else if (fam == FAM_ARP) {
+
         if (!song.row_cur) {
             if (!(song.rec_src & 2u)) {
                 song.fx_var[tr][16u] = (uint8_t)((song.fx_var[tr][16u] + (s > 0 ? 1u : 3u)) % 4u);
