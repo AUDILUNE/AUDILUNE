@@ -493,13 +493,13 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
     if ((uint32_t)(rng() & 127u) <= (uint32_t)t->p[P_APROB]) {
         t->arp_off = period * (uint32_t)t->p[P_AGATE] / 128u;
 
-        if (t->p[P_AMODE] == AM_CHORD) {            /* CHORD: the first 4 notes, an octave up each step */
-            arp_chord(t, list, cnt);
-            return;
-        }
+
+
+
+
         nn = (int32_t)list[j];
-        if ((t->p[P_AMODE] & 7) == 7)
-            nn = (2 * t->p[P_ROOT] + 127 - nn) & 127;
+
+
         if (av == 2u && (t->arp_idx & 1u) && nn < 116)
             nn += 12;
         t->arp_note = (uint8_t)nn;
@@ -507,6 +507,7 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
             rec_note(t, t->arp_note, 100);           /* recording: what the arp plays */
 
         trk_note_on(t, t->arp_note, 100);
+
 
     }
 
