@@ -1380,6 +1380,7 @@ static uint8_t mut_scale_deg(const track_t *t, int32_t base_note, int32_t deg)
     int32_t root = t->p[P_ROOT] % 12, n = clamp(base_note, 28, 104);
 
     int32_t dir = deg >= 0 ? 1 : -1, left = deg >= 0 ? deg : -deg;
+    mask = SCALE_MASK[(uint32_t)trk[0].p[P_SCALE] % 22u]; root = trk[0].p[P_ROOT] % 12;
     while (left > 0 && n > 28 && n < 104) {
         n += dir;
         if ((mask >> ((n - root + 120) % 12)) & 1u) left--;
@@ -1387,16 +1388,15 @@ static uint8_t mut_scale_deg(const track_t *t, int32_t base_note, int32_t deg)
     return (uint8_t)clamp(n, 28, 104);
 }
 static int16_t mut_base_len[NTRK];
-
 static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
 {
-    track_t *t = &trk[tr % NTRK];
-    uint32_t style = (song.fx_var[tr % NTRK][19u] + 2u) % 5u;
-    uint32_t len, i, has_hits = 0u, epoch = mut_epoch[tr % NTRK];
+    track_t *t = &trk[tr %= NTRK];
+    uint32_t style = (song.fx_var[tr][19u] + 2u) % 5u;
+    uint32_t len, i, has_hits = 0u, epoch = mut_epoch[0];
     uint32_t sec = epoch % 8u, mov = epoch / 8u;
     int is_drum = drum_track(t);
     int is_bass = !is_drum && (tr == 1u || t->eng_req == 0u || t->eng_req == 2u);
-    tr %= NTRK;
+    seq_release(t);
     if (!mut_snap_ok[tr]) {
         uint32_t any_snap = 0u, k;
         for (k = 0; k < NTRK; k++) if (mut_snap_ok[k]) any_snap = 1u;
@@ -1404,6 +1404,7 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         for (i = 0; i < 32u; i++) {
             trk_pat_pack(&mut_base[tr][i], &t->step[i]);
             mut_vel[tr][i] = t->step[i].vel;
+
         }
         for (i = 0; i < 19u; i++) mut_base_fx[tr][i] = song.fx_val[tr][i];
         for (i = 0; i < 3u; i++) mut_base_fvar[tr][i] = song.fx_var[tr][10u + i];
