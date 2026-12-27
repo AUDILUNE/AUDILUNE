@@ -1997,11 +1997,13 @@ static void audilune_knob3_turn(int32_t s)
     ui.force = 1;
 }
 
+static int factory_reset(void);
 static void audilune_knob4_turn(int32_t s)
 {
     int32_t dir = s > 0 ? 1 : -1;
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
+
     uint32_t r = song.row_cur % audilune_page_total(fam);
     if (fam == FAM_FX) r = audilune_fx_row(r);
     if (top_bar_sel) {
