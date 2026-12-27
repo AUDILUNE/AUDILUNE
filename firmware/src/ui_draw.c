@@ -2148,14 +2148,17 @@ static void audilune_draw_5row(uint16_t acc)
             uint32_t slot = song.load_slot % 5u;
             uint32_t st_pct = (uint32_t)(song.fx_var[tr][17u] % 95u);
             uint32_t en_pct = song.trk_trim[tr] ? song.trk_trim[tr] : 100u;
-            uint32_t mode = song.fx_var[tr][18u] % 3u;
-            uint32_t tool = song.fx_var[tr][19u] % 4u;
+            uint32_t mode = song.fx_var[tr][18u] % 6u;
+            uint32_t tool = song.fx_var[tr][19u] % 5u;
             uint32_t play_pct = song.fx_var[tr][16u] % 101u;
             int bar_sel = (song.row_cur == 0u);
             int bar_right = (song.rec_src & 2u) != 0u;
             int is_rec = (song.rec & (1u << tr)) != 0u;
             int is_arm = (song.fx_var[tr][15u] & 0x80u) != 0u;
             int is_stereo = (song.fx_var[tr][14u] & 1u) != 0u;
+            static const char *const SMODE[6] = {
+                "REC AUTO", "REC MAN", "TRIM AUTO", "TRIM MAN", "CHOP AUTO", "CHOP MAN"
+            };
             if (en_pct <= st_pct) en_pct = st_pct + 5u <= 100u ? st_pct + 5u : 100u;
             cv_begin(232, rh, bg);
             if (bar_sel && !bar_right) cv_rect(0, 0, 108, rh, white);
@@ -2163,7 +2166,7 @@ static void audilune_draw_5row(uint16_t acc)
             str_cpy(sub, "SMP ", sizeof sub);
             fmt_int(sub + 4, (int32_t)(slot + 1u));
             cv_text(6, 4, &AF_M, sub, (bar_sel && !bar_right) ? bg : white);
-            str_cpy(val, mode == 0u ? "TRIM" : mode == 1u ? "AUTO" : "MAN", sizeof val);
+            str_cpy(val, SMODE[mode], sizeof val);
             cv_text_r(226, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
             cv_blit(4, ry);
 
@@ -2173,9 +2176,7 @@ static void audilune_draw_5row(uint16_t acc)
                 int32_t x1 = 4 + (int32_t)(en_pct * 224u / 100u);
                 int32_t xp = 4 + (int32_t)(play_pct * 224u / 100u);
                 int32_t col;
-                if (x1 <= x0) x1 = x0 + 2;
-                if (!bar_sel) {
-                    cv_rect(2, 4, 228, 1, acc);
+
                     cv_rect(2, 99, 228, 1, acc);
                     cv_rect(2, 4, 1, 96, acc);
                     cv_rect(229, 4, 1, 96, acc);
