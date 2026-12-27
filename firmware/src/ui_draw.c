@@ -2164,11 +2164,16 @@ static void audilune_draw_5row(uint16_t acc)
             cv_begin(232, rh, bg);
             if (bar_sel && !bar_right) cv_rect(0, 0, 108, rh, white);
             if (bar_sel && bar_right) cv_rect(124, 0, 108, rh, white);
-            str_cpy(sub, "SMP ", sizeof sub);
-            fmt_int(sub + 4, (int32_t)(slot + 1u));
+            str_cpy(sub, "SMP ", sizeof sub); fmt_int(sub + 4, (int32_t)(slot + 1u));
             cv_text(6, 4, &AF_M, sub, (bar_sel && !bar_right) ? bg : white);
+            { char tm[14]; uint32_t v = md < 2u ? (120u - pl_ds) : len_ds;
+              if (md >= 4u) { fmt_int(tm, (int32_t)(pl_ds / 10u)); str_cpy(tm + str_len(tm), ".", 2); fmt_int(tm + str_len(tm), (int32_t)(pl_ds % 10u)); str_cpy(tm + str_len(tm), "/", 2); }
+              else str_cpy(tm, md < 2u ? "REM " : "LEN ", 5);
+              fmt_int(tm + str_len(tm), (int32_t)(v / 10u)); str_cpy(tm + str_len(tm), ".", 2); fmt_int(tm + str_len(tm), (int32_t)(v % 10u)); str_cpy(tm + str_len(tm), "S", 2);
+              cv_text_in(62, 6, 76, &AF_S, tm, dim, bg); }
             str_cpy(val, SMODE[mode], sizeof val);
             cv_text_r(226, 4, &AF_M, val, (bar_sel && bar_right) ? bg : white, (bar_sel && bar_right) ? white : bg);
+
             cv_blit(4, ry);
 
             cv_begin(232, 136, bg);
