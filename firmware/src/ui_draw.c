@@ -2213,27 +2213,27 @@ static void audilune_draw_5row(uint16_t acc)
                     for (s_idx = 0; s_idx < s_cnt; s_idx++) {
                         int32_t sx = x0 + (int32_t)((s_idx * (uint32_t)(x1 - x0)) / s_cnt);
                         int cur_sl = (s_idx == (ui.cursor % s_cnt));
-                        cv_rect(sx, 8, cur_sl ? 2 : 1, 90, cur_sl ? white : dim);
+                        cv_rect(sx, 8, cur_sl ? 2 : 1, 90, cur_sl ? white : acc);
                     }
                 }
-                cv_rect(x0, 6, 2, 94, (tool == 0u && !bar_sel) ? acc : white);
-                cv_rect(x1 - 2, 6, 2, 94, (tool == 1u && !bar_sel) ? acc : white);
-                cv_rect(xp, 4, 1, 98, is_rec ? 0xF800u : ((tool == 2u && !bar_sel) ? acc : white));
+                cv_rect(x0, 6, 2, 94, (!(tool & 1u) && !bar_sel) ? acc : white);
+                cv_rect(x1 - 2, 6, 2, 94, ((tool & 1u) && !bar_sel) ? acc : white);
+                cv_rect(xp, 4, 1, 98, is_rec ? 0xF800u : white);
                 {
+                    uint32_t md = song.fx_var[tr][18u] % 6u;
                     char foot[28];
                     if (is_rec) str_cpy(foot, "REC LIVE", sizeof foot);
                     else if (is_arm) str_cpy(foot, "ARMED: AUDIO / PLAY", sizeof foot);
-                    else if (tool == 0u) {
-                        str_cpy(foot, "TRIM START ", sizeof foot);
-                        fmt_int(foot + str_len(foot), (int32_t)st_pct);
+                    else if (md == 2u || md == 3u) {
+                        str_cpy(foot, (tool & 1u) ? "TRIM END " : "TRIM START ", sizeof foot);
+                        fmt_int(foot + str_len(foot), (int32_t)((tool & 1u) ? en_pct : st_pct));
                         str_cpy(foot + str_len(foot), "%", 2);
-                    } else if (tool == 1u) {
-                        str_cpy(foot, "TRIM END ", sizeof foot);
-                        fmt_int(foot + str_len(foot), (int32_t)en_pct);
-                        str_cpy(foot + str_len(foot), "%", 2);
-                    } else if (tool == 2u) {
-                        str_cpy(foot, "PLAYHEAD ", sizeof foot);
+                    } else if (md >= 4u) {
+                        str_cpy(foot, "CHOP ", sizeof foot);
+                        fmt_int(foot + str_len(foot), (int32_t)((tool % 5u) + 1u));
+                        str_cpy(foot + str_len(foot), " ", 2);
                         fmt_int(foot + str_len(foot), (int32_t)play_pct);
+
                         str_cpy(foot + str_len(foot), "%", 2);
                     } else {
                         uint32_t s_cnt = (mode == 1u) ? 16u : (uint32_t)clamp(song.fx_var[tr][13u] ? song.fx_var[tr][13u] : 16u, 1u, 16u);
