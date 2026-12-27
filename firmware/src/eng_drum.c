@@ -249,12 +249,13 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         n = CTL;
     r = L->role;
     dv_default(&k, r);                                   /* the knobs move every lane from its design (64) */
-    k.decay = (uint8_t)clamp(k.decay + p[P_E3] - 64, 0, 127);
-    k.tone = (uint8_t)clamp(k.tone + p[P_E2] - 64, 0, 127);
+    k.decay = (uint8_t)clamp(k.decay + p[P_E3] - 64 + ((r == DV_KICK || r == DV_TOM) ? 16 : 0), 0, 127);
+    k.tone = (uint8_t)clamp(k.tone + p[P_E2] - 64 + (((int32_t)v->vel - 100) >> 2), 0, 127);
     k.extra = (uint8_t)clamp(k.extra + p[P_E4] - 64, 0, 127);
     k.accent = (uint8_t)clamp(acc >> 9, 0, 127);         /* (Q16 -> 0..127) */
     k.tune = (int16_t)(L->st * 16 + (p[P_E1] - 64) * 3);   /* +-12 semitones */
     if (r == DV_HATO || r == DV_BELL) {
+
         uint8_t cap = r == DV_BELL ? 26u : 46u;
         if (k.tone > cap) k.tone = cap;
         if (k.decay > 54u) k.decay = 54u;
