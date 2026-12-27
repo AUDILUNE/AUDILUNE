@@ -1185,11 +1185,23 @@ static int project_new(void)
     return 0;
 }
 static void autosave_now(void);
+static int factory_reset(void)
+{
+    uint32_t s;
+    for (s = 0u; s < 4u; s++)
+        project_erase(s);
+    if (project_new())
+        return 1;
+    autosave_now();
+    ui_message("FACTORY RESET");
+    return 0;
+}
 static void project_load(uint32_t slot)
 {
     uint32_t sl = slot % 5u;
     song.load_slot = (uint8_t)sl;
     song.save_slot = (uint8_t)sl;
+
 #if FELUCCA_FLASH
     if (sl < 4u && flash_ok && !proj_import(&proj_scratch, &proj_slot[sl], sizeof(project_store_t))) proj_fetch(sl);
 #endif
