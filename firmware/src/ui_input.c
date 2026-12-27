@@ -2832,12 +2832,13 @@ static void ui_input(void)
     {
         static const char *const CAT_N[11] = {
             "DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES",
-            "DRONES", "PATTERNS", "TRACKS", "PROJECTS", "SAMPLES", "MODULAR"
+            "DRONES", "PATTERNS", "TRACKS", "PROJECTS", "SAMPLES", "CHOPS"
         };
         static const char *const CAT_E[6] = {"DRUM", "DARKANJL", "FM6", "LOFI", "GRAIN", "PHYS"};
         static uint8_t cat_idx[NTRK], user_idx[NTRK], cat_armed[NTRK];
         uint32_t tr = song.sel % NTRK;
         if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 11-category quick-jump + name flash */
+
             static uint32_t al_ms[NTRK];
             static int8_t al_dir[NTRK];
             int32_t dir = s > 0 ? 1 : -1;
