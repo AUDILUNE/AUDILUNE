@@ -2171,11 +2171,10 @@ static void audilune_knob4_turn(int32_t s)
     } else if (fam == FAM_GLO) {
         if (r == 0u) song.theme = (uint8_t)((song.theme + (dir > 0 ? 1u : 31u)) % 32u);
         else if (r == 1u) { song.bright = (uint8_t)((song.bright + (dir > 0 ? 15u : 60u)) % 75u); audilune_timer_sync(); }
-
         else if (r == 2u) song.g[G_CLOCK] = (int16_t)((song.g[G_CLOCK] + (dir > 0 ? 1 : 2)) % 3);
         else if (r == 3u) song.usb_mode = (uint8_t)((song.usb_mode + (dir > 0 ? 1u : 2u)) % 3u);
         else if (r == 4u) song.audio_out = (uint8_t)((song.audio_out + (dir > 0 ? 1u : 2u)) % 3u);
-
+        else if (r == 5u && !song.playing) factory_reset();
     }
 
     ui.force = 1;
@@ -2190,6 +2189,7 @@ static void ui_input(void)
     uint32_t lay, combo = 0, lytap, lkeys, glo, kq = 0;
     int32_t s, sel = 0, ks[4] = {0, 0, 0, 0};
     midi_take();                                        /* (MIDI IN notes: lights, SCREEN WAKE, AUTO SELECT's) */
+
     midi_pc_poll();                                     /* MIDI Program Change (before fm6_poll: a bank voice) */
 
     fm6_poll();                                         /* FM6: PTCH turned -> its patch */
