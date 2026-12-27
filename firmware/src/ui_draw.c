@@ -2195,10 +2195,11 @@ static void audilune_draw_5row(uint16_t acc)
                 }
                 for (col = 0; col < 112; col++) {
                     int32_t x = 4 + col * 2;
-                    uint32_t ph = (uint32_t)col * 7u + slot * 31u + tr * 13u;
-                    int32_t env = (col < 8) ? (col * 4 + 4) : (col > 96) ? ((112 - col) * 2) : 28;
-                    int32_t pk_l = (((int32_t)((ph * 37u ^ (ph >> 2)) & 31u) * env) / 32) + 2;
-                    int32_t pk_r = (((int32_t)(((ph + 19u) * 53u ^ (ph >> 1)) & 31u) * env) / 32) + 2;
+                    uint32_t sb = ((uint32_t)col * 2u) & 255u;
+                    int32_t s0 = (int32_t)scope_buf[sb];
+                    int32_t s1 = (int32_t)scope_buf[(sb + 1u) & 255u];
+                    int32_t pk_l = clamp(((s0 < 0 ? -s0 : s0) >> 9) + 1, 1, 32);
+                    int32_t pk_r = clamp(((s1 < 0 ? -s1 : s1) >> 9) + 1, 1, 32);
                     int in_trim = (x >= x0 && x <= x1);
                     uint16_t wcol = is_rec && x <= xp ? 0xF800u : (in_trim ? acc : 0x39E7u);
                     if (is_stereo) {
@@ -2206,6 +2207,7 @@ static void audilune_draw_5row(uint16_t acc)
                         int32_t hr = clamp(pk_r * 18 / 32, 1, 19);
                         cv_rect(x, 29 - hl, 1, hl * 2, wcol);
                         cv_rect(x, 77 - hr, 1, hr * 2, wcol);
+
                     } else {
                         int32_t hm = clamp(pk_l * 40 / 32, 2, 42);
                         cv_rect(x, 53 - hm, 1, hm * 2, wcol);
