@@ -2176,10 +2176,13 @@ static void audilune_draw_5row(uint16_t acc)
                 int32_t x1 = 4 + (int32_t)(en_pct * 224u / 100u);
                 int32_t xp = 4 + (int32_t)(play_pct * 224u / 100u);
                 int32_t col;
-
+                if (x1 <= x0) x1 = x0 + 2;
+                if (!bar_sel) {
+                    cv_rect(2, 4, 228, 1, acc);
                     cv_rect(2, 99, 228, 1, acc);
                     cv_rect(2, 4, 1, 96, acc);
                     cv_rect(229, 4, 1, 96, acc);
+
                 }
                 if (is_stereo) {
                     cv_rect(4, 8, 224, 42, 0x1082u);
