@@ -2144,9 +2144,10 @@ static void audilune_draw_5row(uint16_t acc)
         cv_begin(232, rh, rbg);
         if (i >= total) { cv_blit(4, ry); continue; }
         if (sub_pg) {
-            uint32_t tr = song.sel % NTRK;
-            uint32_t slot = song.load_slot % 5u;
-            uint32_t st_pct = (uint32_t)(song.fx_var[tr][17u] % 95u);
+            uint32_t tr = song.sel % NTRK, slot = song.load_slot % 5u, st_pct = (uint32_t)(song.fx_var[tr][17u] % 95u);
+            uint32_t en_d = song.trk_trim[tr] > st_pct ? (uint32_t)song.trk_trim[tr] - st_pct : 100u - st_pct;
+            uint32_t md = song.fx_var[tr][18u] % 6u, len_ds = (en_d * 120u) / 100u, pl_ds = ((uint32_t)(song.fx_var[tr][16u] % 101u) * len_ds) / 100u;
+
             uint32_t en_pct = song.trk_trim[tr] ? song.trk_trim[tr] : 100u;
             uint32_t mode = song.fx_var[tr][18u] % 6u;
             uint32_t tool = song.fx_var[tr][19u] % 5u;
