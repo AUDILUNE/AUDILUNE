@@ -1793,19 +1793,23 @@ static void audilune_knob3_turn(int32_t s)
     }
     if (song.rec_src & 0x80u) {
         if (!song.row_cur) {
-            if (!(song.rec_src & 2u)) {
-                song.load_slot = (uint8_t)((song.load_slot + (s > 0 ? 1u : 4u)) % 5u);
-            } else {
-
-                song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + (s > 0 ? 1u : 2u)) % 3u);
-                if (song.fx_var[tr][18u] == 1u) song.fx_var[tr][19u] = 3u;
-                else if (song.fx_var[tr][18u] == 2u) song.fx_var[tr][19u] = 3u;
-                else song.fx_var[tr][19u] = 0u;
-            }
+            song.load_slot = (uint8_t)((song.load_slot + (s > 0 ? 1u : 4u)) % 5u);
         } else {
-            song.fx_var[tr][19u] = (uint8_t)((song.fx_var[tr][19u] + (s > 0 ? 1u : 3u)) % 4u);
+            uint32_t md = song.fx_var[tr][18u] % 6u;
+            int32_t step = s > 0 ? 2 : -2;
+            if (md == 2u || md == 3u) {
+                uint32_t st = song.fx_var[tr][17u] % 95u;
+                uint32_t en = song.trk_trim[tr] ? song.trk_trim[tr] : 100u;
+                if (!(song.fx_var[tr][19u] & 1u))
+                    song.fx_var[tr][17u] = (uint8_t)clamp((int32_t)st + step, 0, (int32_t)en - 2);
+                else
+                    song.trk_trim[tr] = (uint8_t)clamp((int32_t)en + step, (int32_t)st + 2, 100);
+            } else if (md >= 4u) {
+                song.fx_var[tr][16u] = (uint8_t)clamp((int32_t)song.fx_var[tr][16u] + step, 0, 100);
+            }
         }
     } else if (mod2600.view) {
+
         uint32_t slot = 10u + (song.row_cur % 3u);
         int32_t cur = song.fx_var[tr][slot] ? (int32_t)song.fx_var[tr][slot] : 64;
         song.fx_var[tr][slot] = (uint8_t)clamp(cur + d, 1, 127);
