@@ -2307,7 +2307,8 @@ static void audilune_draw_5row(uint16_t acc)
             const track_t *t = &trk[tr];
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             int bar_sel = (song.row_cur == 0u);
-            int bar_right = (song.rec_src & 2u) != 0u;
+            (void)0;
+
             cv_begin(232, rh, bg);
             if (fam == FAM_ARP) {
                 uint32_t am = (uint32_t)t->p[P_AMODE] % 8u;
