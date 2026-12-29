@@ -1759,11 +1759,11 @@ static void audilune_knob3_turn(int32_t s)
         uint32_t col = top_bar_col % 3u;
         autosave_req = 1u;
         if (col == 0u) {
-            uint32_t prev = song.load_slot & 3u;
-            uint32_t nxt = (song.load_slot + (s > 0 ? 1u : 4u)) % 5u;
+            uint32_t prev = song.load_slot % 5u;
+            uint32_t nxt = (prev + (s > 0 ? 1u : 4u)) % 5u;
             int16_t keep_bpm = song.g[G_BPM];
             uint8_t was_playing = song.playing;
-            if (!was_playing)
+            if (!was_playing && prev < 4u)
                 project_save_as(prev, 0);
             project_load(nxt);
             if (was_playing) {
@@ -1771,6 +1771,7 @@ static void audilune_knob3_turn(int32_t s)
                 song.playing = 1;
             }
             ui.msg_t = 0;
+
         } else if (col == 1u) {
             uint32_t nxt = (tr + (s > 0 ? 1u : (NTRK - 1u))) % NTRK;
             track_select(nxt);
