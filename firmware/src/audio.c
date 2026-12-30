@@ -74,6 +74,7 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
             scope_buf[scope_w++ & (SCOPE_N - 1u)] = (int16_t)out[2u * i];
     if (click_pct == 0u)
         click_render(out, n);                           /* legacy MENU click: DAC only */
+    static uint16_t boot_gain;
     for (i = 0; i < n; i++) {
         int32_t l = out[2u * i], r = out[2u * i + 1u];
         if (song.audio_out == 2u) {                     /* Line + Low-Cut (~45 Hz high-pass) */
@@ -83,11 +84,17 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
             r -= line_lc_r;
 
         }
+        if (boot_gain < 4096u) {
+            boot_gain++;
+            l = (l * boot_gain) >> 12;
+            r = (r * boot_gain) >> 12;
+        }
         out[2u * i] = l * (1 << OUT_SHIFT);
         out[2u * i + 1u] = r * (1 << OUT_SHIFT);
     }
 
 }
+
 
 /* Overload: two halves in a row above 85 % (the render plus TIMER5 nested in it), fade one voice over the
  * next block, and one more each half while it lasts. Keep each part's
