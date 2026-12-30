@@ -2351,11 +2351,12 @@ static void ui_input(void)
             song.fx_var[tr][15u] ^= 0x80u;
             if (song.fx_var[tr][15u] & 0x80u) {
                 song.rec &= (uint8_t)~(1u << tr);
+                autosave_req = 1u;
                 ui_message("ARMED");
             } else {
                 ui_message("DISARMED");
             }
-            ui.force = 1;
+
         } else {
             song.fx_var[tr][15u] &= 0x7Fu;
             rec_tap();
