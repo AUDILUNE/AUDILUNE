@@ -260,8 +260,9 @@ def build_app():
             img += b"\xff" * (load - APP_XIP - len(img))
             img += blob
     img += b"\xff" * (-len(img) % 4)
-    (OUT / "felucca.bin").write_bytes(img)
+    (OUT / "audilune.bin").write_bytes(img)
     return bytes(img), syms, dis, rt
+
 
 
 def symv_in(syms, name):
