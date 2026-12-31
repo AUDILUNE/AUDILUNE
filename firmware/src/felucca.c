@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
+ * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
+ * AUDILUNE branch modifications: David MacArthur (in collaboration with Gemini) */
 /* FELUCCA: one compilation unit (the HAL is header-only). Each file uses what the files above it
  * define, so the order matters. */
+
 
 /* ---------------------------------------------------- build options --- */
 /* build.py: FELUCCA_<NAME>=0 / 1 in the environment overrides these. Elsewhere: FELUCCA_SLICE, FELUCCA_FM4
