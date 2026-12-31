@@ -2885,39 +2885,22 @@ static void ui_input(void)
                     ui.force = 1;
                 }
             }
-            if (!lay && (s = panel_enc(EN_PRESET)) != 0) {   /* PRESETS: browse active category & keep ALGORITHM synced */
+            if (!lay && (s = panel_enc(EN_PRESET)) != 0) {
                 static uint32_t pr_ms;
                 static int8_t pr_dir;
                 int32_t dir = s > 0 ? 1 : -1;
                 if (!(pr_ms && (uint32_t)(fm1_ms - pr_ms) < 20u && (int32_t)pr_dir != dir)) {
-                    uint32_t cat = cat_idx[tr] % 11u;
+                    uint32_t cat = cat_idx[tr] % 8u;
                     uint8_t first_pick = cat_armed[tr];
                     cat_armed[tr] = 0u;
                     pr_ms = fm1_ms | 1u;
                     pr_dir = (int8_t)dir;
                     ui.msg_t = 0;
                     ui.msg[0] = 0;
-                    if (cat == 6u) {
-                        uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr);
-                        for (k = 0; k < NTRK; k++) {
-                            uint32_t nxt;
-                            if (!((mask >> k) & 1u)) continue;
-                            nxt = first_pick ? 0u : ((trk_pat_slot[k] + (dir > 0 ? 1u : 4u)) % 5u);
-                            trk_pat_slot[k] = (uint8_t)nxt;
-                            if (k == tr) song.pat_slot = (uint8_t)nxt;
-                            fm1_irq_off();
-                            trk_pat_ensure(k);
-                            if (!song.playing) trk_pat_apply(k, nxt);
-                            else {
-                                trk_pat_next[k] = (nxt == (trk_pat_cur[k] % 5u)) ? 0u : (uint8_t)(nxt + 1u);
-                                if (song.rec & (1u << k)) trk_chain_cnt[k] |= 0x80u;
-                            }
-                            fm1_irq_on();
-                        }
-                        ui_say("PAT ", (char[]){(char)('1' + trk_pat_slot[tr]), 0});
-                    } else if (cat == 10u) {
+                    if (cat == 7u) {
                         uint32_t cs = first_pick ? 0u : ((song.fx_var[tr][19u] + (dir > 0 ? 1u : 4u)) % 5u);
                         song.fx_var[tr][19u] = (uint8_t)cs;
+
                         ui_say("CHOP ", (char[]){(char)('1' + cs), 0});
                     } else if (cat == 9u) {
 
