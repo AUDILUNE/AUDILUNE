@@ -2902,7 +2902,7 @@ static void ui_input(void)
                         song.fx_var[tr][19u] = (uint8_t)cs;
 
                         ui_say("CHOP ", (char[]){(char)('1' + cs), 0});
-                    } else if (cat == 9u) {
+                    } else if (cat == 6u) {
 
                         uint32_t smp = first_pick ? 0u : ((((song.rec_src >> 4) & 7u) + (dir > 0 ? 1u : 7u)) & 7u);
                         uint32_t ei;
@@ -2919,6 +2919,7 @@ static void ui_input(void)
                         uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr);
                         uint8_t saved_sel = song.sel;
                         for (k = 0; k < NTRK; k++) {
+
                             uint32_t guard;
                             if (!((mask >> k) & 1u)) continue;
                             if (song.playing && (song.rec & (1u << k)) && !pchain_pend[k]) {
