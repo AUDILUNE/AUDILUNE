@@ -2443,43 +2443,12 @@ static void ui_input(void)
                     trk_pstep_t *cbuf = trk_pat_buf(tr, from);
                     for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&cbuf[i], &trk[tr].step[i]);
                     trk_pat_len[tr][from] = trk[tr].p[P_SLEN];
-                    trk_pat_div[tr][from] = trk[tr].p[P_SDIV];
-                }
-                memcpy(trk_pat_buf(tr, to), trk_pat_buf(tr, from), sizeof(trk_pstep_t) * TRK_PAT_STEPS);
-                trk_pat_len[tr][to] = trk_pat_len[tr][from];
-                trk_pat_div[tr][to] = trk_pat_div[tr][from];
-                if (to == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
-                    const trk_pstep_t *dbuf = trk_pat_buf(tr, to);
-                    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_unpack(&trk[tr].step[i], &dbuf[i]);
-                    trk[tr].p[P_SLEN] = trk_pat_len[tr][to];
-                    trk[tr].p[P_SDIV] = trk_pat_div[tr][to];
-                }
-                fm1_irq_on();
-                ui_message("SAVED PAT");
-            } else if (row == 1u) {
-                fm1_irq_off();
-                trk[to].eng_req = trk[from].eng_req;
-                trk[to].preset = trk[from].preset;
-                memcpy(trk[to].p, trk[from].p, sizeof trk[to].p);
-                memcpy(trk[to].step, trk[from].step, sizeof trk[to].step);
-                trk_pat_init[to] = 0u;
-                fm1_irq_on();
-                ui_message("SAVED TRK");
-            } else if (row == 2u) {
-                project_save(to % 4u);
-            } else {
-                song.trk_trim[to] = song.trk_trim[from];
-                song.fx_var[to][17u] = song.fx_var[from][17u];
-                song.fx_var[to][18u] = song.fx_var[from][18u];
-                ui_message("SAVED SMP");
-            }
-        } else {
-            for (k = 0; k < NPAGES; k++)
-                if (PAGES[k].fam == FAM_SAVE) { ui.page = (uint8_t)k; ui.home = 0; break; }
-            song.row_cur = song.row_top = 0u;
-        }
+        song.save_slot = (uint8_t)(song.load_slot & 1u);
+        if (!project_save(song.load_slot & 1u))
+            ui_message("PIN SAVED");
         ui.force = 1;
     }
+
     if (ui.confirm) {                                   /* OCT- cancels, OCT+ does it; nothing else reacts */
 
         if (oct & 2u) {
