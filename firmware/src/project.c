@@ -1471,11 +1471,9 @@ static void autosave_poll(void)
 }
 
 static void autosave_now(void)
-
 {
-
 #if FELUCCA_FLASH
-    uint32_t sl = song.load_slot % 5u;
+    uint32_t sl = song.load_slot & 1u;
     if (!flash_ok)
         return;
     as.last = fm1_ms;
@@ -1496,7 +1494,6 @@ static void autosave_now(void)
 /* power-on, after the defaults (main.c): the autosave becomes the music even after battery loss or power-off;
  * an autosave that does not load (none, torn, damaged, another format) is ignored.
  * The music now (restored or not) is what is saved: nothing is written until it changes. 1 = restored */
-
 static int autosave_boot(int allowed)
 {
     int rc = 0;
@@ -1507,12 +1504,13 @@ static int autosave_boot(int allowed)
         proj_wire_gen++;
         n = st_load(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire);
         if (n > 0 && proj_import(&proj_scratch, &proj_wire, n)) {
-            uint8_t saved_slot = (uint8_t)(proj_scratch.rsv % 5u);
+            uint8_t saved_slot = (uint8_t)(proj_scratch.rsv & 1u);
             proj_bound(&proj_scratch);
             proj_scratch.sum = proj_sum(&proj_scratch);
             if (!project_restore_runtime(&proj_scratch)) {
                 song.load_slot = saved_slot;
                 song.save_slot = saved_slot;
+
                 proj_cur = (uint8_t)(saved_slot & 3u);
                 pat_from_set((saved_slot & 3u) + 1u);
                 rc = 1;
