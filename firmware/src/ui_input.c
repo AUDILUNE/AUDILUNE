@@ -2425,31 +2425,24 @@ static void ui_input(void)
     }
     if (save == BT_HOLD && chain_busy())
         ui_message("STOP TO UNDO");
-    else if (save == BT_HOLD)                                /* SAVE held: undo the last sound load */
-        undo_swap();
-    else if (save == BT_TAP && !ui.confirm) {
-        uint32_t tr = song.sel % NTRK;
+    else if (save == BT_HOLD) {
+        project_load(song.load_slot & 1u);
+        ui_message("BACK TO PIN");
+    } else if (save == BT_TAP && !ui.confirm) {
+        uint32_t sl = song.load_slot & 1u;
         ui.pg_down = 0;
         top_bar_sel = 0u;
         song.rec_src &= 0x7Fu;
         mod2600.view = 0u;
         song.vis_active = 0;
-        if (!ui.home && cur_page()->fam == FAM_SAVE) {
-            uint32_t row = song.row_cur % 4u, from = song.save_slot % 5u, to = (song.save_slot / 5u) % 5u, i;
-            if (row == 0u) {
-                fm1_irq_off();
-                trk_pat_ensure(tr);
-                if (from == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
-                    trk_pstep_t *cbuf = trk_pat_buf(tr, from);
-                    for (i = 0; i < TRK_PAT_STEPS; i++) trk_pat_pack(&cbuf[i], &trk[tr].step[i]);
-                    trk_pat_len[tr][from] = trk[tr].p[P_SLEN];
-        song.save_slot = (uint8_t)(song.load_slot & 1u);
-        if (!project_save(song.load_slot & 1u))
+        song.save_slot = (uint8_t)sl;
+        if (!project_save(sl))
             ui_message("PIN SAVED");
         ui.force = 1;
     }
 
     if (ui.confirm) {                                   /* OCT- cancels, OCT+ does it; nothing else reacts */
+
 
         if (oct & 2u) {
             uint32_t kind = ui.confirm;
