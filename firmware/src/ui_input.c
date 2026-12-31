@@ -1723,16 +1723,10 @@ static void audilune_select_exec(void)
             t->p[P_GLIDE] = t->p[P_GLIDE] ? 0 : 48;
         }
     } else if (fam == FAM_SAVE) {
-        if (r == 0u) song.save_type = (uint8_t)((song.save_type + 1u) % 3u);
-        else if (r == 1u) song.save_slot = (uint8_t)((song.save_slot + 1u) % 5u);
-
-        else {
-
-            uint32_t sl = song.save_slot % 5u;
-            song.load_slot = (uint8_t)sl;
-            project_save(sl % 4u);
-            ui_message(song.save_type % 3u == 0u ? "TRACK SAVED" : song.save_type % 3u == 1u ? "PAT SAVED" : "PROJ SAVED");
-        }
+        uint32_t sl = song.load_slot & 1u;
+        song.save_slot = (uint8_t)sl;
+        if (!project_save(sl))
+            ui_message("PIN SAVED");
     } else if (fam == FAM_GLO) {
         if (r == 0u) song.theme = (uint8_t)((song.theme + 1u) % 32u);
         else if (r == 1u) { song.bright = (uint8_t)((song.bright + 15u) % 75u); audilune_timer_sync(); }
