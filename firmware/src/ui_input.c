@@ -1979,9 +1979,7 @@ static void audilune_knob3_turn(int32_t s)
         else if (r == 11u) t->p[P_SGATE] = (int16_t)clamp(t->p[P_SGATE] + d, 1, 127);
 
     } else if (fam == FAM_SAVE) {
-        uint32_t from = ((song.save_slot % 5u) + (s > 0 ? 1u : 4u)) % 5u;
-        uint32_t to = (song.save_slot / 5u) % 5u;
-        song.save_slot = (uint8_t)(from + to * 5u);
+        song.save_slot = (uint8_t)(song.load_slot & 1u);
     } else if (fam == FAM_GLO) {
         if (r == 0u) theme_lshift = (int8_t)clamp((int32_t)theme_lshift + (s > 0 ? 1 : -1), -12, 12);
         else if (r == 1u) { song.bright = (uint8_t)((song.bright + (s > 0 ? 15u : 60u)) % 75u); audilune_timer_sync(); }
