@@ -2784,25 +2784,22 @@ static void ui_input(void)
         }
     }
 
-    /* #102: the knobs a layer took above are not read again here. The TIMER5 scan (10 kHz) counts detents while this
-     * pass runs, so one landing after the layer's read went to the page as well: KNOB 1..4 edited the layer's control
-     * and the page under it (HOME's sound, motion recorded), PRESETS could load a sound. They stay for the next pass */
     kq |= lay;
     {
-        static const char *const CAT_N[11] = {
+        static const char *const CAT_N[8] = {
             "DRUMS", "BASS", "MELODY", "HARMONY", "TEXTURES",
-            "DRONES", "PATTERNS", "TRACKS", "PROJECTS", "SAMPLES", "CHOPS"
+            "DRONES", "SAMPLES", "CHOPS"
         };
         static const char *const CAT_E[6] = {"DRUM", "DARKANJL", "FM6", "LOFI", "GRAIN", "PHYS"};
         static uint8_t cat_idx[NTRK], user_idx[NTRK], cat_armed[NTRK];
         uint32_t tr = song.sel % NTRK;
-        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {     /* ALGORITHM: 11-category quick-jump + name flash */
+        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {
 
             static uint32_t al_ms[NTRK];
             static int8_t al_dir[NTRK];
             int32_t dir = s > 0 ? 1 : -1;
             if (!(al_ms[tr] && (uint32_t)(fm1_ms - al_ms[tr]) < 20u && (int32_t)al_dir[tr] != dir)) {
-                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 10u)) % 11u, ei;
+                uint32_t cat = (cat_idx[tr] + (dir > 0 ? 1u : 7u)) % 8u, ei;
                 al_ms[tr] = fm1_ms | 1u;
 
                 al_dir[tr] = (int8_t)dir;
