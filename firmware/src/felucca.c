@@ -54,7 +54,7 @@
 #define FM1_CRASH_CTX_N 1u         /* chip/fm1_irq.h: the registers of the last crash only (80 B of .noinit; four would
                                     * not fit beside the project slots) */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "v1.0"   /* shown in the menu, the console and the editor; build.py --release X.Y */
+#define FELUCCA_VERSION "v1.1"   /* shown in the menu, the console and the editor; build.py --release X.Y */
 #endif
 
 #if FELUCCA_OTA && !FELUCCA_FLASH
@@ -73,6 +73,7 @@
 #define C1_RUN(fn, arg) fm1_cpu1_run(fn, arg)
 static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }   /* out of line: its retirement
                                                  * path (chip/fm1_cpu1.h fm1_cpu1_retire) stays out of the audio ISR */
+
 #define C1_WAIT() c1_wait()
 #endif
 #include "keytouch.h"        /* 1.8 AFTERTOUCH: the scan's hooks (MPL-2.0, from fm1-base), before fm1_input.h */
