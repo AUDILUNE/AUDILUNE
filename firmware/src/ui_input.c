@@ -2307,7 +2307,11 @@ static void ui_input(void)
                 combo = 1;                              /* (with the button let go this frame: no tap) */
     }
     lytap = layer_gesture(now, combo);
+    if (lytap == LAYER_ENV || lytap == LAYER_LFO)
+        lytap = 0;
     layer_show();
+    if (ui.layer == LAYER_ENV || ui.layer == LAYER_LFO)
+        ui.layer = 0;
     layer_keys(lkeys);
     for (k = 0; k < 4u; k++)
         if (ks[k]) {
@@ -2322,6 +2326,7 @@ static void ui_input(void)
         mod2600.view = 0u;
         ui.confirm = 0;
         name_close();
+
         ui.force = 1;
     } else if (home == BT_TAP) {
         song.vis_active = 0;
