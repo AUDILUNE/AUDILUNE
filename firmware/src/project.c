@@ -1072,6 +1072,7 @@ static int project_restore_runtime(const project_t *input)
 {
     project_t *p = &proj_scratch;
     uint32_t i, k;
+    uint8_t was_playing = song.playing;
     if (!proj_ok(input) || !proj_engines_ok(input)) return 1;
     mom_back(0);                                  /* (ui_input.c MOMENTARY: the values as they were, then the load) */
     memset(drum_mute, 0, sizeof drum_mute);       /* (1.4.1: the DRUM lanes' mutes, performance state) */
@@ -1080,11 +1081,13 @@ static int project_restore_runtime(const project_t *input)
     proj_phys(p);                                       /* .. before PHYS lost DUST and DRUM */
     proj_fm4(p);                                        /* .. that had DIGITAL tracks */
     proj_perc(p);                                       /* .. or SAMPLE PERC tracks */
-    transport_req = 2;
-    panic_req = (1u << NTRK) - 1u;
     fm1_irq_off();                                      /* the audio ISR must not see half a project */
-    seq_stop();
-    transport_req = 0;
+    if (!was_playing) {
+        transport_req = 2;
+        panic_req = (1u << NTRK) - 1u;
+        seq_stop();
+        transport_req = 0;
+    }
     chain_config = p->chain;
     motion = p->motion;
     memset(motion_active, 0, sizeof motion_active);
@@ -1103,6 +1106,7 @@ static int project_restore_runtime(const project_t *input)
         t->eng_req = (uint8_t)e;
         t->engine = (uint8_t)e;
         t->user = 0;                                    /* (no user preset slot is saved) */
+
         for (i = 0; i < P_COUNT; i++) {                 /* every value back inside its range (param_fit) */
             const param_desc_t *d = param_desc_of(e, i);
             t->p[i] = (int16_t)param_fit(d, s->p[i]);
