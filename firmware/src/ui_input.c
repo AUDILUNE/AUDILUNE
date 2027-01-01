@@ -2672,12 +2672,12 @@ static void ui_input(void)
     } else if (ui.ml.on && oct) {                          /* MIDI LEARN: OCT- clears the picked CC, OCT+ done */
         ml_oct(oct);
     }
-    {   /* Hold EDIT (>450 ms) on HOME / SEQ / ARP: Copy -> Navigate -> Paste pattern or step */
+    {   /* Hold EDIT (>450 ms) on top-bar PROJ or HOME / SEQ / ARP: Copy -> Navigate -> Paste */
         static uint32_t ed_hold_t0;
         uint32_t ed_id = panel.btn[B_EDIT];
 
         uint32_t efam = cur_fam();
-        if (((fm1_in.buttons >> ed_id) & 1u) && (ui.home || efam == FAM_HOME || efam == FAM_SEQ || efam == FAM_ARP) &&
+        if (((fm1_in.buttons >> ed_id) & 1u) && (top_bar_sel || ui.home || efam == FAM_HOME || efam == FAM_SEQ || efam == FAM_ARP) &&
             !ui.menu && !ui.confirm && !name_on()) {
             if (!ed_hold_t0)
                 ed_hold_t0 = (now | 1u) & ~2u;
@@ -2685,11 +2685,22 @@ static void ui_input(void)
                 uint32_t tr = song.sel % NTRK;
                 ed_hold_t0 |= 2u;
                 ui.pg_down &= (uint16_t)~(1u << ed_id);
-                if (ui.home || efam == FAM_HOME) {
+                if (top_bar_sel && (top_bar_col % 3u) == 0u) {
+                    uint32_t sl = song.load_slot & 1u;
+                    if (copy_mode != 3u) {
+                        copy_mode = 3u;
+                        copy_pat = (uint8_t)sl;
+                        ui_message(sl ? "PROJ B COPIED" : "PROJ A COPIED");
+                    } else if (!project_save(sl)) {
+                        copy_mode = 0u;
+                        ui_message(sl ? "PASTED PROJ B" : "PASTED PROJ A");
+                    }
+                } else if (ui.home || efam == FAM_HOME) {
                     uint32_t slot = trk_pat_slot[tr] % TRK_PAT_SLOTS, k;
                     fm1_irq_off();
                     trk_pat_ensure(tr);
                     if (slot == (trk_pat_cur[tr] % TRK_PAT_SLOTS)) {
+
                         trk_pstep_t *cbuf = trk_pat_buf(tr, slot);
                         for (k = 0; k < TRK_PAT_STEPS; k++) trk_pat_pack(&cbuf[k], &trk[tr].step[k]);
                         trk_pat_len[tr][slot] = trk[tr].p[P_SLEN];
