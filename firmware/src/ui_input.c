@@ -2240,30 +2240,12 @@ static void ui_input(void)
         uint32_t env_h = btn_hold(&env_t0, B_ENV, now, !ui.menu && !ui.confirm && !name_on());
         uint32_t lfo_h = btn_hold(&lfo_t0, B_LFO, now, !ui.menu && !ui.confirm && !name_on());
         if (env_h == BT_HOLD) {
-            mod2600_ensure();
-            mod2600.view = 1u;
-            mod2600.col = 0u;
-            mod2600.arm = 0u;
-            song.row_cur = 0u;
-            song.vis_active = 0u;
-            song.rec_src &= 0x7Fu;
-            ui.force = 1;
-        } else if (lfo_h == BT_HOLD) {
-            mod2600_ensure();
-            mod2600.view = 2u;
-            mod2600.col = 0u;
-            mod2600.arm = 0u;
-            song.row_cur = 0u;
-            song.vis_active = 0u;
-            song.rec_src &= 0x7Fu;
-            ui.force = 1;
-        } else if ((env_h == BT_TAP || lfo_h == BT_TAP) && mod2600.view) {
             mod2600.view = 0u;
             mod2600.arm = 0u;
-            ui.force = 1;
         }
     }
     ui.ly = LAYER_NONE;
+
     ui.layer = LAYER_NONE;
     ui.lock = LAYER_NONE;
     kb_layer = 0;
