@@ -912,27 +912,29 @@ static int project_save_as(uint32_t slot, const char *name)
         memset(p->name, 0, sizeof p->name);
         memcpy(p->name, name, str_len(name) < PROJ_NAME_LEN ? str_len(name) : PROJ_NAME_LEN);
     }
+    slot &= 1u;
     proj_wire_gen++;
     if (!proj_pack(&proj_wire, p)) { ui_message("SAVE FORMAT ERROR"); return 2; }
 
 #if FELUCCA_FLASH
-    if (flash_ok) {
-        if (st_save(OBJ_PROJECT0 + (slot & 3u), &proj_wire, sizeof proj_wire)) {
+    if (flash_ok && !transport_busy()) {
+        if (st_save(OBJ_PROJECT0 + slot, &proj_wire, sizeof proj_wire)) {
             ui_message("SAVE ERROR");
             return 2;
         }
-        memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
+        memcpy(&proj_slot[slot], &proj_wire, sizeof proj_wire);
         proj_name_get(proj_name, (const uint8_t *)p->name);
-        proj_cur = (uint8_t)(slot & 3u);
-        pat_from_set((slot & 3u) + 1u);
+        proj_cur = (uint8_t)slot;
+        pat_from_set(slot + 1u);
         proj_kept_now();
-        ui_message("SAVED");
+        ui_message("PIN SAVED");
         return 0;
     }
 #endif
-    memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
+    memcpy(&proj_slot[slot], &proj_wire, sizeof proj_wire);
     proj_name_get(proj_name, (const uint8_t *)p->name);
-    proj_cur = (uint8_t)(slot & 3u);
+    proj_cur = (uint8_t)slot;
+
     pat_from_set((slot & 3u) + 1u);
     proj_kept_now();
     ui_message("SAVED (RAM)");
