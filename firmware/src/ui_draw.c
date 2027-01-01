@@ -1745,8 +1745,8 @@ static void audilune_header(const char *title, uint16_t acc)
         if (s0) cv_rect(4, 2, 68, 20, acc);
         if (s1) cv_rect(90, 2, 60, 20, acc);
         if (s2) cv_rect(168, 2, 68, 20, acc);
-        str_cpy(hdr, "PROJ 1", sizeof hdr);
-        hdr[5] = (char)('1' + (song.load_slot % 5u));
+        str_cpy(hdr, "PROJ A", sizeof hdr);
+        hdr[5] = (char)('A' + (song.load_slot & 1u));
         cv_text(8, 4, &AF_M, hdr, s0 ? afg : white);
         str_cpy(hdr, "TRK 1", sizeof hdr);
         hdr[4] = (char)('1' + tr);
@@ -1754,6 +1754,7 @@ static void audilune_header(const char *title, uint16_t acc)
         str_cpy(hdr, "PAT ", sizeof hdr);
         fmt_int(hdr + 4, (int32_t)pslot);
         cv_text_r(232, 4, &AF_M, hdr, s2 ? afg : white, s2 ? acc : bg);
+
     }
     cv_blit(0, 0);
     if (title && title[0]) {
