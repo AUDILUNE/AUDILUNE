@@ -2426,8 +2426,7 @@ static void ui_input(void)
         mod2600.view = 0u;
         song.vis_active = 0;
         song.save_slot = (uint8_t)sl;
-        if (!project_save(sl))
-            ui_message("PIN SAVED");
+        (void)project_save(sl);
         ui.force = 1;
     }
 
@@ -2440,13 +2439,13 @@ static void ui_input(void)
             ui.force = 1;
 
             if (kind == CF_OVR_PROJ) {                  /* overwrite: the NAME screen writes it */
-                name_open(NK_PROJ_SAVE, ui.confirm_trk & 3u);
+                name_open(NK_PROJ_SAVE, ui.confirm_trk & 1u);
             } else if (kind == CF_OVR_USER) {
                 name_open(NK_USER_SAVE, ui.confirm_trk);
             } else if (kind == CF_ERASE_USER) {
                 up_ui(1u, ui.confirm_trk);
             } else if (kind == CF_ERASE_PROJ) {
-                (void)project_erase(ui.confirm_trk & 3u);
+                (void)project_erase(ui.confirm_trk & 1u);
 
             } else if (kind == CF_LOAD_PAT) {
                 pat_load_ui(&trk[ui.confirm_trk % NTRK], pat_pick());
@@ -2463,6 +2462,7 @@ static void ui_input(void)
                     ui_message("SECTION DELETED");
                 }
             } else if (kind == CF_CLEAR_SONG) {
+
                 if (!chain_busy()) { chain_defaults(&chain_config); ui.song_row = 0; ui_message("SONG CLEARED"); }
             } else if (kind == CF_INIT_SOUND) {
                 if (!chain_busy()) { set_engine(TSEL->eng_req); ui_message("SOUND INIT"); }
