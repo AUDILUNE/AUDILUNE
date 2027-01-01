@@ -1667,20 +1667,6 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
             if (trk_pat_next[tr]) {
                 trk_pat_apply(tr, (uint32_t)trk_pat_next[tr] - 1u);
                 len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
-            } else if (pat_chain_home && !(song.rec & (1u << tr))) {
-                uint32_t cur = trk_pat_cur[tr] % TRK_PAT_SLOTS;
-                uint32_t k, dst = cur;
-                for (k = 1u; k < TRK_PAT_SLOTS; k++) {
-                    uint32_t cand = (cur + k) % TRK_PAT_SLOTS;
-                    if (trk_pat_has_notes(tr, cand)) {
-                        dst = cand;
-                        break;
-                    }
-                }
-                if (dst != cur) {
-                    trk_pat_apply(tr, dst);
-                    len = (uint32_t)(t->p[P_SLEN] ? t->p[P_SLEN] : 1);
-                }
             } else if (trk_chain_len[tr] > 1u && !(song.rec & (1u << tr))) {
                 uint32_t pos = trk_chain_pos[tr] % trk_chain_len[tr];
                 uint32_t hold = trk_chain_bars[tr][pos] ? trk_chain_bars[tr][pos] : 1u;
@@ -1723,11 +1709,12 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t top, uint32
         }
         trk_pat_pack(&pbuf[sidx], &t->step[sidx]);
 
-        trk_pat_len[tr][trk_pat_cur[tr] % 5u] = t->p[P_SLEN];
+        trk_pat_len[tr][trk_pat_cur[tr] % TRK_PAT_SLOTS] = t->p[P_SLEN];
     }
     if (0) {
         uint32_t ms;
         for (ms = 0; ms < 2u; ms++) {
+
             const mod2600_patch_t *mp = &mod2600.slot[ms];
             uint32_t otr = mp->out_trk % NTRK;
             track_t *ot = &trk[otr];
