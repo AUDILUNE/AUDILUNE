@@ -924,7 +924,6 @@ static int project_save_as(uint32_t slot, const char *name)
         proj_cur = (uint8_t)slot;
         pat_from_set(slot + 1u);
         proj_kept_now();
-        ui_message("PIN SAVED");
         return 0;
     }
 #endif
@@ -932,9 +931,8 @@ static int project_save_as(uint32_t slot, const char *name)
     proj_name_get(proj_name, (const uint8_t *)p->name);
     proj_cur = (uint8_t)slot;
 
-    pat_from_set((slot & 3u) + 1u);
+    pat_from_set(slot + 1u);
     proj_kept_now();
-    ui_message("SAVED (RAM)");
     return 0;
 }
 static int project_save(uint32_t slot) { return project_save_as(slot, 0); }
