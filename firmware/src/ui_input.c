@@ -2469,13 +2469,14 @@ static void ui_input(void)
             } else if (kind == CF_LEARN_CLEAR) {
                 ui_message(ml_clear_all() ? "LEARN CLEARED" : "NOTHING LEARNED");
             } else if (kind == CF_LOAD_PROJ) {
-                project_load(ui.confirm_trk & 3u);
+                project_load(ui.confirm_trk & 1u);
             } else if (kind == CF_CLEAR_ALL) {
                 (void)project_new();
             } else if (kind == CF_CLEAN_SOUND) {
                 if (!chain_busy()) { clean_engine(); ui_message("CLEAN INIT"); }
             } else {
                 track_t *t = &trk[ui.confirm_trk % NTRK];
+
                 load_begin(t, UNDO_PAT);
                 track_defaults_steps(t);
                 load_end(t);
