@@ -1225,7 +1225,9 @@ static void project_load(uint32_t slot)
         proj_cur = (uint8_t)(sl & 3u);
         pat_from_set((sl & 3u) + 1u);
     }
-    autosave_now();
+    if (!song.playing)
+        autosave_now();
+
 }
 
 /* settings + learned panel table: one flash object. The flash copy wins at
