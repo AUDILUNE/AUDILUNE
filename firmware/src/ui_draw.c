@@ -1486,8 +1486,8 @@ static void confirm_text(char *a, char *b)
         break;
     case CF_OVR_PROJ:
         str_cpy(a, "OVERWRITE PROJECT A?", 24);
-        a[18] = (char)('A' + (k & 3u));
-        if (!project_name(k & 3u, b) || !b[0])          /* the project's name, else what SONG plays from it */
+        a[18] = (char)('A' + (k & 1u));
+        if (!project_name(k & 1u, b) || !b[0])          /* the project's name, else what SONG plays from it */
             str_cpy(b, "SONG PATTERN CHANGES", 24);
         break;
     case CF_DEL_ROW:                                 /* 1.8: its number, the slots it plays, its repeats */
@@ -1508,6 +1508,7 @@ static void confirm_text(char *a, char *b)
     case CF_CLEAR_SONG:
         str_cpy(a, "CLEAR SONG ORDER?", 24);
         break;
+
     case CF_INIT_SOUND:
         str_cpy(a, "INITIALIZE T1 SOUND?", 24);       /* (1.8: the track) */
         a[12] = (char)('1' + k % NTRK);
