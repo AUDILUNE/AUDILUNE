@@ -1759,6 +1759,10 @@ static void audilune_knob3_turn(int32_t s)
             uint32_t nxt = prev ^ 1u;
             int16_t keep_bpm = song.g[G_BPM];
             uint8_t was_playing = song.playing;
+            if (was_playing && song.rec && chain_config.count < CHAIN_ROWS) {
+                chain_config.row[chain_config.count++] = chain_row_of(nxt, 1u);
+                ui_message(nxt ? "REC PROJ B" : "REC PROJ A");
+            }
             project_load(nxt);
             if (was_playing) {
                 song.g[G_BPM] = keep_bpm;
@@ -1770,6 +1774,7 @@ static void audilune_knob3_turn(int32_t s)
             uint32_t nxt = (tr + (s > 0 ? 1u : (NTRK - 1u))) % NTRK;
             track_select(nxt);
         } else {
+
             uint32_t avail = trk_pat_avail(tr);
             uint32_t cur_p = (trk_pat_next[tr] ? (uint32_t)(trk_pat_next[tr] - 1u) : trk_pat_cur[tr]) % avail;
             uint32_t nxt = (cur_p + (s > 0 ? 1u : (avail - 1u))) % avail;
