@@ -1725,8 +1725,7 @@ static void audilune_select_exec(void)
     } else if (fam == FAM_SAVE) {
         uint32_t sl = song.load_slot & 1u;
         song.save_slot = (uint8_t)sl;
-        if (!project_save(sl))
-            ui_message("PIN SAVED");
+        (void)project_save(sl);
     } else if (fam == FAM_GLO) {
         if (r == 0u) song.theme = (uint8_t)((song.theme + 1u) % 32u);
         else if (r == 1u) { song.bright = (uint8_t)((song.bright + 15u) % 75u); audilune_timer_sync(); }
@@ -1737,6 +1736,7 @@ static void audilune_select_exec(void)
 
         else if (r == 4u) { song.audio_out = (uint8_t)((song.audio_out + 1u) % 3u); }
     }
+
     ui.force = 1;
 }
 
