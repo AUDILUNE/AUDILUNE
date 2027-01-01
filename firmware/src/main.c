@@ -151,6 +151,7 @@ static void fm1_main(void)
     }
 #endif
     song.master_q12 = 0;
+    fm1_delay_ms(220);
     audio_init();
     usb_start();
 #if FELUCCA_UART
@@ -169,7 +170,7 @@ static void fm1_main(void)
     for (ms = 0; ms < 3800u; ms += 10u) {     /* 3.8s AUDILUNE v1.0 splash hold */
         fm1_wdt_feed();
         fm1_delay_ms(10);
-        if (ms >= 150u)
+        if (ms >= 220u)
             master_poll();
     }
 
@@ -183,6 +184,7 @@ static void fm1_main(void)
         fm1_wdt_feed();
 #ifdef KT_ROWKEYS
         kt_poll(m);                                     /* 1.8 AFTERTOUCH (keytouch.c) */
+
 #endif
         usb_retry(fm1_ms);
         if (fm1_ms > 30000u && bootguard.pending) {     /* a crash or hang in the first 30 s counts */
