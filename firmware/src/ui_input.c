@@ -1793,11 +1793,12 @@ static void audilune_knob3_turn(int32_t s)
     }
     if (song.rec_src & 0x80u) {
         if (!song.row_cur) {
-            song.load_slot = (uint8_t)((song.load_slot + (s > 0 ? 1u : 4u)) % 5u);
+            song.load_slot = (uint8_t)((song.load_slot & 1u) ^ 1u);
         } else {
             uint32_t md = song.fx_var[tr][18u] % 6u;
             int32_t step = s > 0 ? 2 : -2;
             if (md == 2u || md == 3u) {
+
                 uint32_t st = song.fx_var[tr][17u] % 95u;
                 uint32_t en = song.trk_trim[tr] ? song.trk_trim[tr] : 100u;
                 if (!(song.fx_var[tr][19u] & 1u))
