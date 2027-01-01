@@ -2413,16 +2413,14 @@ static void ui_input(void)
         name_input(notes, oct);
         return;
     }
-    if (save == BT_HOLD && chain_busy())
-        ui_message("STOP TO UNDO");
-    else if (save == BT_HOLD) {
+    if (save == BT_HOLD && !chain_busy())
         project_load(song.load_slot & 1u);
-        ui_message("BACK TO PIN");
-    } else if (save == BT_TAP && !ui.confirm) {
+    else if (save == BT_TAP && !ui.confirm) {
         uint32_t sl = song.load_slot & 1u;
         ui.pg_down = 0;
         top_bar_sel = 0u;
         song.rec_src &= 0x7Fu;
+
         mod2600.view = 0u;
         song.vis_active = 0;
         song.save_slot = (uint8_t)sl;
