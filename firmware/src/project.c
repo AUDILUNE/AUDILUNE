@@ -1214,12 +1214,14 @@ static void project_load(uint32_t slot)
 #endif
     if (sl >= 4u || !proj_import(&proj_scratch, &proj_slot[sl], sizeof(project_store_t))) {
         project_new();
-        autosave_now();
+        if (!song.playing)
+            autosave_now();
         return;
     }
     proj_bound(&proj_scratch);                          /* a retained RAM slot of an older format: as from flash */
     proj_scratch.sum = proj_sum(&proj_scratch);
     if (!project_restore_runtime(&proj_scratch)) {
+
         proj_cur = (uint8_t)(sl & 3u);
         pat_from_set((sl & 3u) + 1u);
     }
