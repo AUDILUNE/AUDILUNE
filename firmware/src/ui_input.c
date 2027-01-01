@@ -2635,7 +2635,7 @@ static void ui_input(void)
             uint32_t prev_fam = cur_fam();
             uint8_t was_sample = (song.rec_src & 0x80u) != 0u;
 
-
+            mod2600.view = 0u;
             song.vis_active = 0;
             song.vis_mode = 0;
             song.rec_src &= 1u;
@@ -2653,6 +2653,7 @@ static void ui_input(void)
             }
             song.row_cur = 0;
             song.row_top = 0;
+
             if (pb == B_HOME)
                 autosave_req = 1u;
             open_family(pb == B_ENV ? FAM_ENV : pb == B_LFO ? FAM_LFO : pb == B_FX ? FAM_FX :
