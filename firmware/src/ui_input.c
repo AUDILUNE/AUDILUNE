@@ -2041,10 +2041,9 @@ static void audilune_knob4_turn(int32_t s)
     } else if (song.vis_active) {
         song.vis_mode = 0u;
     } else if (fam == FAM_SAVE) {
-        uint32_t from = song.save_slot % 5u;
-        uint32_t to = (((song.save_slot / 5u) % 5u) + (dir > 0 ? 1u : 4u)) % 5u;
-        song.save_slot = (uint8_t)(from + to * 5u);
+        song.save_slot = (uint8_t)((song.save_slot & 1u) ^ 1u);
         ui.force = 1;
+
     } else if (fam == FAM_HOME) {
         uint32_t avail = trk_pat_avail(tr);
         uint32_t cur_p = trk_pat_slot[tr] % avail;
