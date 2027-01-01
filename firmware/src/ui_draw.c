@@ -2038,12 +2038,9 @@ static void audilune_edit_save_glo_row(uint32_t fam, uint32_t idx, char *lbl, ch
     } else if (fam == FAM_SAVE) {
         static const char *const SAVE4[4] = {"PATTERN", "TRACK", "PROJECT", "SAMPLE"};
         uint32_t r = idx % 4u;
-        uint32_t from = (song.save_slot % 5u) + 1u;
-        uint32_t to = ((song.save_slot / 5u) % 5u) + 1u;
         str_cpy(lbl, SAVE4[r], 16);
-        str_cpy(val, "F:1  T:1", 12);
-        val[2] = (char)('0' + from);
-        val[7] = (char)('0' + to);
+        str_cpy(val, (song.save_slot & 1u) ? "PROJ B" : "PROJ A", 12);
+
     } else {
         static const char *const GLO5[5] = {"THEME", "TIMER", "SYNC", "USB", "AUDIO"};
         uint32_t r = idx % 5u;
