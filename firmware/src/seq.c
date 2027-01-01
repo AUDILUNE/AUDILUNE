@@ -1486,10 +1486,10 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
             mut_preset_req[tr] = (uint8_t)(tgt_p + 1u);
         }
     }
-    if (amt >= 64u && (trk_lock & (1u << tr)) && tr == (song.sel % NTRK) && mut_base_bpm >= 40) {
+    if (amt >= 64u && (trk_lock & (1u << tr)) && tr == (song.sel % NTRK) && mut_base_bpm >= 1) {
         static const int16_t TGT_BPM[5] = {92, 82, 120, 130, 140};
         int32_t goal = (style == 2u) ? (int32_t)mut_base_bpm + ((sec == 2u || sec == 5u) ? 4 : (sec == 6u ? -5 : 0)) : (int32_t)TGT_BPM[style];
-        song.g[G_BPM] = (int16_t)clamp((int32_t)mut_base_bpm + ((goal - (int32_t)mut_base_bpm) * (int32_t)(amt - 64u)) / 63, 60, 180);
+        song.g[G_BPM] = (int16_t)clamp((int32_t)mut_base_bpm + ((goal - (int32_t)mut_base_bpm) * (int32_t)(amt - 64u)) / 63, 1, 300);
     }
     t->p[P_ED_FLT] = (int16_t)clamp((int32_t)mut_base_flt[tr] + (((style <= 1u ? -14 : (style >= 3u ? 16 : 0)) + ((sec == 0u || sec == 6u) ? -10 : (sec == 2u || sec == 5u ? 16 : 0))) * (int32_t)amt) / 127, -64, 63);
     t->p[P_REV] = (int16_t)clamp((int32_t)mut_base_rev[tr] + (((style <= 1u ? 28 : (style >= 3u ? -8 : 8)) + ((sec == 0u || sec == 6u) ? 20 : 0)) * (int32_t)amt) / 127, 0, 127);
@@ -1503,6 +1503,7 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
             } else if (is_bass) {
                 if ((i % 4u) == 0u || ((i % 8u) == 6u && amt >= 40u)) {
                     t->step[i].time = ST_NOTE; t->step[i].n = 1;
+
                     t->step[i].note[0] = mut_scale_deg(t, root, (i % 8u) == 6u ? 4 : 0);
                     t->step[i].vel = (i % 4u) == 0u ? 110 : 88;
                 }
