@@ -1525,10 +1525,11 @@ static void confirm_text(char *a, char *b)
         break;
     case CF_LOAD_PROJ:                               /* 1.8: over changes not saved */
         str_cpy(a, "LOAD PROJECT A?", 24);
-        a[13] = (char)('A' + (k & 3u));
+        a[13] = (char)('A' + (k & 1u));
         str_cpy(b, "CHANGES NOT SAVED GO", 24);
         break;
     case CF_CLEAR_ALL:                               /* 1.8 (#266): MENU > SYSTEM */
+
         str_cpy(a, "CLEAR ALL?", 24);
         str_cpy(b, "SAVED PROJECTS STAY", 24);
         break;
