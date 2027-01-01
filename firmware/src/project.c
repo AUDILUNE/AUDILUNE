@@ -1452,10 +1452,9 @@ static void autosave_poll(void)
 {
 #if FELUCCA_FLASH
     uint32_t sig;
-    if (!flash_ok)
+    if (!flash_ok || !autosave_quiet())
         return;
-    if (song.rec || !autosave_quiet())
-        return;
+
     sig = autosave_sig();
     if (autosave_req) {
         autosave_req = 0u;
