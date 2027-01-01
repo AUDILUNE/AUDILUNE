@@ -1543,8 +1543,8 @@ static void confirm_text(char *a, char *b)
         break;
     case CF_ERASE_PROJ:                              /* 1.5.5 (#199): the project's name under it */
         str_cpy(a, "ERASE PROJECT A?", 24);
-        a[14] = (char)('A' + (k & 3u));
-        (void)project_name(k & 3u, b);
+        a[14] = (char)('A' + (k & 1u));
+        (void)project_name(k & 1u, b);
         break;
     case CF_ERASE_USER:
         str_cpy(a, "ERASE ", 24);
@@ -1558,6 +1558,7 @@ static void confirm_text(char *a, char *b)
         a[9] = (char)('1' + k % NTRK);
         pat_label(pat_pick(), tag, b);               /* with the pattern picked */
         break;
+
     }
     default:
         str_cpy(a, "CLEAR T1 SEQUENCE?", 24);     /* the header (T1..T4) is hidden */
