@@ -2925,7 +2925,7 @@ static void ui_input(void)
                         ui_say("CHOP ", (char[]){(char)('1' + cs), 0});
                     } else if (cat == 6u) {
 
-                        uint32_t smp = first_pick ? 0u : ((((song.rec_src >> 4) & 7u) + (dir > 0 ? 1u : 7u)) & 7u);
+                        uint32_t smp = first_pick ? 0u : ((((song.rec_src >> 4) & 7u) % 5u + (dir > 0 ? 1u : 4u)) % 5u);
                         uint32_t ei;
                         song.rec_src = (uint8_t)((song.rec_src & 0x8Fu) | (smp << 4));
                         for (ei = 0; ei < NENGINES; ei++) {
@@ -2934,10 +2934,11 @@ static void ui_input(void)
                                 break;
                             }
                         }
-                        ui_say("SMP ", (char[]){(char)('1' + smp), 0});
+                        ui_say("SAMPLE ", (char[]){(char)('1' + smp), 0});
                     } else {
                         uint8_t prev_cat = cat_idx[tr];
                         uint32_t mask = (trk_lock & (1u << tr)) ? trk_lock : (1u << tr);
+
                         uint8_t saved_sel = song.sel;
                         for (k = 0; k < NTRK; k++) {
 
