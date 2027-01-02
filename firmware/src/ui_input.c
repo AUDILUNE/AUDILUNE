@@ -2413,7 +2413,7 @@ static void ui_input(void)
         name_input(notes, oct);
         return;
     }
-    if (save == BT_HOLD && !chain_busy())
+    if (save == BT_HOLD)
         project_load(song.load_slot & 1u);
     else if (save == BT_TAP && !ui.confirm) {
         uint32_t sl = song.load_slot & 1u;
