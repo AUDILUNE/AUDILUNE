@@ -174,6 +174,12 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (bsp/chip/fm1_is
 #endif
             audio_block(o + 2u * b, CTL);
         }
+        if (audio_halves < 32u) {
+            int32_t g = audio_halves < 8u ? 0 : (int32_t)((audio_halves - 8u) * 256u / 24u);
+            uint32_t wi;
+            for (wi = 0; wi < HALF_WORDS; wi++)
+                o[wi] = (int32_t)(((int64_t)o[wi] * g) >> 8);
+        }
         fm1_audio_ack_half();
         audio_halves++;
         us = shed_check(fm1_ticks() - t0);
