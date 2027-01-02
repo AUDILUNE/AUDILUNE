@@ -1728,20 +1728,13 @@ static void audilune_header(const char *title, uint16_t acc)
 
     cv_begin(240, 24, bg);
     if (song.rec_src & 0x80u) {
-        uint32_t used_ds = (uint32_t)(song.fx_var[tr][12u] % 121u);
-        uint32_t rem_ds = used_ds <= 120u ? (120u - used_ds) : 0u;
-        cv_text(6, 4, &AF_M, "USB-C", white);
-        str_cpy(hdr, "REM ", sizeof hdr);
-        fmt_int(hdr + 4, (int32_t)(rem_ds / 10u));
-        str_cpy(hdr + str_len(hdr), ".", 2);
-        fmt_int(hdr + str_len(hdr), (int32_t)(rem_ds % 10u));
-        str_cpy(hdr + str_len(hdr), "S", 2);
-        cv_text_r(234, 4, &AF_M, hdr, white, bg);
+        (void)0;
     } else {
         uint32_t pcur = trk_pat_next[tr] ? ((uint32_t)(trk_pat_next[tr] - 1u) % TRK_PAT_SLOTS) : (trk_pat_cur[tr] % TRK_PAT_SLOTS);
         uint32_t pslot = pcur + 1u;
         int s0 = top_bar_sel && (top_bar_col % 3u) == 0u;
         int s1 = top_bar_sel && (top_bar_col % 3u) == 1u;
+
         int s2 = top_bar_sel && (top_bar_col % 3u) == 2u;
         trk_pat_slot[tr] = (uint8_t)pcur;
         if (s0) cv_rect(4, 2, 68, 20, acc);
