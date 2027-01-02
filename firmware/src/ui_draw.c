@@ -2266,7 +2266,7 @@ static void audilune_draw_5row(uint16_t acc)
                         str_cpy(foot, "CHOP ", sizeof foot);
                         fmt_int(foot + str_len(foot), (int32_t)((tool % 5u) + 1u));
                         str_cpy(foot + str_len(foot), " ", 2);
-                        fmt_int(foot + str_len(foot), (int32_t)play_pct);
+                        fmt_int(foot + str_len(foot), 0);
 
                         str_cpy(foot + str_len(foot), "%", 2);
                     } else {
@@ -2276,10 +2276,11 @@ static void audilune_draw_5row(uint16_t acc)
                         str_cpy(foot + str_len(foot), "/", 2);
                         fmt_int(foot + str_len(foot), (int32_t)s_cnt);
                     }
-                    cv_text(6, 106, &AF_S, foot, is_rec ? 0xF800u : (is_arm ? white : acc));
+                    cv_text(6, 106, &AF_S, foot, acc);
                 }
             }
             cv_blit(4, 84);
+
             continue;
         } else if (fam == FAM_HOME) {
             const track_t *t = &trk[idx];
