@@ -447,12 +447,12 @@ static uint32_t arp_list(const track_t *t, uint32_t *list, uint32_t *cnt)
     }
     if (n == 1u && t->p[P_AMODE] != AM_OFF) {
         static const uint8_t DEG[3] = {2u, 4u, 6u};
-        uint32_t mask = scale_mask(t), root = list[0], p = root, step_i, deg = 0u, d_idx = 0u;
+        uint32_t mask = scale_mask(&trk[0]), root = list[0], p = root, step_i, deg = 0u, d_idx = 0u;
         for (step_i = 1u; step_i <= 12u && d_idx < 3u; step_i++) {
             p = root + step_i;
             if (p > 127u)
                 break;
-            if ((mask >> (uint32_t)((p - (uint32_t)t->p[P_ROOT] + 120u) % 12u)) & 1u) {
+            if ((mask >> (uint32_t)((p - (uint32_t)trk[0].p[P_ROOT] + 120u) % 12u)) & 1u) {
                 deg++;
                 if (deg == DEG[d_idx]) {
                     list[n++] = p;
@@ -483,6 +483,7 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
     uint32_t cnt, list[64], len, j, av;
     int32_t nn;
     if (!(len = arp_list(t, list, &cnt))) {        /* (every key silent now: QNT WHITE's black keys) */
+
         if (t->arp_note)
 
 
