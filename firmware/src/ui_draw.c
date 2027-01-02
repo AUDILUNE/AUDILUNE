@@ -2577,7 +2577,7 @@ static void ui_draw_page(uint32_t counting)
                 }
                 cv_blit(9, 9 + r * 14u);
             }
-        } else if (song.rec_src & 0x80u) {
+        } else if (0 && (song.rec_src & 0x80u)) {
             const uint16_t bg = 0x0000u, white = 0xFFFFu, dim = 0x52AAu;
             uint32_t tr = song.sel % NTRK;
             uint32_t is_ext = song.rec_src & 1u;
@@ -2588,6 +2588,7 @@ static void ui_draw_page(uint32_t counting)
             char s_mid[10];
             if (audilune_last_view != 0xFDu) {
                 lcd_fill(0, 0, 240, 240, bg);
+
                 audilune_last_view = 0xFDu;
             }
             audilune_header("SAMPLE", acc);
