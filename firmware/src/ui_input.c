@@ -2043,26 +2043,18 @@ static void audilune_knob4_turn(int32_t s)
         else mod2600.col = (uint8_t)((mod2600.col + (dir > 0 ? 1u : 2u)) % 3u);
         ui.force = 1;
     } else if (song.rec_src & 0x80u) {
-        uint32_t mode = song.fx_var[tr][18u] % 6u;
-        if (!song.row_cur) {
-            song.fx_var[tr][18u] = (uint8_t)((mode + (dir > 0 ? 1u : 5u)) % 6u);
-            song.rec_src |= 2u;
-        } else if (mode == 2u || mode == 3u) {
-            song.fx_var[tr][19u] ^= 1u;
-        } else if (mode >= 4u) {
-            uint32_t cs = (uint32_t)(song.fx_var[tr][19u] % 5u);
-            song.fx_var[tr][19u] = (uint8_t)((cs + (dir > 0 ? 1u : 4u)) % 5u);
-        } else {
-            uint32_t pp = (uint32_t)song.fx_var[tr][16u];
-            (void)pp;
-        }
-        if (0) {
-            int32_t pp = clamp((int32_t)(song.fx_var[tr][16u] % 101u) + dir * 2, 0, 100);
-
-            song.fx_var[tr][16u] = (uint8_t)pp;
-        } else {
-            uint32_t s_cnt = (mode == 1u) ? 16u : (uint32_t)clamp(song.fx_var[tr][13u] ? song.fx_var[tr][13u] : 16u, 1u, 16u);
-            ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : s_cnt - 1u)) % s_cnt);
+        uint32_t sub = song.fx_var[tr][18u] % 3u;
+        uint32_t row = song.row_cur & 3u;
+        if (row == 2u) {
+            if (sub == 0u) song.rec_src &= (uint8_t)~2u;
+            else song.rec_src ^= 2u;
+        } else if (row == 3u) {
+            if (sub == 1u) {
+                uint32_t s_cnt = (uint32_t)clamp(song.fx_var[tr][13u] ? song.fx_var[tr][13u] : 16u, 1u, 16u);
+                ui.cursor = (uint8_t)((ui.cursor + (dir > 0 ? 1u : s_cnt - 1u)) % s_cnt);
+            } else {
+                song.fx_var[tr][19u] ^= 0x80u;
+            }
         }
         ui.force = 1;
 
@@ -2073,6 +2065,7 @@ static void audilune_knob4_turn(int32_t s)
         ui.force = 1;
 
     } else if (fam == FAM_HOME) {
+
         uint32_t avail = trk_pat_avail(tr);
         uint32_t cur_p = trk_pat_slot[tr] % avail;
         uint32_t nxt = (cur_p + (dir > 0 ? 1u : (avail - 1u))) % avail;
