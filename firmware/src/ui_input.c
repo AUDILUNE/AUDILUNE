@@ -2246,9 +2246,8 @@ static void ui_input(void)
     rec = btn_hold(&ui.rec_t0, B_REC, now, !ui.menu && !ui.confirm && !name_on());
     save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: UNDO (ui.c undo_swap) */
     {
-        static uint32_t env_t0, lfo_t0;
+        static uint32_t env_t0;
         uint32_t env_h = btn_hold(&env_t0, B_ENV, now, !ui.menu && !ui.confirm && !name_on());
-        uint32_t lfo_h = btn_hold(&lfo_t0, B_LFO, now, !ui.menu && !ui.confirm && !name_on());
         if (env_h == BT_HOLD) {
             mod2600.view = 0u;
             mod2600.arm = 0u;
