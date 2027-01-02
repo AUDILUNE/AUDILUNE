@@ -3001,18 +3001,11 @@ static void ui_input(void)
             }
             ui.force = 1;
         } else if (song.rec_src & 0x80u) {
-            uint32_t mode = song.fx_var[tr][18u] % 3u;
-            if (!song.row_cur) {
-                song.row_cur = 1u;
-            } else if (mode == 0u) {
-                int32_t st = (int32_t)(song.fx_var[tr][17u] % 95u);
-                int32_t en = (int32_t)(song.trk_trim[tr] ? song.trk_trim[tr] : 100u);
-                if (s < 0 && st == 0) song.row_cur = 0u;
-                else song.fx_var[tr][17u] = (uint8_t)clamp(st + (s > 0 ? 2 : -2), 0, en - 2);
-            } else {
-                uint32_t s_cnt = (mode == 1u) ? 16u : (uint32_t)clamp(song.fx_var[tr][13u] ? song.fx_var[tr][13u] : 16u, 1u, 16u);
-                if (s < 0 && (ui.cursor % s_cnt) == 0u) song.row_cur = 0u;
-                else ui.cursor = (uint8_t)(((ui.cursor % s_cnt) + (s > 0 ? 1u : s_cnt - 1u)) % s_cnt);
+            uint32_t row = song.row_cur & 3u;
+            song.row_cur = (uint8_t)((row + (s > 0 ? 1u : 3u)) & 3u);
+            if ((song.row_cur & 3u) != 2u)
+                song.rec_src &= (uint8_t)~2u;
+
             }
         } else if (theme_picker) {
             uint32_t row = (((uint32_t)(song.theme >> 4) + (s > 0 ? 1u : 15u)) & 0x0Fu) << 4;
