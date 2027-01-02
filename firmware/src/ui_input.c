@@ -3005,8 +3005,6 @@ static void ui_input(void)
             song.row_cur = (uint8_t)((row + (s > 0 ? 1u : 3u)) & 3u);
             if ((song.row_cur & 3u) != 2u)
                 song.rec_src &= (uint8_t)~2u;
-
-            }
         } else if (theme_picker) {
             uint32_t row = (((uint32_t)(song.theme >> 4) + (s > 0 ? 1u : 15u)) & 0x0Fu) << 4;
 
@@ -3014,6 +3012,7 @@ static void ui_input(void)
         } else if (sub_pg == 1u || sub_pg == 2u) {
             song.fx_var[tr][19u] ^= 2u;
         } else if (sub_pg == 3u) {
+
             song.fx_var[tr][18u] = (uint8_t)((song.fx_var[tr][18u] + (s > 0 ? 1u : 2u)) % 3u);
         } else if (fam == FAM_SEQ) {
             if (drum_track(TSEL)) {
