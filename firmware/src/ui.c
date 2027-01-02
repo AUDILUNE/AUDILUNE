@@ -458,16 +458,14 @@ static uint32_t page_first(uint32_t fam)
 /* transient message in the top bar, right of the transport and the BPM: a + b */
 static void ui_say(const char *a, const char *b)
 {
-    uint32_t n;
-    str_cpy(ui.msg, a, sizeof ui.msg);
-    n = str_len(ui.msg);
-    str_cpy(ui.msg + n, b, sizeof ui.msg - n);
-    n = str_len(ui.msg);
-    ui.msg_t = (uint8_t)(n > 25u ? 90u : 40u + 2u * n);   /* (1.8: longer words stay longer, ~0.7..1.5 s) */
+    (void)a;
+    (void)b;
+    ui.msg[0] = 0;
     ui.msg2[0] = 0;
+    ui.msg_t = 0;
 }
 
-static void ui_message(const char *s) { ui_say(s, ""); }
+static void ui_message(const char *s) { (void)s; ui.msg[0] = 0; ui.msg2[0] = 0; ui.msg_t = 0; }
 /* a message led by an icon: its first byte (ui_draw.c draw_head draws the icon, then the words) */
 #define MSG_NOFILE "\x01"                      /* the no-file icon (ICON_X_NOFILE) */
 /* a missing sample (ui_input.c sample_notice): NO SAMPLE (SAMPLE NOT FOUND, the SLICES page's, is 4 px too wide
@@ -493,6 +491,7 @@ static void chain_play_ui(void)
     } else if (rc >= 3u) {
         char b[8] = "A EMPTY";
         b[0] = (char)('A' + rc - 3u);
+
         ui_say("PATTERN ", b);
     } else {
         ui_message(rc == 1u ? "ADD A SECTION" : "STOP FIRST");
