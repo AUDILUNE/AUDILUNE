@@ -1501,21 +1501,22 @@ static int autosave_boot(int allowed)
 {
     int rc = 0;
     (void)allowed;
+    song.load_slot = 0u;
+    song.save_slot = 0u;
 #if FELUCCA_FLASH
     if (flash_ok) {
         int n;
         proj_wire_gen++;
         n = st_load(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire);
-        if (n > 0 && proj_import(&proj_scratch, &proj_wire, n)) {
+        if (n > 0 && proj_import(&proj_scratch, &proj_wire, (uint32_t)n)) {
             uint8_t saved_slot = (uint8_t)(proj_scratch.rsv & 1u);
             proj_bound(&proj_scratch);
             proj_scratch.sum = proj_sum(&proj_scratch);
             if (!project_restore_runtime(&proj_scratch)) {
                 song.load_slot = saved_slot;
                 song.save_slot = saved_slot;
-
-                proj_cur = (uint8_t)(saved_slot & 3u);
-                pat_from_set((saved_slot & 3u) + 1u);
+                proj_cur = saved_slot;
+                pat_from_set(saved_slot + 1u);
                 rc = 1;
             }
         }
@@ -1528,6 +1529,7 @@ static int autosave_boot(int allowed)
     proj_kept_now();
     return rc;
 }
+
 
 #if FELUCCA_FLASH
 _Static_assert(sizeof(project_store_t) <= ST_PAYLOAD_MAX, "project does not fit one flash sector");
