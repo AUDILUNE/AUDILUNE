@@ -1449,8 +1449,8 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         t->p[P_REV] = mut_base_rev[tr];
         if (mut_base_len[tr] >= 1) t->p[P_SLEN] = mut_base_len[tr];
         mut_snap_ok[tr] = mut_cur_amt[tr] = mut_epoch[tr] = mut_bars[tr] = 0u;
-        for (k = 0; k < NTRK; k++) if (mut_snap_ok[k]) any_left = 1u;
-        if (!any_left && mut_base_bpm >= 40) song.g[G_BPM] = mut_base_bpm;
+        (void)any_left;
+        (void)k;
         return;
     } else {
         int32_t sgn = ((epoch + tr) & 1u) ? 1 : -1;
@@ -1458,6 +1458,7 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
         t->p[P_SSWING] = (int16_t)clamp((int32_t)mut_base_swing[tr] + ((int32_t)(sec & 3u) * (int32_t)amt) / 16, 0, 75);
         for (i = 0; i < 19u; i++) {
             if (song.fx_on[tr] & (1u << i)) {
+
                 int32_t delta = (((int32_t)((epoch * 13u + i * 29u) & 31u) - 16) * (int32_t)amt) / 64;
                 song.fx_val[tr][i] = (uint8_t)clamp((int32_t)mut_base_fx[tr][i] + delta, 1, 127);
             }
