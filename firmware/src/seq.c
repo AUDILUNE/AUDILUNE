@@ -1561,18 +1561,32 @@ static void audilune_mutate_apply(uint32_t tr, uint32_t amt)
                 static const int8_t ARP_P[4][8] = {{0,2,4,7,9,7,4,2},{0,4,7,9,7,4,2,-1},{7,4,2,0,2,4,7,11},{0,2,4,5,7,9,11,14}};
                 uint8_t anc = mut_step_on(&t->step[i & ~3u]) ? t->step[i & ~3u].note[0] : root;
                 int32_t deg = ARP_P[(mov + tr) & 3u][i & 7u] + sec_shift;
-                uint8_t n0 = (style == 4u && (h & 4u)) ? (uint8_t)clamp((int32_t)anc + deg + 1, 28, 100) : mut_scale_deg(t, anc, deg);
-                if (style == 0u || sec == 0u) n0 = (uint8_t)clamp((int32_t)n0 + 12, 36, 104);
+                uint8_t n0 = (style == 4u && (h & 4u)) ? (uint8_t)clamp((int32_t)anc + deg + 1, 28, 78) : mut_scale_deg(t, anc, deg);
+                if (style == 0u || sec == 0u) n0 = (uint8_t)clamp((int32_t)n0 + 12, 36, 78);
+                while (n0 > 78u) n0 = (uint8_t)(n0 - 12u);
                 t->step[i].time = ST_NOTE; t->step[i].n = 1; t->step[i].note[0] = n0;
                 if ((sec == 2u || sec == 5u) && tr >= 2u && is_anchor) {
-                    t->step[i].n = 3; t->step[i].note[1] = mut_scale_deg(t, n0, 2); t->step[i].note[2] = mut_scale_deg(t, n0, 4);
+                    uint8_t n1 = mut_scale_deg(t, n0, 2), n2 = mut_scale_deg(t, n0, 4);
+                    while (n1 > 78u) n1 = (uint8_t)(n1 - 12u);
+                    while (n2 > 78u) n2 = (uint8_t)(n2 - 12u);
+                    t->step[i].n = 3; t->step[i].note[1] = n1; t->step[i].note[2] = n2;
                 }
                 t->step[i].vel = (uint8_t)clamp((sparse_sec ? 56 : 88) + (int32_t)(h & 31u), 42, 122);
             } else if (mut_step_on(&t->step[i])) {
                 static const int8_t MEL_I[8] = {-2, -1, 1, 2, 3, 4, 5, 7};
-                t->step[i].note[0] = mut_scale_deg(t, t->step[i].note[0], MEL_I[(h >> 2) & 7u] + sec_shift);
-                if (t->step[i].n > 1u) t->step[i].note[1] = mut_scale_deg(t, t->step[i].note[0], 2);
-                if (t->step[i].n > 2u) t->step[i].note[2] = mut_scale_deg(t, t->step[i].note[0], 4);
+                uint8_t n0 = mut_scale_deg(t, t->step[i].note[0], MEL_I[(h >> 2) & 7u] + sec_shift);
+                while (n0 > 78u) n0 = (uint8_t)(n0 - 12u);
+                t->step[i].note[0] = n0;
+                if (t->step[i].n > 1u) {
+                    uint8_t n1 = mut_scale_deg(t, n0, 2);
+                    while (n1 > 78u) n1 = (uint8_t)(n1 - 12u);
+                    t->step[i].note[1] = n1;
+                }
+                if (t->step[i].n > 2u) {
+                    uint8_t n2 = mut_scale_deg(t, n0, 4);
+                    while (n2 > 78u) n2 = (uint8_t)(n2 - 12u);
+                    t->step[i].note[2] = n2;
+                }
             }
         }
     }
