@@ -2836,18 +2836,16 @@ static void ui_input(void)
                             break;
                         }
                     }
-                    if (TSEL->preset)
-                        preset_step(-(int32_t)TSEL->preset);
                     song.octave = (cat == 1u) ? -1 : 0;
                 } else {
                     song.load_type = (uint8_t)(cat - 6u);
                     song.load_slot = 0u;
                 }
-                if (ui.home) {
-                    ui_message(CAT_N[cat]);
-                    ui.msg_t = 65u;
-                }
+                str_cpy(ui.msg, CAT_N[cat], sizeof ui.msg);
+                ui.msg2[0] = 0;
+                ui.msg_t = 65u;
                 ui.force = 1;
+
             }
 
         }
