@@ -8,4 +8,4 @@ Hold SAVE: Reloads last Timeline Pin stopped or live without clearing empty slot
 
 Projects: PROJ A, PROJ B. Top-bar switch saves outgoing slot and toggles A/B live without stopping playback. REC armed records PROJ and PAT switches (TRK focus only). Tracks loop active pattern continuously without auto-jump.
 
-Hold EDIT on top-bar PROJ: Copies active project. Switch slot, hold EDIT again: Pastes project. Tempo: 1-300 BPM (full clock range; <50 BPM click auto-subdivides).
+Hold EDIT on top-bar PROJ: Copies active project. Switch slot, hold EDIT again: Pastes project. Tempo: 1-300 BPM (full clock range; <50 BPM click auto-subdivides). UI pop-ups: disabled.
