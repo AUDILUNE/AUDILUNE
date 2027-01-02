@@ -330,10 +330,16 @@ static void arp_off(track_t *t)                  /* the sounding arp note(s) end
 /* the place in the note list (len notes) the step arp_idx plays (not inlined, as arp_chord); UP+8 adds its note */
 static __attribute__((noinline)) uint32_t arp_pick(track_t *t, uint32_t *list, uint32_t len)
 {
+    static const uint8_t FIB[16] = {1, 1, 2, 3, 5, 8, 13, 5, 2, 7, 9, 0, 9, 9, 2, 11};
+    static const uint8_t THUE[16] = {0, 1, 2, 2, 3, 3, 3, 4, 5, 5, 5, 6, 6, 7, 8, 8};
+    static const uint16_t COLLATZ[16] = {27, 82, 41, 124, 62, 31, 94, 47, 142, 71, 214, 107, 322, 161, 484, 242};
     static const uint8_t PRIMES[16] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53};
     static const uint8_t MAGIC4[16] = {3, 3, 5, 4, 4, 3, 5, 5, 4, 3, 6, 6, 8, 8, 7, 7};
     static const uint8_t E728[16] = {1, 2, 6, 2, 12, 10, 6, 3, 14, 7, 15, 5, 11, 4, 9, 8};
     uint32_t i = t->arp_idx, m = (uint32_t)t->p[P_AMODE], cyc, k, w;
+    if (m == 1u) return FIB[i & 15u] % len;
+    if (m == 2u) return THUE[i & 15u] % len;
+    if (m == 3u) return COLLATZ[i & 15u] % len;
     if (m == 5u) return PRIMES[i & 15u] % len;
     if (m == 6u) return MAGIC4[i & 15u] % len;
     if (m == 7u) return E728[i & 15u] % len;
@@ -363,6 +369,7 @@ static __attribute__((noinline)) uint32_t arp_pick(track_t *t, uint32_t *list, u
             w = len - 1u;                           /* (notes let go) */
         else if (len > 1u)
             w = !w ? 1u : w == len - 1u ? w - 1u : (rng() >> 7) & 1u ? w + 1u : w - 1u;
+
         t->arp_walk = (uint8_t)w;
         return w;
     default:
