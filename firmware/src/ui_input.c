@@ -1565,6 +1565,13 @@ static void audilune_select_exec(void)
     uint32_t fam = ui.home ? FAM_HOME : cur_page()->fam, tr = song.sel % NTRK;
     track_t *t = &trk[tr];
     uint32_t r = song.row_cur % audilune_page_total(fam);
+    if (top_bar_sel && top_bar_col == 0u) {
+        uint32_t cur = song.load_slot & 1u, nxt = cur ^ 1u;
+        (void)project_save_as(cur, 0);
+        project_load(nxt);
+        ui.force = 1;
+        return;
+    }
     if (fam == FAM_FX) r = audilune_fx_row(r);
     if (song.rec_src & 0x80u) {
 
