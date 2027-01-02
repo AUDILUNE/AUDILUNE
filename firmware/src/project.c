@@ -1209,18 +1209,13 @@ static void project_load(uint32_t slot)
 #if FELUCCA_FLASH
     if (sl < 4u && flash_ok && !proj_import(&proj_scratch, &proj_slot[sl], sizeof(project_store_t))) proj_fetch(sl);
 #endif
-    if (sl >= 4u || !proj_import(&proj_scratch, &proj_slot[sl], sizeof(project_store_t))) {
-        project_new();
-        if (!song.playing)
-            autosave_now();
+    if (sl >= 2u || !proj_import(&proj_scratch, &proj_slot[sl], sizeof(project_store_t)))
         return;
-    }
     proj_bound(&proj_scratch);                          /* a retained RAM slot of an older format: as from flash */
     proj_scratch.sum = proj_sum(&proj_scratch);
     if (!project_restore_runtime(&proj_scratch)) {
-
-        proj_cur = (uint8_t)(sl & 3u);
-        pat_from_set((sl & 3u) + 1u);
+        proj_cur = (uint8_t)sl;
+        pat_from_set(sl + 1u);
     }
     if (!song.playing)
         autosave_now();
@@ -1269,7 +1264,7 @@ static void persist_boot(void)                    /* before settings_init / pane
     }
     {   /* projects: fill empty RAM slots from flash, so the slot list is right after power-on */
         uint32_t i;
-        for (i = 0; i < 4u; i++)
+        for (i = 0; i < 2u; i++)
             if (!proj_import(&proj_scratch, &proj_slot[i], sizeof(project_store_t)))
                 proj_fetch(i);
     }
@@ -1277,7 +1272,8 @@ static void persist_boot(void)                    /* before settings_init / pane
 #endif
 }
 
-static int project_used(uint32_t slot) { return proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t)); }
+static int project_used(uint32_t slot) { return proj_import(&proj_scratch, &proj_slot[slot & 1u], sizeof(project_store_t)); }
+
 
 /* Main loop only: no flash access or copies when the ISR changes rows. */
 static uint32_t chain_prepare(void)
