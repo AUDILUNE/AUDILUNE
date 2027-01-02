@@ -1846,11 +1846,13 @@ static void audilune_knob3_turn(int32_t s)
     } else if (fam == FAM_ARP) {
 
         if (!song.row_cur) {
-            if (!(song.rec_src & 2u)) {
-                song.fx_var[tr][16u] = (uint8_t)((song.fx_var[tr][16u] + (s > 0 ? 1u : 3u)) % 4u);
-            } else {
-                t->p[P_AMODE] = (int16_t)((t->p[P_AMODE] + (s > 0 ? 1 : 7)) % 8);
-            }
+            static const int16_t ARP_R[5] = {6, 0, 1, 2, 3};
+            uint32_t ri = 2u, bi;
+            for (bi = 0; bi < 5u; bi++)
+                if (t->p[P_ARATE] == ARP_R[bi])
+                    ri = bi;
+            ri = (uint32_t)clamp((int32_t)ri + (s > 0 ? 1 : -1), 0, 4);
+            t->p[P_ARATE] = ARP_R[ri];
         } else {
             step_t *st = &t->step[ui.cursor % NSTEP];
             int32_t nv = clamp(ev_sval(st, EVK_VEL) + d, 1, 127);
@@ -1866,6 +1868,7 @@ static void audilune_knob3_turn(int32_t s)
         else if (r == 1u) t->p[P_DLY] = song.fx_val[tr][1u];
         else if (r == 2u) t->p[P_CHOR] = song.fx_val[tr][2u];
         else if (r == 5u) t->p[P_DIST] = song.fx_val[tr][5u];
+
         else if (r == 12u) {
             uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
             if (song.page_scope) {
