@@ -1,21 +1,19 @@
-Samples from Versilian Studios' VSCO-2 Community Edition and VCSL, both released
-under CC0 1.0 (public domain). Thanks to Versilian Studios / Sam Gossner.
-Only the first ~1 s of each file is used.
+Original recordings by David MacArthur for AUDILUNE (GPL-3.0-only).
+Mono or stereo WAV source files, up to 20 s each.
+Slot names can be updated once final recording titles are chosen.
 
-PIANO/00_GPiano_sus_C1_v2_rr1_Player.wav  <-  sgossner/VCSL: Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_C1_v2_rr1_Player.wav
-PIANO/01_GPiano_sus_C2_v2_rr1_Player.wav  <-  sgossner/VCSL: Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_C2_v2_rr1_Player.wav
-PIANO/02_GPiano_sus_C3_v2_rr1_Player.wav  <-  sgossner/VCSL: Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_C3_v2_rr1_Player.wav
-PIANO/03_GPiano_sus_C4_v2_rr1_Player.wav  <-  sgossner/VCSL: Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_C4_v2_rr1_Player.wav
-PIANO/04_GPiano_sus_C5_v2_rr1_Player.wav  <-  sgossner/VCSL: Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_C5_v2_rr1_Player.wav
-FLUTE/00_LDFlute_susvib_C4_v1_1.wav  <-  sgossner/VSCO-2-CE: Woodwinds/Flute/susvib/LDFlute_susvib_C4_v1_1.wav
-FLUTE/01_LDFlute_susvib_C5_v1_1.wav  <-  sgossner/VSCO-2-CE: Woodwinds/Flute/susvib/LDFlute_susvib_C5_v1_1.wav
-FLUTE/02_LDFlute_susvib_C6_v1_1.wav  <-  sgossner/VSCO-2-CE: Woodwinds/Flute/susvib/LDFlute_susvib_C6_v1_1.wav
-SAX/00_BrettTenor_NV_Main_A#1_vl2_rr1.wav  <-  sgossner/VCSL: Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_A#1_vl2_rr1.wav
-SAX/01_BrettTenor_NV_Main_A#2_vl2_rr1.wav  <-  sgossner/VCSL: Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_A#2_vl2_rr1.wav
-SAX/02_BrettTenor_NV_Main_A#3_vl2_rr1.wav  <-  sgossner/VCSL: Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_A#3_vl2_rr1.wav
-WOLF/00_wolf_howl.wav  <-  Freesound #398430 (NaturesTemper, CC0 1.0)
-RURU/00_ruru_call.wav  <-  Department of Conservation (NZ) bird songs and calls (Crown Copyright)
-TUI/00_tui_chime.wav  <-  Department of Conservation (NZ) bird songs and calls (Crown Copyright)
-CROWD/00_crowd_murmur.wav  <-  Freesound #457043 (Breviceps, CC0 1.0)
-SURF/00_surf_wash.wav  <-  Freesound #531015 (Noted451, CC0 1.0)
+SAMPLE1/00_sample1.wav  <-  Original recording by David MacArthur (hand drumming)
+SAMPLE2/00_sample2.wav  <-  Original recording by David MacArthur (slot 2)
+SAMPLE3/00_sample3.wav  <-  Original recording by David MacArthur (slot 3)
+SAMPLE4/00_sample4.wav  <-  Original recording by David MacArthur (slot 4)
+SAMPLE5/00_sample5.wav  <-  Original recording by David MacArthur (slot 5)
+
+
+
+
+
+
+
+
+
 
