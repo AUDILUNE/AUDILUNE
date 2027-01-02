@@ -162,7 +162,7 @@ def cc0_entries(setname, kind):
         else:
             root = hz_to_midi(detect_hz(x, sr))
         x = resample(x, sr, TR)
-        keep = SET_KEEP.get(setname) or {"oneshot": 1.0, "sus": 0.95, "kit": 0.6}[kind]
+        keep = SET_KEEP.get(setname) or {"oneshot": 20.0, "sus": 0.95, "kit": 0.6}[kind]
         x = x[:int(keep * TR)]
         n = len(x)
         if kind == "sus":                            # crossfaded sustain loop in the steady part
@@ -173,6 +173,7 @@ def cc0_entries(setname, kind):
             loop = (ls, le)
         else:
             if setname in SET_FADE:                  # a shortened set: a long raised-cosine fade-out
+
                 cos_fade(x, int(SET_FADE[setname] * TR))
             else:
                 fade = int(0.08 * TR)
