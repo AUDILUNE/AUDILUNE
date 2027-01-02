@@ -1,12 +1,13 @@
-Original recordings by David MacArthur for AUDILUNE (GPL-3.0-only).
+Original recordings by AUDILUNE (GPL-3.0-only).
 Mono or stereo WAV source files, up to 20 s each.
 Slot names can be updated once final recording titles are chosen.
 
-SAMPLE1/00_sample1.wav  <-  Original recording by David MacArthur (hand drumming)
-SAMPLE2/00_sample2.wav  <-  Original recording by David MacArthur (slot 2)
-SAMPLE3/00_sample3.wav  <-  Original recording by David MacArthur (slot 3)
-SAMPLE4/00_sample4.wav  <-  Original recording by David MacArthur (slot 4)
-SAMPLE5/00_sample5.wav  <-  Original recording by David MacArthur (slot 5)
+SAMPLE1/00_sample1.wav  <-  Original recording by AUDILUNE (hand drumming)
+SAMPLE2/00_sample2.wav  <-  Original recording by AUDILUNE (slot 2)
+SAMPLE3/00_sample3.wav  <-  Original recording by AUDILUNE (slot 3)
+SAMPLE4/00_sample4.wav  <-  Original recording by AUDILUNE (slot 4)
+SAMPLE5/00_sample5.wav  <-  Original recording by AUDILUNE (slot 5)
+
 
 
 
