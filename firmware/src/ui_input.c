@@ -1763,6 +1763,8 @@ static void audilune_knob3_turn(int32_t s)
         autosave_req = 1u;
         if (col == 0u) {
             uint32_t prev = song.load_slot & 1u;
+            (void)project_save_as(prev, 0);
+
             uint32_t nxt = prev ^ 1u;
             int16_t keep_bpm = song.g[G_BPM];
             uint8_t was_playing = song.playing;
