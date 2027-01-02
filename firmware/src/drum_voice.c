@@ -187,7 +187,7 @@ typedef struct {
     int16_t v[13];
 } dv_kit_t;
 /* the accent per kit: + (x / 16384) per accent step (75: +4 dB at full, as Felucca's own) */
-static const uint8_t DV_KIT_ACC[DV_NKIT] = {120, 95, 100, 45, 45, 80, 75, 70};
+static const uint8_t DV_KIT_ACC[DV_NKIT] = {120, 95, 100, 45, 45, 80, 75, 70, 105, 65};
 static const dv_kit_t DV_KIT[DV_NKIT][DV_NLANE] = {
     {   /* 80: classic 808 + singing ride cymbal on Lane 8 */
         {DVT_PUNCH, 64, 499, 198, 3124, {26, 150, 0, 300, 0, 0, 0, 4096, 12, 0, 0, 0, 0}},
