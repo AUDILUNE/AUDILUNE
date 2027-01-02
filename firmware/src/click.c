@@ -23,7 +23,7 @@ static volatile uint8_t click_req;          /* seq.c: 1 a beat, 2 the bar's firs
 static const uint16_t CLICK_GAIN[3] = {1024, 2048, 4096};   /* LOW MID HIGH, Q12: the downbeat's peak -18 / -12 / -6 dB
                                                              * of a full-scale mix (Q15) at MASTER's top */
 static struct { int32_t s, c, k, env, g; } clk;
-static uint32_t clk_sub_last;
+static uint32_t clk_sub_last, clk_sub_pos;
 
 /* add the click to one block of DAC samples (stereo Q15, after the master): out of line, a loop only while it sounds */
 static __attribute__((noinline)) void click_render(int32_t *out, uint32_t n)
@@ -39,12 +39,13 @@ static __attribute__((noinline)) void click_render(int32_t *out, uint32_t n)
         clk.env = 32767;
         clk.g = base >> (down ? 0 : 1);             /* Q12: the downbeat x1, a beat x0.5 (-6 dB) */
         clk_sub_last = 0u;
+        clk_sub_pos = 0u;
         click_req = 0;
     } else if ((click_pct > 0u || click_mode == CLICK_ON || (click_mode == CLICK_REC && song.rec)) &&
                song.playing && song.g[G_BPM] > 0 && song.g[G_BPM] < 50) {
         uint32_t sub = song.g[G_BPM] >= 20 ? 2u : song.g[G_BPM] >= 5 ? 4u : 16u;
         uint32_t bs = beat_samples();
-        uint32_t idx = bs >= sub ? (beat_pos * sub) / bs : 0u;
+        uint32_t idx = bs >= sub ? (clk_sub_pos * sub) / bs : 0u;
         if (idx > 0u && idx < sub && idx != clk_sub_last) {
             clk_sub_last = idx;
             clk.s = 0;
@@ -54,6 +55,7 @@ static __attribute__((noinline)) void click_render(int32_t *out, uint32_t n)
             clk.g = base >> 2;                      /* Q12: -12 dB softer than downbeat */
         }
     }
+    clk_sub_pos = song.playing ? (clk_sub_pos + n) : 0u;
     if (clk.env <= 0)
         return;
     s = clk.s; c = clk.c; k = clk.k; env = clk.env;
